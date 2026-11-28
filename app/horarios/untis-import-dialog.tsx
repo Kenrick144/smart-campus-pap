@@ -10,6 +10,11 @@ const REQUIRED_FILES = [
 type PreviewResult = {
   ok: boolean;
   error?: string;
+  canImport?: boolean;
+  importableRows?: number;
+  importedCount?: number;
+  skippedCount?: number;
+  auditRecorded?: boolean;
   message?: string;
   counts?: Record<string, number>;
   databaseMatch?: {
@@ -37,7 +42,7 @@ export default function UntisImportDialog({ onClose }: { onClose: () => void }) 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function previewImport() {
+  async function previewImport(confirmImport = false) {
     setError("");
     setResult(null);
     const missing = REQUIRED_FILES.filter(name => !files[name]);
@@ -47,6 +52,7 @@ export default function UntisImportDialog({ onClose }: { onClose: () => void }) 
     }
     const form = new FormData();
     for (const name of REQUIRED_FILES) form.append(name, files[name] as File);
+    if (confirmImport) form.append("confirmImport", "true");
     setBusy(true);
     try {
       const response = await fetch("/api/horarios/untis/preview", { method: "POST", body: form });
@@ -86,7 +92,8 @@ export default function UntisImportDialog({ onClose }: { onClose: () => void }) 
         {error && <div className="notice notice-error" role="alert">{error}</div>}
         {result?.counts && (
           <div className="attendance-reason">
-            <strong>Resultado da análise</strong>
+            <strong>{typeof result.importedCount === "number" ? "Resultado da importação" : "Resultado da análise"}</strong>
+            {typeof result.importedCount === "number" && <p style={{ marginTop: 8 }}>Importadas: <strong>{result.importedCount}</strong> · Não importadas: {result.skippedCount ?? 0}{result.auditRecorded === false ? " · Aviso: a auditoria não foi registada." : ""}</p> }
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(135px,1fr))", gap: 10, marginTop: 12 }}>
               {Object.entries(result.counts).map(([label, count]) => (
                 <div key={label} style={{ padding: 10, border: "1px solid var(--border, #ddd)", borderRadius: 10 }}>
@@ -127,7 +134,10 @@ export default function UntisImportDialog({ onClose }: { onClose: () => void }) 
         )}
         <div className="attendance-modal-actions">
           <button type="button" className="button button-secondary" onClick={onClose} disabled={busy}>Fechar</button>
-          <button type="button" className="button button-primary" onClick={() => void previewImport()} disabled={busy}>{busy ? "A analisar ficheiros…" : "Analisar exportação"}</button>
+          {result?.canImport && typeof result.importedCount !== "number" && <button type="button" className="button button-primary" onClick={() => {
+            if (window.confirm("Importar " + (result.importableRows ?? 0) + " aulas validadas? Os horários existentes não serão substituídos.")) void previewImport(true);
+          }} disabled={busy}>{busy ? "A importar…" : "Importar " + result.importableRows + " aulas validadas"}</button>}
+          <button type="button" className="button button-primary" onClick={() => void previewImport(false)} disabled={busy}>{busy ? "A analisar ficheiros…" : "Analisar exportação"}</button>
         </div>
       </section>
     </div>
