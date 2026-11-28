@@ -68,12 +68,20 @@ export async function GET() {
   const scheduleById = new Map(allSchedules.map(row => [str(row.id), row]));
   const { data: studentUsers } = await admin.from("users").select("id,name,email").in("id", studentIds);
   const studentById = new Map(((studentUsers ?? []) as Row[]).map(row => [str(row.id), row]));
-  // Funcionário mantém acesso aos registos gerais de presenças, mas não consulta
-  // motivos, histórico nem comprovativos pessoais das justificações.
+  // Motivos e comprovativos são privados: apenas o próprio aluno, a direção
+  // e o professor coordenador da turma podem consultar os detalhes.
   const canReadJustificationDetails = role !== "Funcionário";
-  const { data: justifications, error: justificationError } = canReadJustificationDetails
-    ? await admin.from("justificacoes_faltas").select("*").in("presenca_id", attendanceIds)
-    : { data: [] as Row[], error: null };
+  const allowedJustificationAttendanceIds = role === "Professor"
+    ? attendanceRows.filter(row => {
+        const schedule = scheduleById.get(str(row.horario_id));
+        const turma = classById.get(str(schedule?.turma_id));
+        return str(turma?.professor_coordenador_id) === user.id;
+      }).map(row => str(row.id))
+    : attendanceIds;
+  const { data: justifications, error: justificationError } =
+    canReadJustificationDetails && allowedJustificationAttendanceIds.length
+      ? await admin.from("justificacoes_faltas").select("*").in("presenca_id", allowedJustificationAttendanceIds)
+      : { data: [] as Row[], error: null };
   if (justificationError) return fail("Não foi possível carregar as justificações.", 500);
   const justificationRows = (justifications ?? []) as Row[];
   const justificationIds = justificationRows.map(row => str(row.id));
