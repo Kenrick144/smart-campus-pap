@@ -87,6 +87,7 @@ export async function POST(request: Request) {
 
   try {
     const form = await request.formData();
+    const confirmImport = form.get("confirmImport") === "true";
     const [classes, teachers, subjects, rooms, timetable] = await Promise.all([
       workbookRows(requiredFile(form, "Turmas.xlsx")),
       workbookRows(requiredFile(form, "Professores.xlsx")),
@@ -213,6 +214,17 @@ export async function POST(request: Request) {
     let matchedClass = 0, matchedTeacher = 0, matchedSubject = 0, matchedRoom = 0, matchedRelations = 0, qualified = 0, existingSchedules = 0, rowsReady = 0;
     const unmatchedSamples = new Set<string>();
     const existingKeys = new Set((dbSchedulesResult.data ?? []).map(item => [item.turma_id, item.professor_id, item.disciplina_turma_id, item.sala_id, item.dia_semana, item.hora_inicio, item.hora_fim].join("|")));
+    const duplicateCounts = new Map<string, number>();
+    for (const item of preview) {
+      const key = [item.turmaCodigo, item.professorCodigo, item.disciplinaCodigo, item.salaCodigo, item.diaSemana, item.periodo].join("|");
+      duplicateCounts.set(key, (duplicateCounts.get(key) ?? 0) + 1);
+    }
+    const duplicateKeys = new Set([...duplicateCounts.entries()].filter(([, count]) => count > 1).map(([key]) => key));
+    const conflictedResourceKeys = new Set(conflicts.map(item => item.recurso + "|" + item.dia + "|" + item.periodo));
+    const safeRows: Array<{
+      turma_id: string; professor_id: string; disciplina_turma_id: string;
+      sala_id: string; dia_semana: number; hora_inicio: string; hora_fim: string;
+    }> = [];
     for (const item of preview) {
       const dbClass = dbClassByCode.get(normalize(item.turmaCodigo));
       const dbTeacher = dbTeacherByCode.get(normalize(item.professorCodigo)) ?? dbTeacherByName.get(normalize(item.professorNome));
@@ -230,8 +242,51 @@ export async function POST(request: Request) {
       if (dbClass && dbTeacher && dbSubject && dbRoom && link) {
         const key = [dbClass.id, dbTeacher.id, link.id, dbRoom.id, item.diaSemana, item.horaInicio, item.horaFim].join("|");
         if (existingKeys.has(key)) existingSchedules += 1;
-        else if (qualifiedPairs.has(String(dbTeacher.id) + "|" + String(link.id))) rowsReady += 1;
+        else if (qualifiedPairs.has(String(dbTeacher.id) + "|" + String(link.id))) {
+          rowsReady += 1;
+          const duplicateKey = [item.turmaCodigo, item.professorCodigo, item.disciplinaCodigo, item.salaCodigo, item.diaSemana, item.periodo].join("|");
+          const hasConflict = [
+            "professor:" + item.professorCodigo,
+            "sala:" + item.salaCodigo,
+            "turma:" + item.turmaCodigo,
+          ].some(resource => conflictedResourceKeys.has(resource + "|" + item.diaSemana + "|" + item.periodo));
+          if (!duplicateKeys.has(duplicateKey) && !hasConflict) {
+            safeRows.push({
+              turma_id: String(dbClass.id),
+              professor_id: String(dbTeacher.id),
+              disciplina_turma_id: String(link.id),
+              sala_id: String(dbRoom.id),
+              dia_semana: item.diaSemana,
+              hora_inicio: item.horaInicio,
+              hora_fim: item.horaFim,
+            });
+          }
+        }
       }
+    }
+
+    if (confirmImport) {
+      if (!safeRows.length) {
+        return fail("Não existem aulas totalmente correspondentes e sem conflitos para importar. Corrige primeiro os catálogos e os avisos.", 409);
+      }
+      const { error: insertError } = await admin.from("horarios").insert(safeRows);
+      if (insertError) {
+        console.error("Erro ao importar horários Untis:", insertError);
+        return fail("A importação foi cancelada: a base de dados rejeitou o lote e nenhum horário foi confirmado. " + insertError.message, 400);
+      }
+      const { error: logError } = await admin.from("logs").insert({
+        user_id: user.id,
+        acao: "Importação de horários Untis",
+        entidade: "horarios",
+        descricao: safeRows.length + " aulas importadas sem substituir horários existentes.",
+      });
+      return NextResponse.json({
+        ok: true,
+        importedCount: safeRows.length,
+        skippedCount: preview.length - safeRows.length,
+        auditRecorded: !logError,
+        message: "Importação concluída. Os horários existentes foram preservados; apenas aulas validadas e sem conflitos foram adicionadas.",
+      });
     }
 
     return NextResponse.json({
@@ -273,8 +328,11 @@ export async function POST(request: Request) {
       conflicts: conflicts.slice(0, 100),
       issues: issues.slice(0, 150),
       preview: preview.slice(0, 40),
-      canImport: false,
-      message: "Pré-visualização apenas. A gravação será ativada depois de validar as correspondências com os registos existentes no Smart Campus.",
+      importableRows: safeRows.length,
+      canImport: safeRows.length > 0,
+      message: safeRows.length
+        ? "Podes importar apenas as aulas com correspondências completas e sem conflitos. As restantes serão mantidas fora da importação."
+        : "Ainda não existem aulas seguras para importar. Confirma os catálogos, as atribuições de professores, as salas e os conflitos.",
     });
   } catch (error) {
     return fail(error instanceof Error ? error.message : "Não foi possível analisar os ficheiros do Untis.", 400);
