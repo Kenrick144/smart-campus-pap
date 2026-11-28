@@ -33,6 +33,10 @@ Os UUIDs são devolvidos para correspondência, não como autorização para imp
 - `403`: conta inativa, perfil inválido ou perfil sem autorização.
 - `500`: erro interno de leitura.
 
+## Âmbito institucional atual
+
+O schema atualmente utilizado pelo Smart Campus não contém `institution_id`/`school_id` nas tabelas académicas consultadas por esta rota. Esta API corresponde, por isso, à instância escolar atual (single-tenant); não deve ser apresentada como isolamento multi-instituição. Se a aplicação passar a servir várias instituições, a rota terá de resolver a associação institucional do utilizador e aplicar filtros explícitos em todas as consultas antes de expor os catálogos.
+
 ## Limite de integração entre aplicações
 
 A rota usa os cookies de sessão do próprio domínio Smart Campus. A aplicação Untis, alojada noutro domínio, não deve chamar este endpoint com cookies de terceiros nem receber uma chave `service_role`. Para uma ligação entre domínios, falta definir e implementar um fluxo SSO/OAuth ou uma sessão partilhada segura e uma política CORS estrita. Até isso existir, o endpoint é utilizável dentro do domínio Smart Campus e não deve ser exposto como API pública.
