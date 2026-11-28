@@ -2,7 +2,7 @@
 
 Endpoint: `GET /api/untis-import/catalogs`
 
-Branch de implementação: `feature/untis-import-readonly-api`
+Branch de integração: `main` (PR #31 integrada)
 
 ## Segurança
 
@@ -23,7 +23,6 @@ Branch de implementação: `feature/untis-import-readonly-api`
 - `classDisciplineLinks`: associações ativas entre turma e disciplina.
 - `teacherClassLinks`: associações atuais de professor à turma.
 - `teacherDisciplineClassLinks`: associações entre professor e disciplina/turma, limitadas a professores com conta ativa e a associações disciplina/turma atualmente ativas.
-- `teacherClassLinks`: devolve apenas associações atuais de professores com conta ativa.
 
 Os UUIDs são devolvidos para correspondência, não como autorização para importar. A validação final deve confirmar que cada horário aponta para uma associação válida de disciplina/turma e para um professor autorizado.
 
@@ -40,4 +39,4 @@ A rota usa os cookies de sessão do próprio domínio Smart Campus. A aplicaçã
 
 ## Estado
 
-Endpoint criado em branch de funcionalidade. Não foi feita qualquer escrita na base de dados nem alteração de schema. Build e testes com sessão real ainda precisam de ser executados.
+Endpoint integrado em `main`. A pipeline GitHub Actions da PR #31 passou ESLint, TypeScript e build de produção. Não foi feita qualquer escrita na base de dados nem alteração de schema. A chamada entre domínios, a autenticação SSO e os testes com sessões reais continuam pendentes.
