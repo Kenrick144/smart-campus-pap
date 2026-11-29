@@ -17,6 +17,20 @@ if (!Array.isArray(manifest.skills) || !Array.isArray(manifest.files)) {
 }
 
 const expected = new Map(manifest.files.map((file) => [file.path, file.gitBlobSha]));
+const skillDirectories = readdirSync(root).filter((entry) => {
+  const absolute = join(root, entry);
+  return statSync(absolute).isDirectory();
+});
+for (const skill of skillDirectories) {
+  const skillFile = join(root, skill, "SKILL.md");
+  if (!existsSync(skillFile)) fail(`missing ${skill}/SKILL.md`);
+  const content = readFileSync(skillFile, "utf8");
+  const frontmatter = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!frontmatter) fail(`missing YAML frontmatter: ${skill}/SKILL.md`);
+  const name = frontmatter[1].match(/^name:\s*["']?([^"'\r\n]+)["']?\s*$/m)?.[1];
+  if (name !== skill) fail(`skill name mismatch in ${skill}/SKILL.md (found: ${name ?? "none"})`);
+}
+
 const actual = new Set();
 
 function walk(directory, skillName) {
