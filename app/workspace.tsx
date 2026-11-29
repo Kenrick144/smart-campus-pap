@@ -56,6 +56,7 @@ const navigation = [
   { label: "Alunos", icon: "◎", href: "/alunos", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
   { label: "Professores", icon: "♧", href: "/professor", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Turmas", icon: "▤", href: "/turmas", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
+  { label: "Atribuições docentes", icon: "♧", href: "/atribuicoes", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Cursos", icon: "▦", href: "/cursos", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Anos letivos", icon: "▣", href: "/anos-letivos", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Disciplinas", icon: "▧", href: "/disciplinas", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
@@ -76,6 +77,7 @@ const pageNames: Record<string, string> = {
   "/alunos": "Alunos",
   "/professor": "Professores",
   "/turmas": "Turmas",
+  "/atribuicoes": "Atribuições docentes",
   "/cursos": "Cursos",
   "/anos-letivos": "Anos letivos",
   "/disciplinas": "Disciplinas",
@@ -108,6 +110,7 @@ const formFields: Record<string, string[]> = {
   "/anos-letivos": ["nome", "data_inicio", "data_fim", "ativo"],
   "/cursos": ["nome", "descricao", "estado"],
   "/turmas": ["nome", "ano_letivo_id", "ano_escolar", "curso_id", "capacidade", "professor_coordenador_id", "disciplina_ids", "estado"],
+  "/atribuicoes": ["professor_id", "disciplina_turma_id"],
   "/disciplinas": ["nome", "codigo", "descricao", "estado"],
   "/presencas": ["aluno_id", "horario_id", "data", "estado", "observacoes"],
   "/horarios": ["turma_id", "disciplina_turma_id", "professor_id", "sala_id", "dia_semana", "hora_inicio", "hora_fim", "observacoes"],
@@ -120,6 +123,7 @@ const primaryActions: Record<string, string> = {
   "/anos-letivos": "Criar ano letivo",
   "/cursos": "Criar curso",
   "/turmas": "Criar turma",
+  "/atribuicoes": "Nova atribuição",
   "/disciplinas": "Nova disciplina",
   "/presencas": "Registar presença",
   "/horarios": "Novo horário",
@@ -183,7 +187,7 @@ export default function Workspace() {
     ["true", "ativo", "sim"].includes((year.ativo ?? "").toLocaleLowerCase("pt-PT"))
   );
   const dataRoutes = [
-    "/alunos", "/professor", "/turmas", "/cursos", "/anos-letivos", "/disciplinas",
+    "/alunos", "/professor", "/turmas", "/atribuicoes", "/cursos", "/anos-letivos", "/disciplinas",
     "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/qr-code", "/logs",
   ];
 
@@ -1488,6 +1492,7 @@ function descriptionFor(pathname: string) {
     "/alunos": "Consulte e atualize os dados dos alunos inscritos no campus.",
     "/professor": "Professores, disciplinas atribuídas e turmas acompanhadas.",
     "/turmas": "Organize as turmas, os cursos, as disciplinas e os professores coordenadores.",
+    "/atribuicoes": "Associe professores às disciplinas de cada turma para desbloquear a criação dos horários.",
     "/cursos": "Gira o catálogo de cursos partilhados por várias turmas e anos letivos.",
     "/disciplinas": "Gira as disciplinas e a respetiva distribuição letiva.",
     "/presencas": "Acompanhe e registe a assiduidade dos alunos por turma.",
