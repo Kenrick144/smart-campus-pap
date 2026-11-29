@@ -1524,6 +1524,8 @@ function RecordModal({ title, resource, fields, initialValues, onClose, onSubmit
         ? ({ nome: "Nome do computador", sala_id: "Sala", numero_inventario: "Número de inventário", marca: "Marca", modelo: "Modelo", numero_serie: "Número de série", estado: "Estado", observacoes: "Observações" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
         : resource === "/equipamentos"
           ? ({ nome: "Nome do equipamento", sala_id: "Sala", tipo: "Tipo de equipamento", numero_inventario: "Número de inventário", marca: "Marca", modelo: "Modelo", numero_serie: "Número de série", estado: "Estado", observacoes: "Observações" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
+          : resource === "/atribuicoes"
+        ? ({ professor_id: "Professor", disciplina_turma_id: "Disciplina e turma" } as Record<string, string>)[field] ?? field
           : resource === "/horarios"
         ? ({ turma_id: "Turma", disciplina_turma_id: "Disciplina da turma", professor_id: "Professor", sala_id: "Sala", dia_semana: "Dia da semana", hora_inicio: "Hora de início", hora_fim: "Hora de fim", observacoes: "Observações" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
       : resource === "/turmas"
