@@ -66,14 +66,16 @@ export async function GET() {
   const studentIds = [...new Set(attendanceRows.map(row => str(row.aluno_id)))];
   const attendanceIds = attendanceRows.map(row => str(row.id));
   const scheduleById = new Map(allSchedules.map(row => [str(row.id), row]));
-  const { data: studentUsers } = await admin.from("users").select("id,name,email").in("id", studentIds);
+  const studentProjection = role === "Funcionário" ? "id,name" : "id,name,email";
+  const { data: studentUsers } = await admin.from("users").select(studentProjection).in("id", studentIds);
   const studentById = new Map(((studentUsers ?? []) as Row[]).map(row => [str(row.id), row]));
+  const justificationProjection = role === "Funcionário" ? "id,presenca_id,estado" : "*";
   const { data: justifications, error: justificationError } = await admin
-    .from("justificacoes_faltas").select("*").in("presenca_id", attendanceIds);
+    .from("justificacoes_faltas").select(justificationProjection).in("presenca_id", attendanceIds);
   if (justificationError) return fail("Não foi possível carregar as justificações.", 500);
   const justificationRows = (justifications ?? []) as Row[];
   const justificationIds = justificationRows.map(row => str(row.id));
-  const { data: history } = justificationIds.length
+  const { data: history } = role !== "Funcionário" && justificationIds.length
     ? await admin.from("justificacoes_faltas_historico").select("*").in("justificacao_id", justificationIds).order("created_at", { ascending: true })
     : { data: [] as Row[] };
   const historyById = new Map<string, Row[]>();
@@ -100,7 +102,7 @@ export async function GET() {
     const turma = classById.get(str(schedule?.turma_id));
     const justification = justificationByPresence.get(str(row.id));
     let attachmentUrl = "";
-    if (justification?.anexo_path) {
+    if (role !== "Funcionário" && justification?.anexo_path) {
       const { data } = await admin.storage.from("justificacoes-faltas").createSignedUrl(str(justification.anexo_path), 300);
       attachmentUrl = data?.signedUrl ?? "";
     }
