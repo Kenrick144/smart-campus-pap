@@ -671,7 +671,7 @@ async function lookupRecords(resource: string, admin: ReturnType<typeof createAd
     ]);
     const classMap = new Map(classes.map((row) => [text(row, "id"), row]));
     const disciplineMap = new Map(disciplines.map((row) => [text(row, "id"), row]));
-    return relations.map((row) => ({
+    return relations.filter((row) => row.ativa === true && text(classMap.get(text(row, "turma_id")), "estado") === "Ativa" && text(disciplineMap.get(text(row, "disciplina_id")), "estado") === "Ativa").map((row) => ({
       id: text(row, "id"),
       label: text(disciplineMap.get(text(row, "disciplina_id")), "nome") + " · " + text(classMap.get(text(row, "turma_id")), "nome"),
     }));
