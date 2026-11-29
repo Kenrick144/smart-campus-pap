@@ -1654,7 +1654,7 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
 
   if (resource === "/horarios" && field === "dia_semana") {
     const days = [{ value: "1", label: "Segunda-feira" }, { value: "2", label: "Terça-feira" }, { value: "3", label: "Quarta-feira" }, { value: "4", label: "Quinta-feira" }, { value: "5", label: "Sexta-feira" }];
-    return <select {...common} defaultValue={initialValue ?? ""}><option value="">Selecionar dia...</option>{days.map((day) => <option key={day.value} value={day.value}>{day.label}</option>)}</select>;
+    return <select {...common}><option value="">Selecionar dia...</option>{days.map((day) => <option key={day.value} value={day.value}>{day.label}</option>)}</select>;
   }
 
   if (field === "estado") {
