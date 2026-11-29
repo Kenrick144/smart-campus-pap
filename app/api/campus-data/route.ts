@@ -1043,6 +1043,9 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
       return NextResponse.json({ error: "Esta área não permite alterações através deste formulário." }, { status: 400 });
     }
 
+    const allowed = await authorizeWrite(admin, resource, method, user.id, role, recordId);
+    if (!allowed) return NextResponse.json({ error: "Não tens permissão para executar esta operação." }, { status: 403 });
+
     if (resource === "/horarios" && method !== "DELETE" && row) {
       const classId = text(row, "turma_id");
       const disciplineClassId = text(row, "disciplina_turma_id");
@@ -1130,9 +1133,6 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
       }
     }
 
-
-    const allowed = await authorizeWrite(admin, resource, method, user.id, role, recordId);
-    if (!allowed) return NextResponse.json({ error: "Não tens permissão para executar esta operação." }, { status: 403 });
 
     if (resource === "/anos-letivos" && method !== "DELETE" && row) {
       const name = text(row, "nome").trim();
