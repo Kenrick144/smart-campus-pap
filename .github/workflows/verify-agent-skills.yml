@@ -1,0 +1,31 @@
+name: Verify Agent Skills
+
+on:
+  push:
+    paths:
+      - ".agents/skills/**"
+      - "scripts/verify-agent-skills.mjs"
+      - ".github/workflows/verify-agent-skills.yml"
+  pull_request:
+    paths:
+      - ".agents/skills/**"
+      - "scripts/verify-agent-skills.mjs"
+      - ".github/workflows/verify-agent-skills.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify installed skills and pinned hashes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify skill files
+        run: node scripts/verify-agent-skills.mjs

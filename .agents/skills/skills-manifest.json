@@ -1,0 +1,144 @@
+{
+  "source": "emilkowalski/skills",
+  "sourceCommit": "cdc447ac47ade70daa931b5134a56f9ba0b26e95",
+  "skills": [
+    "animate-expo",
+    "animate",
+    "animation-performance",
+    "animation-vocabulary",
+    "apple-design",
+    "ask-emil",
+    "ask-sonner",
+    "break-ui",
+    "choreograph",
+    "emil-design-eng",
+    "find-animation-opportunities",
+    "gestures",
+    "improve-animations",
+    "learn-taste",
+    "mobile-native",
+    "pick-ui-library",
+    "prototype",
+    "remove-animations",
+    "review-animations",
+    "write-swift"
+  ],
+  "files": [
+    {
+      "path": "animate-expo/RECIPES.md",
+      "gitBlobSha": "5f702a71a9c531187ae98fc03ae4c47b4048daa2"
+    },
+    {
+      "path": "animate-expo/SKILL.md",
+      "gitBlobSha": "2ab54f8a9edda2cf679fc830ab7fab874320fc00"
+    },
+    {
+      "path": "animate/RECIPES.md",
+      "gitBlobSha": "20bc376c15b16541b1e45c94b60b23d73ab59656"
+    },
+    {
+      "path": "animate/SKILL.md",
+      "gitBlobSha": "69338805e0ea1c77d6f4c1987d516f46b1657819"
+    },
+    {
+      "path": "animation-performance/SKILL.md",
+      "gitBlobSha": "c7dd441dde8d597c877e851ed9f9601249351591"
+    },
+    {
+      "path": "animation-vocabulary/SKILL.md",
+      "gitBlobSha": "e976138ced9ba6e9ecc3d65236c9ec24b753d9c0"
+    },
+    {
+      "path": "apple-design/SKILL.md",
+      "gitBlobSha": "97ec82d4ef630ff7f6f2fd283dc04702a63fcea4"
+    },
+    {
+      "path": "ask-emil/SKILL.md",
+      "gitBlobSha": "2fe1a76a2e06e05dc12381e2d4ad6d740749e99f"
+    },
+    {
+      "path": "ask-sonner/API.md",
+      "gitBlobSha": "74c883d5ffbe43cb6f6044c396e4a303c2917a54"
+    },
+    {
+      "path": "ask-sonner/SKILL.md",
+      "gitBlobSha": "368752157d59c75e7374f84406e26755f35ac8d8"
+    },
+    {
+      "path": "break-ui/CATALOG.md",
+      "gitBlobSha": "40e348ba2c469cb8e36768223e4b1c0dd135e4fd"
+    },
+    {
+      "path": "break-ui/SKILL.md",
+      "gitBlobSha": "52be42ffb02f252e889b8ac3a45b97d9f7a0c36c"
+    },
+    {
+      "path": "choreograph/RECIPES.md",
+      "gitBlobSha": "35461d735091b12a97a52e7669df5c425b825e7f"
+    },
+    {
+      "path": "choreograph/SKILL.md",
+      "gitBlobSha": "965f7b1ee991adbbc301401cf2f6f6890b247572"
+    },
+    {
+      "path": "emil-design-eng/SKILL.md",
+      "gitBlobSha": "5155a4bf33e99028645dbdad4c049a3d209b1f21"
+    },
+    {
+      "path": "find-animation-opportunities/SKILL.md",
+      "gitBlobSha": "8a72a1931e82d21ae24cd00834f4f0aaebf58a60"
+    },
+    {
+      "path": "gestures/SKILL.md",
+      "gitBlobSha": "94c0e891ff6dc4479eca3c5582b34b6d591d76dd"
+    },
+    {
+      "path": "improve-animations/AUDIT.md",
+      "gitBlobSha": "bde2a512b062ca768c01a6b18fc65a42c531bb15"
+    },
+    {
+      "path": "improve-animations/PLAN-TEMPLATE.md",
+      "gitBlobSha": "53fb58d5f17b3a5505a0110942a883db65c87ec3"
+    },
+    {
+      "path": "improve-animations/SKILL.md",
+      "gitBlobSha": "fb85fcc8c1707010ac0c64250d8a56ed0a68fe2d"
+    },
+    {
+      "path": "learn-taste/SKILL.md",
+      "gitBlobSha": "9ea9da36bf557e063723df8641ce6b56594170d4"
+    },
+    {
+      "path": "mobile-native/SKILL.md",
+      "gitBlobSha": "b97d73d9bd5f6b283b03588b852b7a2ad3764673"
+    },
+    {
+      "path": "pick-ui-library/SKILL.md",
+      "gitBlobSha": "0daa705dd8e988bebedbb9f5383667c421273c7e"
+    },
+    {
+      "path": "prototype/PICKER.md",
+      "gitBlobSha": "f61186257d9b9f7a4ccd672754be030de6e1aec4"
+    },
+    {
+      "path": "prototype/SKILL.md",
+      "gitBlobSha": "56a648d217a8665f2acdf9d6f6a21bbfb5a325f3"
+    },
+    {
+      "path": "remove-animations/SKILL.md",
+      "gitBlobSha": "ccd6070c53575a9e96995de805eee9ad7d81bc58"
+    },
+    {
+      "path": "review-animations/SKILL.md",
+      "gitBlobSha": "70bb73c016d0dafc28c03272a205cd97ece9f06d"
+    },
+    {
+      "path": "review-animations/STANDARDS.md",
+      "gitBlobSha": "065db58d4331a93c8efe4ea4e9b5f62b599527dc"
+    },
+    {
+      "path": "write-swift/SKILL.md",
+      "gitBlobSha": "9fdf55eaf5f490da0c5712a3fdcdfb30195c9fc0"
+    }
+  ]
+}
