@@ -1046,6 +1046,94 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
     const allowed = await authorizeWrite(admin, resource, method, user.id, role, recordId);
     if (!allowed) return NextResponse.json({ error: "Não tens permissão para executar esta operação." }, { status: 403 });
 
+    if (resource === "/horarios" && method !== "DELETE" && row) {
+      const classId = text(row, "turma_id");
+      const disciplineClassId = text(row, "disciplina_turma_id");
+      const teacherId = text(row, "professor_id");
+      const roomId = text(row, "sala_id");
+      const day = Number(row.dia_semana);
+      const start = text(row, "hora_inicio").slice(0, 5);
+      const end = text(row, "hora_fim").slice(0, 5);
+      const toMinutes = (value: string) => {
+        const [hours, minutes] = value.split(":").map(Number);
+        return hours * 60 + minutes;
+      };
+      const validTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+
+      if (!classId || !disciplineClassId || !teacherId || !roomId) {
+        return NextResponse.json({ error: "Seleciona a turma, disciplina, professor e sala." }, { status: 400 });
+      }
+      if (!Number.isInteger(day) || day < 1 || day > 5) {
+        return NextResponse.json({ error: "O horário só pode ser marcado de segunda a sexta-feira." }, { status: 400 });
+      }
+      if (!validTime(start) || !validTime(end) || toMinutes(end) <= toMinutes(start)) {
+        return NextResponse.json({ error: "Indica um intervalo horário válido." }, { status: 400 });
+      }
+      if (toMinutes(start) < 8 * 60 + 15 || toMinutes(end) > 17 * 60 + 45) {
+        return NextResponse.json({ error: "As aulas devem decorrer entre as 08:15 e as 17:45." }, { status: 400 });
+      }
+      if (toMinutes(end) - toMinutes(start) !== 50) {
+        return NextResponse.json({ error: "Cada bloco letivo deve ter exatamente 50 minutos." }, { status: 400 });
+      }
+
+      const [{ data: classRow, error: classError }, { data: relation, error: relationError },
+        { data: teacher, error: teacherError }, { data: room, error: roomError }] = await Promise.all([
+        admin.from("turmas").select("id, estado").eq("id", classId).maybeSingle(),
+        admin.from("disciplinas_turmas").select("id, turma_id, ativa").eq("id", disciplineClassId).maybeSingle(),
+        admin.from("professores").select("id, professional_status").eq("id", teacherId).maybeSingle(),
+        admin.from("salas").select("id, estado").eq("id", roomId).maybeSingle(),
+      ]);
+
+      if (classError || !classRow || text(classRow as Row, "estado") !== "Ativa") {
+        return NextResponse.json({ error: "A turma selecionada não existe ou está inativa." }, { status: 400 });
+      }
+      if (relationError || !relation || text(relation as Row, "turma_id") !== classId || relation.ativa !== true) {
+        return NextResponse.json({ error: "A disciplina selecionada não pertence à turma ou está inativa." }, { status: 400 });
+      }
+      if (teacherError || !teacher || text(teacher as Row, "professional_status") !== "Ativo") {
+        return NextResponse.json({ error: "Seleciona um professor com situação profissional ativa." }, { status: 400 });
+      }
+      if (roomError || !room || text(room as Row, "estado") !== "Ativa") {
+        return NextResponse.json({ error: "Seleciona uma sala ativa." }, { status: 400 });
+      }
+
+      const { data: teacherAccount, error: teacherAccountError } = await admin
+        .from("users").select("status").eq("id", teacherId).maybeSingle();
+      if (teacherAccountError || !teacherAccount || text(teacherAccount as Row, "status") !== "Ativo") {
+        return NextResponse.json({ error: "A conta do professor selecionado não está ativa." }, { status: 400 });
+      }
+
+      const { data: assignment, error: assignmentError } = await admin
+        .from("professores_disciplinas_turmas")
+        .select("id")
+        .eq("professor_id", teacherId)
+        .eq("disciplina_turma_id", disciplineClassId)
+        .maybeSingle();
+      if (assignmentError || !assignment) {
+        return NextResponse.json({ error: "Este professor não está atribuído a esta disciplina e turma. Atribui primeiro o professor à disciplina." }, { status: 400 });
+      }
+
+      const conflictChecks = await Promise.all([
+        admin.from("horarios").select("id").eq("dia_semana", day).eq("professor_id", teacherId)
+          .lt("hora_inicio", end).gt("hora_fim", start),
+        admin.from("horarios").select("id").eq("dia_semana", day).eq("turma_id", classId)
+          .lt("hora_inicio", end).gt("hora_fim", start),
+        admin.from("horarios").select("id").eq("dia_semana", day).eq("sala_id", roomId)
+          .lt("hora_inicio", end).gt("hora_fim", start),
+      ]);
+      const conflictLabels = ["O professor já tem uma aula neste intervalo.", "A turma já tem uma aula neste intervalo.", "A sala já está ocupada neste intervalo."];
+      for (let index = 0; index < conflictChecks.length; index += 1) {
+        const check = conflictChecks[index];
+        if (check.error) {
+          return NextResponse.json({ error: "Não foi possível verificar os conflitos do horário." }, { status: 500 });
+        }
+        if ((check.data ?? []).some((item) => text(item as Row, "id") !== recordId)) {
+          return NextResponse.json({ error: conflictLabels[index] }, { status: 409 });
+        }
+      }
+    }
+
+
     if (resource === "/anos-letivos" && method !== "DELETE" && row) {
       const name = text(row, "nome").trim();
       const startDate = text(row, "data_inicio").trim();
