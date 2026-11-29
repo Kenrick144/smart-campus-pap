@@ -1519,7 +1519,9 @@ function RecordModal({ title, resource, fields, initialValues, onClose, onSubmit
         ? ({ nome: "Nome do computador", sala_id: "Sala", numero_inventario: "Número de inventário", marca: "Marca", modelo: "Modelo", numero_serie: "Número de série", estado: "Estado", observacoes: "Observações" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
         : resource === "/equipamentos"
           ? ({ nome: "Nome do equipamento", sala_id: "Sala", tipo: "Tipo de equipamento", numero_inventario: "Número de inventário", marca: "Marca", modelo: "Modelo", numero_serie: "Número de série", estado: "Estado", observacoes: "Observações" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
-          : resource === "/turmas"
+          : resource === "/horarios"
+        ? ({ turma_id: "Turma", disciplina_turma_id: "Disciplina da turma", professor_id: "Professor", sala_id: "Sala", dia_semana: "Dia da semana", hora_inicio: "Hora de início", hora_fim: "Hora de fim", observacoes: "Observações" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
+      : resource === "/turmas"
         ? ({ nome: "Nome da turma", ano_letivo_id: "Ano letivo", ano_escolar: "Ano escolar", curso_id: "Curso", capacidade: "Capacidade máxima", professor_coordenador_id: "Professor coordenador (opcional)", disciplina_ids: "Disciplinas da turma", estado: "Estado" } as Record<string, string>)[field] ?? field
         : field.replaceAll("_", " ")}<FormInput resource={resource} field={field} initialValue={initialValues?.[field]} /></label>)}</div><div className="modal-footer"><button type="button" className="button button-secondary" onClick={onClose}>Cancelar</button><button type="submit" className="button button-primary">{resource === "/cursos" ? "Guardar curso" : resource === "/equipamentos" ? "Guardar equipamento" : resource === "/computadores" ? "Guardar computador" : "Guardar registo"}</button></div></form></section></div>;
 }
@@ -1648,6 +1650,11 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
         ["4", "Quinta-feira"], ["5", "Sexta-feira"], ["6", "Sábado"], ["7", "Domingo"],
       ].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
     </select>;
+  }
+
+  if (resource === "/horarios" && field === "dia_semana") {
+    const days = [{ value: "1", label: "Segunda-feira" }, { value: "2", label: "Terça-feira" }, { value: "3", label: "Quarta-feira" }, { value: "4", label: "Quinta-feira" }, { value: "5", label: "Sexta-feira" }];
+    return <select {...common} defaultValue={initialValue ?? ""}><option value="">Selecionar dia...</option>{days.map((day) => <option key={day.value} value={day.value}>{day.label}</option>)}</select>;
   }
 
   if (field === "estado") {
