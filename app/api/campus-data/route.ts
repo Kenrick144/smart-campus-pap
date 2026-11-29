@@ -930,7 +930,7 @@ export async function GET(request: Request) {
         const [hours, minutes] = value.split(":").map(Number);
         return hours * 60 + minutes;
       };
-      const validTime = (value: string) => /^([01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+      const validTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
       if (!classId || !disciplineClassId || !teacherId || !roomId) {
         return NextResponse.json({ error: "Seleciona a turma, disciplina, professor e sala." }, { status: 400 });
