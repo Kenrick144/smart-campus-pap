@@ -1296,7 +1296,10 @@ function DataPage({
     return ({"segunda-feira":1,"segunda":1,"terça-feira":2,"terça":2,"terca-feira":2,"terca":2,"quarta-feira":3,"quarta":3,"quinta-feira":4,"quinta":4,"sexta-feira":5,"sexta":5} as Record<string, number>)[day] ?? 0;
   };
   const timetableRecordsAt = (dayCode: number, start: string) =>
-    visibleRecords.filter((record) => timetableDayCode(record) === dayCode && String(record.hora_inicio ?? "").trim() === start);
+    visibleRecords.filter((record) => {
+      const recordStart = String(record.hora_inicio ?? record.hora ?? "").trim().slice(0, 5);
+      return timetableDayCode(record) === dayCode && recordStart === start;
+    });
 
   const selectedStudentClass = studentClassOptions.find((item) => item.id === studentClassSelectedId);
   const studentClassCanSave = Boolean(
