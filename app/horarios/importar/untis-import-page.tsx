@@ -17,7 +17,7 @@ const FILES = ["Turmas.TXT","Professores.TXT","Disciplinas.TXT","Salas.TXT","Hor
 const UNTIS_DAYS: Record<number,string> = {
   1:"Segunda-feira", 2:"Terça-feira", 3:"Quarta-feira", 4:"Quinta-feira", 5:"Sexta-feira",
 };
-// Grelha oficial dos nove períodos normais da escola.
+// Grelha oficial dos dez períodos Untis, incluindo o período adicional confirmado.
 const UNTIS_PERIODS: Record<string,{start:string;end:string}> = {
   "1": {start:"08:15",end:"09:15"},
   "2": {start:"09:15",end:"10:15"},
@@ -28,6 +28,7 @@ const UNTIS_PERIODS: Record<string,{start:string;end:string}> = {
   "7": {start:"14:35",end:"15:35"},
   "8": {start:"15:45",end:"16:45"},
   "9": {start:"16:45",end:"17:45"},
+  "10": {start:"17:50",end:"18:50"},
 };
 const norm = (v:string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
 function parse(file:string) {
@@ -101,7 +102,7 @@ export default function UntisImportPage() {
       setCodes(initial);
       setPeriods(Object.fromEntries([...new Set(parsed.map(x=>x.period_code))].map(p=>[p,UNTIS_PERIODS[p]??{start:"",end:""}])));
       const manualPeriods=[...new Set(parsed.map(x=>x.period_code).filter(p=>!UNTIS_PERIODS[p]))];
-      setMessage(parsed.length+" aulas lidas. Os períodos 1–9 foram preenchidos automaticamente. Confirma os mapeamentos."+ (manualPeriods.length ? " Períodos adicionais ("+manualPeriods.join(", ")+") precisam de confirmação manual." : ""));
+      setMessage(parsed.length+" aulas lidas. Os períodos 1–10 foram preenchidos automaticamente. Confirma os mapeamentos."+ (manualPeriods.length ? " Períodos adicionais ("+manualPeriods.join(", ")+") precisam de confirmação manual." : ""));
     } catch(e) {setError(e instanceof Error?e.message:"Erro ao preparar ficheiros.");}
     finally {setBusy(false);}
   }
@@ -196,12 +197,12 @@ export default function UntisImportPage() {
         </section>
 
         <section className="untis-card">
-          <div className="untis-card-heading"><div><span className="untis-step">PASSO 3</span><h2>Períodos horários</h2><p>O dia (campo 6) e o período (campo 7) são independentes.</p></div></div>
+          <div className="untis-card-heading"><div><span className="untis-step">PASSO 3</span><h2>Períodos horários</h2><p>O dia (campo 6) e o período (campo 7) são independentes. Os dez períodos estão configurados, incluindo o período 10 (17:50–18:50).</p></div></div>
           <div className="untis-day-list">{Object.entries(UNTIS_DAYS).map(([code,name])=><span key={code}><strong>{code}</strong>{name}</span>)}</div>
           <div className="untis-period-grid">{Object.entries(UNTIS_PERIODS).map(([code,slot])=><div key={code} className="untis-period"><span>Período {code}</span><strong>{slot.start}–{slot.end}</strong></div>)}</div>
           {codesNeeded.period.filter(code=>!UNTIS_PERIODS[code]).length>0&&<div className="untis-extra-period">
             <strong>Períodos adicionais detetados</strong>
-            <p>Define os horários adicionais antes de importar. O período 17:50–18:50 não é associado automaticamente a um código sem confirmação.</p>
+            <p>Define os horários adicionais antes de importar. Os códigos adicionais não reconhecidos devem ser confirmados antes de importar.</p>
             {codesNeeded.period.filter(code=>!UNTIS_PERIODS[code]).map(code=><div key={code} className="untis-extra-row"><strong>Período {code}</strong><input aria-label={"Início período "+code} type="time" value={periods[code]?.start??""} onChange={e=>setPeriods(p=>({...p,[code]:{...p[code],start:e.target.value}}))}/><input aria-label={"Fim período "+code} type="time" value={periods[code]?.end??""} onChange={e=>setPeriods(p=>({...p,[code]:{...p[code],end:e.target.value}}))}/></div>)}
           </div>}
           <div className="untis-summary"><strong>{lessons.length} aulas preparadas</strong><span>{ignoredWithoutClass} linhas sem turma ficam contabilizadas e fora da importação.</span></div>
