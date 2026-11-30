@@ -1333,7 +1333,7 @@ function DataPage({
         pathname === "/alunos" && canManageStudents
           ? <Link className="button button-primary" href="/utilizadores?novo=aluno"><span>＋</span>Criar aluno</Link>
           : pathname === "/horarios" && (role === "Administrador" || role === "Administrador Adjunto")
-            ? <div className="page-heading-actions"><Link className="button button-secondary" href="/horarios/importar">Importar do Untis</Link><button className="button button-primary" onClick={onAdd}><span>＋</span>{primaryActions[pathname]}</button></div>
+            ? <div className="page-heading-actions"><Link className="button button-secondary" href="/horarios/importar">Importar do Untis</Link></div>
             : hasAction
               ? <button className="button button-primary" onClick={onAdd}><span>＋</span>{primaryActions[pathname]}</button>
               : undefined
