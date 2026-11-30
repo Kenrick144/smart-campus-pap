@@ -123,12 +123,21 @@ export async function POST(request: Request) {
   }
   if (invalid.length) return NextResponse.json({ error: "O ficheiro contém horários repetidos; nada foi importado.", invalid }, { status: 409 });
 
-  const { data: existing, error: existingError } = await admin.from("horarios")
-    .select("id,turma_id,professor_id,disciplina_turma_id,sala_id,dia_semana,hora_inicio,hora_fim")
-    .in("turma_id", classIds);
-  if (existingError) return fail("Não foi possível verificar os horários já existentes.", 500);
-
-  const existingKeys = new Set((existing ?? []).map((r: Row) => key({
+  const selectExisting = "id,turma_id,professor_id,disciplina_turma_id,sala_id,dia_semana,hora_inicio,hora_fim";
+  const [byClass, byTeacher, byRoom] = await Promise.all([
+    admin.from("horarios").select(selectExisting).in("turma_id", classIds),
+    admin.from("horarios").select(selectExisting).in("professor_id", teacherIds),
+    admin.from("horarios").select(selectExisting).in("sala_id", roomIds),
+  ]);
+  if (byClass.error || byTeacher.error || byRoom.error) {
+    return fail("Não foi possível verificar os horários já existentes.", 500);
+  }
+  const existingMap = new Map<string, Row>();
+  for (const row of [...(byClass.data ?? []), ...(byTeacher.data ?? []), ...(byRoom.data ?? [])]) {
+    existingMap.set(String(row.id), row as Row);
+  }
+  const existing = [...existingMap.values()];
+  const existingKeys = new Set(existing.map((r: Row) => key({
     turma_id: String(r.turma_id), professor_id: String(r.professor_id),
     disciplina_turma_id: String(r.disciplina_turma_id), sala_id: String(r.sala_id),
     dia_semana: Number(r.dia_semana), hora_inicio: String(r.hora_inicio),
@@ -137,16 +146,21 @@ export async function POST(request: Request) {
   const toInsert = candidates.filter(row => !existingKeys.has(key(row)));
   const duplicateCount = candidates.length - toInsert.length;
 
-  // Refuse resource overlaps instead of silently publishing a conflicting timetable.
-  const allRows = [...(existing ?? []).map((r: Row) => ({
+  // Compara apenas horários novos com existentes e entre si; conflitos antigos
+  // não relacionados não podem bloquear uma importação válida.
+  const conflicts = (a: {turma_id:string;professor_id:string;sala_id:string;dia_semana:number;start:number;end:number},
+                    b: {turma_id:string;professor_id:string;sala_id:string;dia_semana:number;start:number;end:number}) =>
+    a.dia_semana === b.dia_semana && a.start < b.end && b.start < a.end &&
+    (a.turma_id === b.turma_id || a.professor_id === b.professor_id || a.sala_id === b.sala_id);
+  const toComparable = (r: Row | ImportRow) => ({
     turma_id: String(r.turma_id), professor_id: String(r.professor_id), sala_id: String(r.sala_id),
     dia_semana: Number(r.dia_semana), start: minutes(String(r.hora_inicio)), end: minutes(String(r.hora_fim)),
-  })), ...toInsert.map(r => ({ turma_id: r.turma_id, professor_id: r.professor_id, sala_id: r.sala_id,
-    dia_semana: r.dia_semana, start: minutes(r.hora_inicio), end: minutes(r.hora_fim) }))];
-  for (let i = 0; i < allRows.length; i++) for (let j = i + 1; j < allRows.length; j++) {
-    const a = allRows[i], b = allRows[j];
-    if (a.dia_semana !== b.dia_semana || a.start >= b.end || b.start >= a.end) continue;
-    if (a.turma_id === b.turma_id || a.professor_id === b.professor_id || a.sala_id === b.sala_id) {
+  });
+  const oldRows = existing.map(toComparable);
+  const newRows = toInsert.map(toComparable);
+  for (let i = 0; i < newRows.length; i++) {
+    if (oldRows.some(old => conflicts(newRows[i], old)) ||
+        newRows.slice(i + 1).some(next => conflicts(newRows[i], next))) {
       return fail("Foi detetado um conflito de turma, professor ou sala. Nada foi importado.", 409);
     }
   }
