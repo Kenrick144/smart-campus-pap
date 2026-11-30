@@ -1226,6 +1226,12 @@ function DataPage({
   const [studentClassFeedback, setStudentClassFeedback] = useState("");
   const [scheduleView, setScheduleView] = useState<"todos" | "turma" | "professor" | "disciplina" | "sala">("todos");
   const [scheduleEntity, setScheduleEntity] = useState("");
+  const [scheduleWeekStart, setScheduleWeekStart] = useState(() => {
+    const today = new Date();
+    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    return monday;
+  });
 
 
   const isAttendance = pathname === "/presencas";
@@ -1262,8 +1268,27 @@ function DataPage({
     { code: 4, label: "Quinta-feira" },
     { code: 5, label: "Sexta-feira" },
   ];
-  const timetableTimeSlots = [...new Set(visibleRecords.map((record) => String(record.hora_inicio ?? "").trim()).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b));
+  const timetablePeriods = [
+    { number: 1, start: "08:15", end: "09:15" },
+    { number: 2, start: "09:15", end: "10:15" },
+    { number: 3, start: "10:25", end: "11:25" },
+    { number: 4, start: "11:25", end: "12:25" },
+    { number: 5, start: "12:30", end: "13:30" },
+    { number: 6, start: "13:35", end: "14:35" },
+    { number: 7, start: "14:35", end: "15:35" },
+    { number: 8, start: "15:45", end: "16:45" },
+    { number: 9, start: "16:45", end: "17:45" },
+    { number: 10, start: "17:50", end: "18:50" },
+  ];
+  const timetableWeekDates = timetableDays.map((day, index) => {
+    const date = new Date(scheduleWeekStart);
+    date.setDate(date.getDate() + index);
+    return { ...day, date, dateLabel: new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "2-digit" }).format(date) };
+  });
+  const timetableWeekLabel = new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "long", year: "numeric" }).format(scheduleWeekStart)
+    + " – "
+    + new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "long", year: "numeric" }).format(new Date(scheduleWeekStart.getFullYear(), scheduleWeekStart.getMonth(), scheduleWeekStart.getDate() + 4));
+  const timetableTimeSlots = timetablePeriods;
   const timetableDayCode = (record: RecordItem) => {
     const raw = String(record.dia_semana ?? "").trim();
     if (/^[1-5]$/.test(raw)) return Number(raw);
@@ -1442,20 +1467,27 @@ function DataPage({
     <div className="toolbar"><div className="result-count"><strong>{pathname === "/horarios" ? visibleRecords.length : allRecords.length}</strong> registos <span>·</span> {pathname === "/anos-letivos" ? (activeAcademicYearName ? "ano letivo " + activeAcademicYearName : "sem ano letivo ativo") : activeAcademicYearName ? "ano letivo " + activeAcademicYearName : "gestão do campus"}</div><div className="toolbar-actions">{statuses.length > 0 && <select className="select-control" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filtrar por estado"><option>Todos os estados</option>{statuses.map((status) => <option key={status}>{status}</option>)}</select>}<button className="button button-secondary" onClick={() => downloadCsv(`${pathname.slice(1)}.csv`, allRecords)}>↓ Exportar CSV</button></div></div>
     {pathname === "/horarios" ? (
       <section className="surface timetable-week-surface" aria-label="Horário semanal">
+        <div className="timetable-calendar-toolbar">
+          <div><strong>Semana de aulas</strong><span>{timetableWeekLabel}</span></div>
+          <div className="timetable-calendar-actions">
+            <button type="button" className="button button-secondary" onClick={() => setScheduleWeekStart((current) => new Date(current.getFullYear(), current.getMonth(), current.getDate() - 7))}>← Semana anterior</button>
+            <button type="button" className="button button-secondary" onClick={() => { const today = new Date(); const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate()); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7)); setScheduleWeekStart(monday); }}>Esta semana</button>
+            <button type="button" className="button button-secondary" onClick={() => setScheduleWeekStart((current) => new Date(current.getFullYear(), current.getMonth(), current.getDate() + 7))}>Semana seguinte →</button>
+          </div>
+        </div>
         <div className="timetable-week-scroll">
           <table className="timetable-week-table">
-            <thead><tr><th className="timetable-time-heading">Hora</th>{timetableDays.map((day) => <th key={day.code}>{day.label}</th>)}</tr></thead>
+            <thead><tr><th className="timetable-time-heading">Período</th>{timetableWeekDates.map((day) => <th key={day.code}><span>{day.label}</span><small>{day.dateLabel}</small></th>)}</tr></thead>
             <tbody>
-              {timetableTimeSlots.map((start) => {
-                const sample = visibleRecords.find((record) => String(record.hora_inicio ?? "").trim() === start);
-                const end = String(sample?.hora_fim ?? "");
-                return <tr key={start}>
-                  <th className="timetable-time-cell"><strong>{start}</strong><span>{end}</span></th>
+              {timetableTimeSlots.map((period) => {
+                return <tr key={period.number}>
+                  <th className="timetable-time-cell"><strong>Período {period.number}</strong><span>{period.start} – {period.end}</span></th>
                   {timetableDays.map((day) => <td key={day.code}>
                     <div className="timetable-day-cell">
-                      {timetableRecordsAt(day.code, start).map((record, index) => (
-                        <article className="timetable-lesson-card" key={String(record.id ?? "") + "-" + day.code + "-" + start + "-" + index}>
+                      {timetableRecordsAt(day.code, period.start).map((record, index) => (
+                        <article className="timetable-lesson-card" key={String(record.id ?? "") + "-" + day.code + "-" + period.number + "-" + index}>
                           <strong>{record.disciplina || "Aula"}</strong>
+                          <span className="timetable-lesson-time">{period.start} – {period.end}</span>
                           <span className="timetable-lesson-class">{record.turma || "Turma por atribuir"}</span>
                           <span>{record.professor || "Professor por atribuir"}</span>
                           <span className="timetable-lesson-room">{record.sala || "Sala por atribuir"}</span>
@@ -1466,7 +1498,7 @@ function DataPage({
                   </td>)}
                 </tr>;
               })}
-              {timetableTimeSlots.length === 0 && <tr><td colSpan={6}><div className="empty-state">Não existem aulas para apresentar nesta seleção.</div></td></tr>}
+              {visibleRecords.length === 0 && <tr><td colSpan={6}><div className="empty-state">Não existem aulas para apresentar nesta seleção.</div></td></tr>}
             </tbody>
           </table>
         </div>
