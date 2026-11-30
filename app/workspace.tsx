@@ -1480,7 +1480,7 @@ function DataPage({
             <thead><tr><th className="timetable-time-heading">Período</th>{timetableWeekDates.map((day) => <th key={day.code} className={day.date.toDateString() === new Date().toDateString() ? "timetable-today-heading" : ""}><span>{day.label}</span><small>{day.dateLabel}</small>{day.date.toDateString() === new Date().toDateString() && <em>Hoje</em>}</th>)}</tr></thead>
             <tbody>
               {timetableTimeSlots.map((period) => {
-                return <tr key={period.number}>
+                return [<tr key={"period-" + period.number}>
                   <th className="timetable-time-cell"><strong>Período {period.number}</strong><span>{period.start} – {period.end}</span></th>
                   {timetableDays.map((day) => <td key={day.code}>
                     <div className="timetable-day-cell">
@@ -1497,14 +1497,14 @@ function DataPage({
                     </div>
                   </td>)}
                 </tr>
-                {[2, 4, 5, 7].includes(period.number) && (
+                [2, 4, 5, 7].includes(period.number) ? (
                   <tr className="timetable-break-row" key={"break-" + period.number}>
                     <th scope="row">Intervalo</th>
                     <td colSpan={5}>
                       <span>{period.number === 2 || period.number === 7 ? "10 minutos" : "5 minutos"}</span>
                     </td>
                   </tr>
-                )}
+                ) : null];
               })}
               {visibleRecords.length === 0 && <tr><td colSpan={6}><div className="empty-state">Não existem aulas para apresentar nesta seleção.</div></td></tr>}
             </tbody>
