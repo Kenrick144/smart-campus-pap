@@ -13,7 +13,11 @@ type Catalog = {
 };
 type Lesson = {line:number; class_code:string;teacher_code:string;subject_code:string;room_code:string;day_code:string;period_code:string};
 const FILES = ["Turmas.TXT","Professores.TXT","Disciplinas.TXT","Salas.TXT","Horarios.TXT"];
-// Grelha oficial dos nove períodos normais da escola. Dia e período são campos independentes.
+// Códigos de dia e período são campos independentes no TXT do Untis.
+const UNTIS_DAYS: Record<number,string> = {
+  1:"Segunda-feira", 2:"Terça-feira", 3:"Quarta-feira", 4:"Quinta-feira", 5:"Sexta-feira",
+};
+// Grelha oficial dos nove períodos normais da escola.
 const UNTIS_PERIODS: Record<string,{start:string;end:string}> = {
   "1": {start:"08:15",end:"09:15"},
   "2": {start:"09:15",end:"10:15"},
@@ -122,7 +126,7 @@ export default function UntisImportPage() {
         if(!link) throw new Error("A disciplina "+x.subject_code+" não está associada à turma "+x.class_code+".");
         if(!catalog.teacherDisciplineClassLinks.some(a=>a.professor_id===professor_id&&a.disciplina_turma_id===link.id)) throw new Error("O professor "+x.teacher_code+" não está atribuído à disciplina/turma "+x.class_code+".");
         const day=Number(x.day_code);
-        if(!Number.isInteger(day)||day<1||day>5) throw new Error("Código de dia inválido na linha "+x.line+".");
+        if(!Number.isInteger(day)||!UNTIS_DAYS[day]) throw new Error("Código de dia inválido na linha "+x.line+".");
         const slot=periods[x.period_code];
         return {turma_id,professor_id,disciplina_turma_id:link.id,sala_id:room_id,dia_semana:day,hora_inicio:slot.start,hora_fim:slot.end,observacoes:"Importado do Untis · linha "+x.line};
       });
@@ -150,7 +154,7 @@ export default function UntisImportPage() {
         {codesNeeded[kind].map(code=><label key={code} style={{display:"grid",gridTemplateColumns:"minmax(100px,1fr) minmax(180px,2fr)",gap:12,margin:"6px 0"}}><span>{code}</span><select value={codes[kind+":"+code]??""} onChange={e=>setMap(kind,code,e.target.value)}><option value="">— Selecionar correspondência —</option>{mappingOptions(kind).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>)}
       </section>)}
       <h2>Períodos horários</h2>
-      <p>O dia (campo 6) e o período (campo 7) são independentes. Os nove períodos normais são reconhecidos automaticamente:</p>
+      <p>O dia (campo 6) e o período (campo 7) são independentes. Dias: {Object.entries(UNTIS_DAYS).map(([code,name])=>code+" = "+name).join(" · ")}. Os nove períodos normais são reconhecidos automaticamente:</p>
       <ul style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:4}}>
         {Object.entries(UNTIS_PERIODS).map(([code,slot])=><li key={code}>Período {code}: {slot.start}–{slot.end}</li>)}
       </ul>
