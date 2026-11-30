@@ -79,25 +79,35 @@ export async function POST(request: Request) {
   const date = String(body?.data ?? "");
   const state = String(body?.estado ?? "");
   const notes = String(body?.observacoes ?? "").trim().slice(0, 1000);
-  if (!horarioId || !alunoId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !["Presente", "Falta", "Atraso"].includes(state)) {
-    return fail("Seleciona a aula, o aluno, a data e um estado válido.");
+  const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + "T12:00:00Z") : null;
+  const validDate = Boolean(parsedDate && !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === date);
+  if (!horarioId || !alunoId || !validDate || !["Presente", "Falta", "Atraso"].includes(state)) {
+    return fail("Seleciona a aula, o aluno, uma data válida e um estado válido.");
   }
 
   const { data: schedule } = await admin.from("horarios")
-    .select("id,turma_id,professor_id").eq("id", horarioId).eq("professor_id", user.id).maybeSingle();
+    .select("id,turma_id,professor_id,dia_semana").eq("id", horarioId).eq("professor_id", user.id).maybeSingle();
   if (!schedule) return fail("Não podes registar presenças nesta aula.", 403);
+  const lessonWeekday = parsedDate!.getUTCDay() === 0 ? 7 : parsedDate!.getUTCDay();
+  if (lessonWeekday !== Number(schedule.dia_semana)) {
+    return fail("A data selecionada não corresponde ao dia da semana desta aula.");
+  }
   const { data: membership } = await admin.from("alunos_turmas")
     .select("aluno_id").eq("aluno_id", alunoId).eq("turma_id", schedule.turma_id).is("data_fim", null).maybeSingle();
   if (!membership) return fail("O aluno não pertence a esta turma ativa.", 403);
 
-  const { data: existing } = await admin.from("presencas").select("id")
+  const { data: existing, error: existingError } = await admin.from("presencas").select("id")
     .eq("aluno_id", alunoId).eq("horario_id", horarioId).eq("data", date).maybeSingle();
+  if (existingError) return fail("Não foi possível verificar registos duplicados.", 500);
   if (existing) return fail("Já existe um registo para este aluno nesta aula e data.", 409);
 
   const { data: inserted, error } = await admin.from("presencas").insert({
     aluno_id: alunoId, horario_id: horarioId, data: date, estado: state, observacoes: notes || null,
   }).select("id").single();
-  if (error) return fail("Não foi possível guardar a presença: " + error.message, 400);
+  if (error) {
+    if (error.code === "23505") return fail("Já existe um registo para este aluno nesta aula e data.", 409);
+    return fail("Não foi possível guardar a presença.", 400);
+  }
   await admin.from("logs").insert({
     user_id: user.id, acao: "Registo de presença manual", entidade: "presencas",
     descricao: state + " registado para o aluno " + alunoId + " no horário " + horarioId + ".",

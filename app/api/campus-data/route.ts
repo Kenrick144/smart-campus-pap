@@ -604,6 +604,7 @@ async function enrich(
         professor_id: teacherId,
         professor: text(userById.get(teacherId), "name", "Professor"),
         disciplina_turma_id: text(item, "disciplina_turma_id"),
+        turma_id: text(relation, "turma_id"),
         disciplina: text(disciplineById.get(text(relation, "disciplina_id")), "nome", "Disciplina"),
         turma: text(classById.get(text(relation, "turma_id")), "nome", "Turma"),
       };
