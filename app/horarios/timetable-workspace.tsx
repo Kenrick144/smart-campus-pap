@@ -10,7 +10,7 @@ type Lesson = Item & {
   id: string; dia_semana: string; hora_inicio: string; hora_fim: string;
   turma: string; disciplina: string; professor: string; sala: string;
 };
-type Assignment = Item & { professor_id: string; disciplina_turma_id: string; turma: string; disciplina: string; professor: string };
+type Assignment = Item & { professor_id: string; disciplina_turma_id: string; turma_id: string; turma: string; disciplina: string; professor: string };
 const days = [
   { id: "1", label: "Segunda-feira" }, { id: "2", label: "Terça-feira" },
   { id: "3", label: "Quarta-feira" }, { id: "4", label: "Quinta-feira" },
@@ -73,7 +73,7 @@ export default function TimetableWorkspace({ role }: { role: Role }) {
 
   const selectedClass = classes.find(item => item.id === turmaId);
   const availableAssignments = useMemo(
-    () => assignments.filter(item => item.turma === selectedClass?.nome),
+    () => assignments.filter(item => item.turma_id === turmaId),
     [assignments, selectedClass],
   );
   const availableTeachers = useMemo(
