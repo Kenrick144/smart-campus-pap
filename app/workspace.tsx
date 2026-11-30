@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { QrImage, QrScanner } from "./qr-tools";
 import CampusShell from "./campus-shell";
 import RoomsFloorPlan from "./salas/rooms-floor-plan";
+import TimetableWorkspace from "./horarios/timetable-workspace";
 
 type Role = "Aluno" | "Professor" | "Funcionário" | "Administrador Adjunto" | "Administrador";
 type RecordItem = Record<string, string>;
@@ -624,6 +625,8 @@ export default function Workspace() {
             <ReportsPage period={period} setPeriod={setPeriod} attendance={campusData.attendance} computers={pcRecords} logs={campusData.logs} />
           ) : pathname === "/configuracoes" ? (
             <SettingsPage />
+          ) : pathname === "/horarios" ? (
+            <TimetableWorkspace role={role} />
           ) : (
             <DataPage
               pathname={pathname}
