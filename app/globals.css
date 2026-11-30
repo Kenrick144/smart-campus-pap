@@ -1373,3 +1373,28 @@ td {
 .schedule-browser-filter label{color:var(--muted,#667085);font-size:13px;font-weight:600}
 .schedule-browser-filter select{min-width:min(360px,100%)}
 @media(max-width:640px){.schedule-browser{padding:14px}.schedule-browser-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.schedule-browser-tab{padding:0 8px}.schedule-browser-filter{align-items:stretch;flex-direction:column}.schedule-browser-filter select{width:100%;min-width:0}}
+
+
+/* Grelha semanal de horários, inspirada na visualização por dias */
+.timetable-week-surface{overflow:hidden}
+.timetable-week-scroll{width:100%;overflow-x:auto}
+.timetable-week-table{width:100%;min-width:980px;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.timetable-week-table th,.timetable-week-table td{border-right:1px solid var(--border,#e6eaf0);border-bottom:1px solid var(--border,#e6eaf0);vertical-align:top}
+.timetable-week-table thead th{position:sticky;top:0;z-index:1;padding:14px 12px;background:#f5f7fb;color:#344054;text-align:center;font-size:13px;font-weight:700}
+.timetable-week-table thead th:first-child{width:112px}
+.timetable-week-table tbody th{width:112px;padding:12px 10px;background:#fafbfc;text-align:center}
+.timetable-time-cell strong,.timetable-time-cell span{display:block;white-space:nowrap}
+.timetable-time-cell strong{color:#344054;font-size:13px}
+.timetable-time-cell span{margin-top:4px;color:#8792a5;font-size:11px}
+.timetable-week-table td{height:104px;padding:6px;background:#fff}
+.timetable-day-cell{display:flex;flex-direction:column;gap:6px;min-height:90px}
+.timetable-lesson-card{display:flex;flex-direction:column;gap:4px;min-height:84px;padding:10px;border:1px solid #c9e3d8;border-left:4px solid #3d9674;border-radius:7px;background:#e8f4ee;color:#315f4e;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.timetable-lesson-card>strong{color:#245a46;font-size:12px}
+.timetable-lesson-card>span{display:block}
+.timetable-lesson-card .timetable-lesson-class{font-weight:700}
+.timetable-lesson-card .timetable-lesson-room{color:#547968}
+.timetable-lesson-card small{color:#667b70}
+.timetable-week-legend{display:flex;align-items:center;gap:18px;padding:12px 16px;color:var(--muted,#667085);font-size:11px}
+.timetable-week-legend span:first-child{display:flex;align-items:center;gap:7px}
+.timetable-week-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;background:#3d9674}
+@media(max-width:700px){.timetable-week-table{min-width:900px}.timetable-week-table td{height:94px;padding:5px}.timetable-lesson-card{padding:8px}}
