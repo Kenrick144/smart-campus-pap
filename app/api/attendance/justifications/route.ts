@@ -203,7 +203,8 @@ export async function PATCH(request: Request) {
   if (!allowed) return fail("Apenas a direção ou o professor coordenador desta turma pode decidir.", 403);
 
   const { error: updateError } = await admin.from("justificacoes_faltas").update({
-    estado, decisao_motivo: decisionReason || null, decidido_por: user.id, decidido_em: new Date().toISOString(),
+    estado, decisao_motivo: decisionReason || null, decidido_por: user.id,
+    decidido_em: new Date().toISOString(), updated_at: new Date().toISOString(),
   }).eq("id", id).eq("estado", "Pendente");
   if (updateError) return fail("Não foi possível registar a decisão.", 400);
   return NextResponse.json({ ok: true });
