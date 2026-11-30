@@ -71,7 +71,6 @@ export default function TimetableWorkspace({ role }: { role: Role }) {
 
   useEffect(() => { void load(); }, [load]);
 
-  const selectedClass = classes.find(item => item.id === turmaId);
   const availableAssignments = useMemo(
     () => assignments.filter(item => item.turma_id === turmaId),
     [assignments, selectedClass],
