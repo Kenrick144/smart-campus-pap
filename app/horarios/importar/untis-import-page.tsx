@@ -60,7 +60,7 @@ export default function UntisImportPage() {
       const loaded:Catalog=data;setCatalog(loaded);setYear(data.academicYears?.[0]?.id??"");
       const [classTxt,teacherTxt,subjectTxt,roomTxt,scheduleTxt]=await Promise.all(FILES.map(n=>readFile(files[n])));
       const raw=parse(scheduleTxt);
-      const allParsed=raw.map((r,i)=>({line:i+1,class_code:r[1]??"",teacher_code:r[2]??"",subject_code:r[3]??"",room_code:r[4]??"",day_code:r[5]??"",period_code:r[6]??"}));
+      const allParsed=raw.map((r,i)=>({line:i+1,class_code:r[1]??"",teacher_code:r[2]??"",subject_code:r[3]??"",room_code:r[4]??"",day_code:r[5]??"",period_code:r[6]??""}));
       const parsed=allParsed.filter(x=>x.class_code);
       setIgnoredWithoutClass(allParsed.length-parsed.length);
       if(!parsed.length) throw new Error("O ficheiro Horarios.TXT não contém aulas com turma.");
@@ -91,7 +91,7 @@ export default function UntisImportPage() {
   function mappingOptions(kind:"class"|"teacher"|"subject"|"room") {
     if(!catalog) return [];
     if(kind==="class") return catalog.classes.filter(x=>x.ano_letivo_id===year).map(x=>({id:x.id,label:x.nome}));
-    if(kind==="teacher") return catalog.teachers.map(x=>({id:x.id,label:x.professional_number}));
+    if(kind==="teacher") return catalog.teachers.map(x=>({id:x.id,label:x.numero}));
     if(kind==="subject") return catalog.disciplines.map(x=>({id:x.id,label:(x.codigo||"")+" · "+x.nome}));
     return catalog.rooms.map(x=>({id:x.id,label:x.nome}));
   }
@@ -123,7 +123,7 @@ export default function UntisImportPage() {
   return <main style={{maxWidth:1100,margin:"32px auto",padding:24,color:"var(--foreground)"}}>
     <a href="/horarios">← Voltar aos horários</a>
     <h1>Importar horários do Untis</h1>
-    <p>Carrega os cinco TXT exportados pelo Untis. As aulas sem turma ficam excluídas. Nenhum horário é gravado antes da confirmação final.</p>
+    <p>Carrega os cinco TXT exportados pelo Untis. As linhas sem turma ficam identificadas e fora da importação de aulas. A sala pode ficar por atribuir. Nenhum horário é gravado antes da confirmação final.</p>
     <section style={{display:"grid",gap:12,margin:"24px 0"}}>
       {FILES.map(name=><label key={name} style={{display:"grid",gap:6}}><strong>{name}</strong><input type="file" accept=".txt,text/plain" onChange={e=>{const f=e.target.files?.[0];if(f)setFiles(p=>({...p,[name]:f}));}}/></label>)}
       <button disabled={busy} onClick={prepare}>{busy?"A preparar…":"Ler ficheiros e preparar importação"}</button>
