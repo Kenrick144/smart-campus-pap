@@ -13,6 +13,22 @@ type Catalog = {
 };
 type Lesson = {line:number; class_code:string;teacher_code:string;subject_code:string;room_code:string;day_code:string;period_code:string};
 const FILES = ["Turmas.TXT","Professores.TXT","Disciplinas.TXT","Salas.TXT","Horarios.TXT"];
+// Códigos de dia e período são campos independentes no TXT do Untis.
+const UNTIS_DAYS: Record<number,string> = {
+  1:"Segunda-feira", 2:"Terça-feira", 3:"Quarta-feira", 4:"Quinta-feira", 5:"Sexta-feira",
+};
+// Grelha oficial dos nove períodos normais da escola.
+const UNTIS_PERIODS: Record<string,{start:string;end:string}> = {
+  "1": {start:"08:15",end:"09:15"},
+  "2": {start:"09:15",end:"10:15"},
+  "3": {start:"10:25",end:"11:25"},
+  "4": {start:"11:25",end:"12:25"},
+  "5": {start:"12:30",end:"13:30"},
+  "6": {start:"13:35",end:"14:35"},
+  "7": {start:"14:35",end:"15:35"},
+  "8": {start:"15:45",end:"16:45"},
+  "9": {start:"16:45",end:"17:45"},
+};
 const norm = (v:string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
 function parse(file:string) {
   return file.replace(/^\uFEFF/,"").split(/\r?\n/).filter(line=>line.trim()).map(line=>{
@@ -83,8 +99,9 @@ export default function UntisImportPage() {
         if(found&&row[0]) initial["room:"+row[0]]=found.id;
       }
       setCodes(initial);
-      setPeriods(Object.fromEntries([...new Set(parsed.map(x=>x.period_code))].map(p=>[p,{start:"",end:""}])));
-      setMessage(parsed.length+" aulas lidas. Confirma os mapeamentos e os horários dos períodos.");
+      setPeriods(Object.fromEntries([...new Set(parsed.map(x=>x.period_code))].map(p=>[p,UNTIS_PERIODS[p]??{start:"",end:""}])));
+      const manualPeriods=[...new Set(parsed.map(x=>x.period_code).filter(p=>!UNTIS_PERIODS[p]))];
+      setMessage(parsed.length+" aulas lidas. Os períodos 1–9 foram preenchidos automaticamente. Confirma os mapeamentos."+ (manualPeriods.length ? " Períodos adicionais ("+manualPeriods.join(", ")+") precisam de confirmação manual." : ""));
     } catch(e) {setError(e instanceof Error?e.message:"Erro ao preparar ficheiros.");}
     finally {setBusy(false);}
   }
@@ -109,7 +126,7 @@ export default function UntisImportPage() {
         if(!link) throw new Error("A disciplina "+x.subject_code+" não está associada à turma "+x.class_code+".");
         if(!catalog.teacherDisciplineClassLinks.some(a=>a.professor_id===professor_id&&a.disciplina_turma_id===link.id)) throw new Error("O professor "+x.teacher_code+" não está atribuído à disciplina/turma "+x.class_code+".");
         const day=Number(x.day_code);
-        if(!Number.isInteger(day)||day<1||day>5) throw new Error("Código de dia inválido na linha "+x.line+".");
+        if(!Number.isInteger(day)||!UNTIS_DAYS[day]) throw new Error("Código de dia inválido na linha "+x.line+".");
         const slot=periods[x.period_code];
         return {turma_id,professor_id,disciplina_turma_id:link.id,sala_id:room_id,dia_semana:day,hora_inicio:slot.start,hora_fim:slot.end,observacoes:"Importado do Untis · linha "+x.line};
       });
@@ -136,9 +153,15 @@ export default function UntisImportPage() {
       {(["class","teacher","subject","room"] as const).map(kind=><section key={kind} style={{margin:"16px 0"}}><h3>{({class:"Turmas",teacher:"Professores",subject:"Disciplinas",room:"Salas"})[kind]}</h3>
         {codesNeeded[kind].map(code=><label key={code} style={{display:"grid",gridTemplateColumns:"minmax(100px,1fr) minmax(180px,2fr)",gap:12,margin:"6px 0"}}><span>{code}</span><select value={codes[kind+":"+code]??""} onChange={e=>setMap(kind,code,e.target.value)}><option value="">— Selecionar correspondência —</option>{mappingOptions(kind).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>)}
       </section>)}
-      <h2>Horas dos períodos</h2>
-      <p>Indica as horas reais de cada período conforme a grelha da escola. O sistema não inventa horas nem duração.</p>
-      {codesNeeded.period.map(code=><div key={code} style={{display:"flex",gap:12,alignItems:"center",margin:"8px 0"}}><strong>Período {code}</strong><input aria-label={"Início período "+code} type="time" value={periods[code]?.start??""} onChange={e=>setPeriods(p=>({...p,[code]:{...p[code],start:e.target.value}}))}/><input aria-label={"Fim período "+code} type="time" value={periods[code]?.end??""} onChange={e=>setPeriods(p=>({...p,[code]:{...p[code],end:e.target.value}}))}/></div>)}
+      <h2>Períodos horários</h2>
+      <p>O dia (campo 6) e o período (campo 7) são independentes. Dias: {Object.entries(UNTIS_DAYS).map(([code,name])=>code+" = "+name).join(" · ")}. Os nove períodos normais são reconhecidos automaticamente:</p>
+      <ul style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:4}}>
+        {Object.entries(UNTIS_PERIODS).map(([code,slot])=><li key={code}>Período {code}: {slot.start}–{slot.end}</li>)}
+      </ul>
+      {codesNeeded.period.filter(code=>!UNTIS_PERIODS[code]).length>0&&<>
+        <p>Foram encontrados períodos adicionais. Define-os aqui antes de importar; o horário adicional 17:50–18:50 não é associado automaticamente a um código sem confirmação.</p>
+        {codesNeeded.period.filter(code=>!UNTIS_PERIODS[code]).map(code=><div key={code} style={{display:"flex",gap:12,alignItems:"center",margin:"8px 0"}}><strong>Período adicional {code}</strong><input aria-label={"Início período "+code} type="time" value={periods[code]?.start??""} onChange={e=>setPeriods(p=>({...p,[code]:{...p[code],start:e.target.value}}))}/><input aria-label={"Fim período "+code} type="time" value={periods[code]?.end??""} onChange={e=>setPeriods(p=>({...p,[code]:{...p[code],end:e.target.value}}))}/></div>)}
+      </>}
       <p>{lessons.length} aulas preparadas para validação. {ignoredWithoutClass} linhas sem turma não podem ser associadas a uma turma e serão ignoradas, ficando contabilizadas.</p>
       <button disabled={busy||!year} onClick={commit}>{busy?"A importar…":"Confirmar e importar horários"}</button>
     </>}
