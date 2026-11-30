@@ -1,0 +1,116 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+type Catalog = {
+  years: {id:string;nome:string}[];
+  classes: {id:string;nome:string;ano_letivo_id:string}[];
+  teachers: {id:string;professional_number:string}[];
+  subjects: {id:string;codigo:string|null;nome:string}[];
+  rooms: {id:string;nome:string}[];
+  links: {id:string;turma_id:string;disciplina_id:string}[];
+  assignments: {professor_id:string;disciplina_turma_id:string}[];
+};
+type Lesson = {line:number; class_code:string;teacher_code:string;subject_code:string;room_code:string;day_code:string;period_code:string};
+const FILES = ["Turmas.TXT","Professores.TXT","Disciplinas.TXT","Salas.TXT","Horarios.TXT"];
+const norm = (v:string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
+function parse(file:string) { return file.replace(/^\uFEFF/,"").split(/\r?\n/).filter(Boolean).map((line)=>line.split(";").map((x)=>x.trim())); }
+function readFile(file:File) { return new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result??""));r.onerror=()=>reject(new Error("Falha ao ler "+file.name));r.readAsText(file,"UTF-8");}); }
+
+export default function UntisImportPage() {
+  const [files,setFiles]=useState<Record<string,File>>({});
+  const [catalog,setCatalog]=useState<Catalog|null>(null);
+  const [year,setYear]=useState("");
+  const [lessons,setLessons]=useState<Lesson[]>([]);
+  const [codes,setCodes]=useState<Record<string,string>>({});
+  const [periods,setPeriods]=useState<Record<string,{start:string;end:string}>>({});
+  const [error,setError]=useState("");
+  const [message,setMessage]=useState("");
+  const [busy,setBusy]=useState(false);
+  const codesNeeded=useMemo(()=>({
+    class:[...new Set(lessons.map(x=>x.class_code).filter(Boolean))],
+    teacher:[...new Set(lessons.map(x=>x.teacher_code).filter(Boolean))],
+    subject:[...new Set(lessons.map(x=>x.subject_code).filter(Boolean))],
+    room:[...new Set(lessons.map(x=>x.room_code).filter(Boolean))],
+    period:[...new Set(lessons.map(x=>x.period_code).filter(Boolean))],
+  }),[lessons]);
+  async function prepare() {
+    setError("");setMessage("");setBusy(true);
+    try {
+      const missing=FILES.filter(n=>!files[n]);
+      if(missing.length) throw new Error("Seleciona os cinco ficheiros: "+missing.join(", "));
+      const response=await fetch("/api/untis-import/catalogs");
+      const data=await response.json();
+      if(!response.ok) throw new Error(data.error||"Falha ao carregar catálogos.");
+      const loaded:Catalog=data;setCatalog(loaded);setYear(data.years[0]?.id??"");
+      const raw=parse(await readFile(files["Horarios.TXT"]));
+      const parsed=raw.map((r,i)=>({line:i+1,class_code:r[1]??"",teacher_code:r[2]??"",subject_code:r[3]??"",room_code:r[4]??"",day_code:r[5]??"",period_code:r[6]??""})).filter(x=>x.class_code);
+      if(!parsed.length) throw new Error("O ficheiro Horarios.TXT não contém aulas com turma.");
+      setLessons(parsed);
+      const initial:Record<string,string>={};
+      for(const c of data.classes) initial["class:"+c.nome]=c.id;
+      for(const t of data.teachers) initial["teacher:"+t.professional_number]=t.id;
+      for(const s of data.subjects) if(s.codigo) initial["subject:"+s.codigo]=s.id;
+      for(const room of data.rooms) initial["room:"+room.nome]=room.id;
+      setCodes(initial);
+      setPeriods(Object.fromEntries([...new Set(parsed.map(x=>x.period_code))].map(p=>[p,{start:"",end:""}])));
+      setMessage(parsed.length+" aulas lidas. Confirma os mapeamentos e os horários dos períodos.");
+    } catch(e) {setError(e instanceof Error?e.message:"Erro ao preparar ficheiros.");}
+    finally {setBusy(false);}
+  }
+  function mappingOptions(kind:"class"|"teacher"|"subject"|"room") {
+    if(!catalog) return [];
+    if(kind==="class") return catalog.classes.filter(x=>x.ano_letivo_id===year).map(x=>({id:x.id,label:x.nome}));
+    if(kind==="teacher") return catalog.teachers.map(x=>({id:x.id,label:x.professional_number}));
+    if(kind==="subject") return catalog.subjects.map(x=>({id:x.id,label:(x.codigo||"")+" · "+x.nome}));
+    return catalog.rooms.map(x=>({id:x.id,label:x.nome}));
+  }
+  function setMap(kind:string,code:string,value:string) {setCodes(prev=>({...prev,[kind+":"+code]:value}));}
+  async function commit() {
+    if(!catalog) return;
+    setError("");setMessage("");setBusy(true);
+    try {
+      const invalid=lessons.find(x=>!codes["class:"+x.class_code]||!codes["teacher:"+x.teacher_code]||!codes["subject:"+x.subject_code]||!codes["room:"+x.room_code]||!periods[x.period_code]?.start||!periods[x.period_code]?.end);
+      if(invalid) throw new Error("Falta mapear turma, professor, disciplina, sala ou hora do período (linha "+invalid.line+").");
+      const rows=lessons.map(x=>{
+        const turma_id=codes["class:"+x.class_code], professor_id=codes["teacher:"+x.teacher_code];
+        const subject_id=codes["subject:"+x.subject_code], room_id=codes["room:"+x.room_code];
+        const link=catalog.links.find(l=>l.turma_id===turma_id&&l.disciplina_id===subject_id);
+        if(!link) throw new Error("A disciplina "+x.subject_code+" não está associada à turma "+x.class_code+".");
+        if(!catalog.assignments.some(a=>a.professor_id===professor_id&&a.disciplina_turma_id===link.id)) throw new Error("O professor "+x.teacher_code+" não está atribuído à disciplina/turma "+x.class_code+".");
+        const day=Number(x.day_code);
+        if(!Number.isInteger(day)||day<1||day>5) throw new Error("Código de dia inválido na linha "+x.line+".");
+        const slot=periods[x.period_code];
+        return {turma_id,professor_id,disciplina_turma_id:link.id,sala_id:room_id,dia_semana:day,hora_inicio:slot.start,hora_fim:slot.end,observacoes:"Importado do Untis · linha "+x.line};
+      });
+      const response=await fetch("/api/untis-import/commit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({academic_year_id:year,rows})});
+      const result=await response.json();
+      if(!response.ok) throw new Error(result.error||"A importação foi recusada.");
+      setMessage("Importação concluída: "+result.inserted+" horários novos; "+result.duplicates+" duplicados.");
+    } catch(e) {setError(e instanceof Error?e.message:"Erro na importação.");}
+    finally {setBusy(false);}
+  }
+  return <main style={{maxWidth:1100,margin:"32px auto",padding:24,color:"var(--foreground)"}}>
+    <a href="/horarios">← Voltar aos horários</a>
+    <h1>Importar horários do Untis</h1>
+    <p>Carrega os cinco TXT exportados pelo Untis. As aulas sem turma ficam excluídas. Nenhum horário é gravado antes da confirmação final.</p>
+    <section style={{display:"grid",gap:12,margin:"24px 0"}}>
+      {FILES.map(name=><label key={name} style={{display:"grid",gap:6}}><strong>{name}</strong><input type="file" accept=".txt,text/plain" onChange={e=>{const f=e.target.files?.[0];if(f)setFiles(p=>({...p,[name]:f}));}}/></label>)}
+      <button disabled={busy} onClick={prepare}>{busy?"A preparar…":"Ler ficheiros e preparar importação"}</button>
+    </section>
+    {error&&<p role="alert" style={{color:"#dc2626"}}>{error}</p>}
+    {message&&<p role="status">{message}</p>}
+    {catalog&&lessons.length>0&&<>
+      <label>Ano letivo ativo <select value={year} onChange={e=>setYear(e.target.value)}>{catalog.years.map(y=><option key={y.id} value={y.id}>{y.nome}</option>)}</select></label>
+      <h2>Mapeamento dos códigos</h2>
+      {(["class","teacher","subject","room"] as const).map(kind=><section key={kind} style={{margin:"16px 0"}}><h3>{({class:"Turmas",teacher:"Professores",subject:"Disciplinas",room:"Salas"})[kind]}</h3>
+        {codesNeeded[kind].map(code=><label key={code} style={{display:"grid",gridTemplateColumns:"minmax(100px,1fr) minmax(180px,2fr)",gap:12,margin:"6px 0"}}><span>{code}</span><select value={codes[kind+":"+code]??""} onChange={e=>setMap(kind,code,e.target.value)}><option value="">— Selecionar correspondência —</option>{mappingOptions(kind).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>)}
+      </section>)}
+      <h2>Horas dos períodos</h2>
+      <p>Indica as horas reais de cada período conforme a grelha da escola. O sistema não inventa horas nem duração.</p>
+      {codesNeeded.period.map(code=><div key={code} style={{display:"flex",gap:12,alignItems:"center",margin:"8px 0"}}><strong>Período {code}</strong><input aria-label={"Início período "+code} type="time" value={periods[code]?.start??""} onChange={e=>setPeriods(p=>({...p,[code]:{...p[code],start:e.target.value}}))}/><input aria-label={"Fim período "+code} type="time" value={periods[code]?.end??""} onChange={e=>setPeriods(p=>({...p,[code]:{...p[code],end:e.target.value}}))}/></div>)}
+      <p>{lessons.length} aulas preparadas para validação.</p>
+      <button disabled={busy||!year} onClick={commit}>{busy?"A importar…":"Confirmar e importar horários"}</button>
+    </>}
+  </main>;
+}
