@@ -1357,3 +1357,19 @@ td {
 .untis-summary strong{font-size:15px}
 .untis-summary span{color:#667085;font-size:13px}
 @media(max-width:700px){.untis-page{padding:22px 14px 40px}.untis-card{padding:18px}.untis-file-grid,.untis-map-list{grid-template-columns:1fr}.untis-card-footer{align-items:stretch;flex-direction:column}.untis-primary{width:100%}.untis-period-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.untis-heading-mark{width:46px;height:46px}.untis-extra-row{grid-template-columns:1fr 1fr}.untis-extra-row strong{grid-column:1/-1}}
+
+
+/* Consulta de horários por entidade */
+.schedule-browser{margin:0 0 18px;padding:18px 20px;border:1px solid var(--border,#e4e8ee);border-radius:14px;background:var(--surface,#fff)}
+.schedule-browser-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+.schedule-browser-heading>div{display:flex;flex-direction:column;gap:4px}
+.schedule-browser-heading strong{color:var(--text,#172b4d);font-size:14px}
+.schedule-browser-heading span{color:var(--muted,#667085);font-size:12px}
+.schedule-browser-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.schedule-browser-tab{min-height:37px;padding:0 14px;border:1px solid var(--border,#e4e8ee);border-radius:9px;background:#fff;color:var(--text,#344054);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.schedule-browser-tab:hover{border-color:#8b7cf0;color:#4b35c5}
+.schedule-browser-tab.active{border-color:#5b4bdb;background:#f0efff;color:#4935c5}
+.schedule-browser-filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--border,#edf0f4)}
+.schedule-browser-filter label{color:var(--muted,#667085);font-size:13px;font-weight:600}
+.schedule-browser-filter select{min-width:min(360px,100%)}
+@media(max-width:640px){.schedule-browser{padding:14px}.schedule-browser-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.schedule-browser-tab{padding:0 8px}.schedule-browser-filter{align-items:stretch;flex-direction:column}.schedule-browser-filter select{width:100%;min-width:0}}
