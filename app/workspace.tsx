@@ -1226,6 +1226,12 @@ function DataPage({
   const [studentClassFeedback, setStudentClassFeedback] = useState("");
   const [scheduleView, setScheduleView] = useState<"todos" | "turma" | "professor" | "disciplina" | "sala">("todos");
   const [scheduleEntity, setScheduleEntity] = useState("");
+  const [scheduleWeekStart, setScheduleWeekStart] = useState(() => {
+    const today = new Date();
+    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    return monday;
+  });
 
 
   const isAttendance = pathname === "/presencas";
@@ -1255,6 +1261,43 @@ function DataPage({
   const visibleRecords = pathname === "/horarios" && scheduleField && scheduleEntity
     ? records.filter((record) => String(record[scheduleField] ?? "").trim() === scheduleEntity)
     : records;
+  const timetableDays = [
+    { code: 1, label: "Segunda-feira" },
+    { code: 2, label: "Terça-feira" },
+    { code: 3, label: "Quarta-feira" },
+    { code: 4, label: "Quinta-feira" },
+    { code: 5, label: "Sexta-feira" },
+  ];
+  const timetablePeriods = [
+    { number: 1, start: "08:15", end: "09:15" },
+    { number: 2, start: "09:15", end: "10:15" },
+    { number: 3, start: "10:25", end: "11:25" },
+    { number: 4, start: "11:25", end: "12:25" },
+    { number: 5, start: "12:30", end: "13:30" },
+    { number: 6, start: "13:35", end: "14:35" },
+    { number: 7, start: "14:35", end: "15:35" },
+    { number: 8, start: "15:45", end: "16:45" },
+    { number: 9, start: "16:45", end: "17:45" },
+    { number: 10, start: "17:50", end: "18:50" },
+  ];
+  const timetableWeekDates = timetableDays.map((day, index) => {
+    const date = new Date(scheduleWeekStart);
+    date.setDate(date.getDate() + index);
+    return { ...day, date, dateLabel: new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "2-digit" }).format(date) };
+  });
+  const timetableWeekLabel = new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "long", year: "numeric" }).format(scheduleWeekStart)
+    + " – "
+    + new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "long", year: "numeric" }).format(new Date(scheduleWeekStart.getFullYear(), scheduleWeekStart.getMonth(), scheduleWeekStart.getDate() + 4));
+  const timetableTimeSlots = timetablePeriods;
+  const timetableDayCode = (record: RecordItem) => {
+    const raw = String(record.dia_semana ?? "").trim();
+    if (/^[1-5]$/.test(raw)) return Number(raw);
+    const day = String(record.dia ?? "").trim().toLocaleLowerCase("pt-PT");
+    return ({"segunda-feira":1,"segunda":1,"terça-feira":2,"terça":2,"terca-feira":2,"terca":2,"quarta-feira":3,"quarta":3,"quinta-feira":4,"quinta":4,"sexta-feira":5,"sexta":5} as Record<string, number>)[day] ?? 0;
+  };
+  const timetableRecordsAt = (dayCode: number, start: string) =>
+    visibleRecords.filter((record) => timetableDayCode(record) === dayCode && String(record.hora_inicio ?? "").trim() === start);
+
   const selectedStudentClass = studentClassOptions.find((item) => item.id === studentClassSelectedId);
   const studentClassCanSave = Boolean(
     studentClassTarget?.id &&
@@ -1422,7 +1465,48 @@ function DataPage({
       </section>
     )}
     <div className="toolbar"><div className="result-count"><strong>{pathname === "/horarios" ? visibleRecords.length : allRecords.length}</strong> registos <span>·</span> {pathname === "/anos-letivos" ? (activeAcademicYearName ? "ano letivo " + activeAcademicYearName : "sem ano letivo ativo") : activeAcademicYearName ? "ano letivo " + activeAcademicYearName : "gestão do campus"}</div><div className="toolbar-actions">{statuses.length > 0 && <select className="select-control" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filtrar por estado"><option>Todos os estados</option>{statuses.map((status) => <option key={status}>{status}</option>)}</select>}<button className="button button-secondary" onClick={() => downloadCsv(`${pathname.slice(1)}.csv`, allRecords)}>↓ Exportar CSV</button></div></div>
+    {pathname === "/horarios" ? (
+      <section className="surface timetable-week-surface" aria-label="Horário semanal">
+        <div className="timetable-calendar-toolbar">
+          <div><strong>Semana de aulas</strong><span>{timetableWeekLabel}</span></div>
+          <div className="timetable-calendar-actions">
+            <button type="button" className="button button-secondary" onClick={() => setScheduleWeekStart((current) => new Date(current.getFullYear(), current.getMonth(), current.getDate() - 7))}>← Semana anterior</button>
+            <button type="button" className="button button-secondary" onClick={() => { const today = new Date(); const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate()); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7)); setScheduleWeekStart(monday); }}>Esta semana</button>
+            <button type="button" className="button button-secondary" onClick={() => setScheduleWeekStart((current) => new Date(current.getFullYear(), current.getMonth(), current.getDate() + 7))}>Semana seguinte →</button>
+          </div>
+        </div>
+        <div className="timetable-week-scroll">
+          <table className="timetable-week-table">
+            <thead><tr><th className="timetable-time-heading">Período</th>{timetableWeekDates.map((day) => <th key={day.code}><span>{day.label}</span><small>{day.dateLabel}</small></th>)}</tr></thead>
+            <tbody>
+              {timetableTimeSlots.map((period) => {
+                return <tr key={period.number}>
+                  <th className="timetable-time-cell"><strong>Período {period.number}</strong><span>{period.start} – {period.end}</span></th>
+                  {timetableDays.map((day) => <td key={day.code}>
+                    <div className="timetable-day-cell">
+                      {timetableRecordsAt(day.code, period.start).map((record, index) => (
+                        <article className="timetable-lesson-card" key={String(record.id ?? "") + "-" + day.code + "-" + period.number + "-" + index}>
+                          <strong>{record.disciplina || "Aula"}</strong>
+                          <span className="timetable-lesson-time">{period.start} – {period.end}</span>
+                          <span className="timetable-lesson-class">{record.turma || "Turma por atribuir"}</span>
+                          <span>{record.professor || "Professor por atribuir"}</span>
+                          <span className="timetable-lesson-room">{record.sala || "Sala por atribuir"}</span>
+                          {record.observacoes && <small>{record.observacoes}</small>}
+                        </article>
+                      ))}
+                    </div>
+                  </td>)}
+                </tr>;
+              })}
+              {visibleRecords.length === 0 && <tr><td colSpan={6}><div className="empty-state">Não existem aulas para apresentar nesta seleção.</div></td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <div className="timetable-week-legend"><span><i /> Disciplina</span><span>As aulas são organizadas por dia e hora de início.</span></div>
+      </section>
+    ) : (
     <section className="surface table-surface"><div className="table-wrap"><table className={`data-table ${pathname === "/turmas" ? "classes-table" : ""}`}><thead><tr>{columns.map((column) => <th key={column}>{pathname === "/anos-letivos" ? ({ nome: "Ano letivo", data_inicio: "Data de início", data_fim: "Data de fim", ativo: "Estado" } as Record<string, string>)[column] ?? column : pathname === "/cursos" ? ({ codigo: "Código", nome: "Curso", descricao: "Descrição", estado: "Estado" } as Record<string, string>)[column] ?? column : pathname === "/turmas" ? ({ turma: "Turma", "ano letivo": "Ano letivo", "ano escolar": "Ano escolar", curso: "Curso", disciplinas: "Disciplinas", capacidade: "Capacidade", "professor coordenador": "Professor coordenador", estado: "Estado" } as Record<string, string>)[column] ?? column : pathname === "/disciplinas" ? ({ nome: "Nome", codigo: "Código", descricao: "Descrição", estado: "Estado" } as Record<string, string>)[column] ?? column : pathname === "/computadores" || pathname === "/equipamentos" ? ({ nome: pathname === "/computadores" ? "Computador" : "Equipamento", sala: "Sala", tipo: "Tipo", numero_inventario: "N.º de inventário", numero_serie: "N.º de série", marca: "Marca", modelo: "Modelo", estado: "Estado", observacoes: "Observações" } as Record<string, string>)[column] ?? column : column}</th>)}{isAttendance && <th>Presença</th>}{(hasAction || showStudentManagementAction) && <th>Ações</th>}</tr></thead><tbody>{(pathname === "/horarios" ? visibleRecords : records).map((record) => { const index = allRecords.indexOf(record); return <tr key={`${Object.values(record).join("-")}-${index}`}>{columns.map((column) => <td key={column}>{pathname === "/anos-letivos" && column === "ativo" ? <span className={`pill ${record.ativo === "true" ? "pill-green" : "pill-slate"}`}>{record.ativo === "true" ? "Ativo" : "Inativo"}</span> : pathname === "/anos-letivos" && (column === "data_inicio" || column === "data_fim") ? formatAcademicDate(record[column]) : column === "código" && pathname === "/qr-code" ? <span className="qr-code-cell">{record[column]}<QrImage value={record[column]} /></span> : column === "estado" ? <span className={`pill ${statusTone(record[column])}`}>{record[column]}</span> : column === "email" ? <a className="email-link" href={`mailto:${record[column]}`}>{record[column]}</a> : column === "utilizador" && record[column] === "—" ? <span className="muted">Disponível</span> : record[column]}</td>)}{isAttendance && <td>{role === "Professor" || role === "Administrador" || role === "Administrador Adjunto" ? <select className="inline-select" aria-label={`Estado da presença de ${record.aluno}`} value={record.estado} onChange={(event) => onStatus(index, event.target.value)}><option>Presente</option><option>Atrasado</option><option>Ausente</option><option>Falta justificada</option></select> : <span className={`pill ${statusTone(record.estado)}`}>{record.estado}</span>}</td>}{(hasAction || showStudentManagementAction) && <td><div className="row-actions">{showStudentManagementAction ? <><button type="button" className="button button-secondary" disabled={studentClassLoading || (record.estado || "").toLocaleLowerCase("pt-PT") !== "ativo"} title={(record.estado || "").toLocaleLowerCase("pt-PT") !== "ativo" ? "Ativa a conta do aluno antes de associar uma turma." : "Associar ou transferir o aluno para uma turma"} onClick={() => void openStudentClassDialog(record)}>Associar turma</button><Link className="button button-secondary" href={`/utilizadores?editar=${encodeURIComponent(record.id)}`}>Editar ficha</Link></> : <><button className="button button-secondary" onClick={() => onEdit(index)}>Editar</button>{pathname === "/turmas" && canManage && <button className="button button-secondary" onClick={() => onReuse(record)}>Reutilizar</button>}{!(role === "Professor" && pathname === "/presencas") && <button className="button button-secondary" onClick={() => onDelete(index)}>Eliminar</button>}</>}</div></td>}</tr>; })}</tbody></table>{(pathname === "/horarios" ? visibleRecords.length : records.length) === 0 && <div className="empty-state"><span>⌕</span><strong>{search || statusFilter !== "Todos os estados" ? "Não encontrámos resultados" : pathname === "/alunos" ? "Ainda não existem alunos para apresentar" : "Ainda não existem registos"}</strong><p>{search || statusFilter !== "Todos os estados" ? "Altere os filtros e tente novamente." : pathname === "/alunos" ? role === "Professor" ? "Não existem alunos nas turmas atribuídas à tua conta." : "Crie uma conta com perfil Aluno para a respetiva ficha aparecer aqui." : "Adicione o primeiro registo para começar."}</p></div>}</div><div className="table-footer"><span>A mostrar <strong>{pathname === "/horarios" ? visibleRecords.length : records.length}</strong> de <strong>{pathname === "/horarios" ? allRecords.length : allRecords.length}</strong> registos</span><div><button disabled>← Anterior</button><button className="current-page">1</button><button disabled>Seguinte →</button></div></div></section>
+    )}
     {studentClassTarget && pathname === "/alunos" && (
       <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !studentClassSaving) setStudentClassTarget(null); }}>
         <section className="modal-card student-class-modal" role="dialog" aria-modal="true" aria-labelledby="student-class-title">
