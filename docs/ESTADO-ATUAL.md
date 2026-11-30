@@ -46,7 +46,7 @@ PR: https://github.com/Kenrick144/smart-campus-pap/pull/37
 
 ## Próximos passos — pela ordem certa
 
-1. Concluir a validação automática da PR #37 e integrá-la em `main) apenas se passar.
+1. Concluir a validação automática da PR #37 e integrá-la em `main` apenas se passar.
 2. No PC Windows, dentro da pasta local do repositório, instalar Graphify e gerar o grafo.
 3. Rever o grafo real e comparar com este mapa preliminar; atualizar este ficheiro com o que for confirmado no código.
 4. Fazer um inventário do módulo Computadores e dos pontos pendentes de Horários e Presenças, sem reimplementar o que já estiver feito.
