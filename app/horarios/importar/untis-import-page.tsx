@@ -43,15 +43,28 @@ export default function UntisImportPage() {
       const data=await response.json();
       if(!response.ok) throw new Error(data.error||"Falha ao carregar catálogos.");
       const loaded:Catalog=data;setCatalog(loaded);setYear(data.years[0]?.id??"");
-      const raw=parse(await readFile(files["Horarios.TXT"]));
+      const [classTxt,teacherTxt,subjectTxt,roomTxt,scheduleTxt]=await Promise.all(FILES.map(n=>readFile(files[n])));
+      const raw=parse(scheduleTxt);
       const parsed=raw.map((r,i)=>({line:i+1,class_code:r[1]??"",teacher_code:r[2]??"",subject_code:r[3]??"",room_code:r[4]??"",day_code:r[5]??"",period_code:r[6]??""})).filter(x=>x.class_code);
       if(!parsed.length) throw new Error("O ficheiro Horarios.TXT não contém aulas com turma.");
       setLessons(parsed);
       const initial:Record<string,string>={};
-      for(const c of data.classes) initial["class:"+c.nome]=c.id;
-      for(const t of data.teachers) initial["teacher:"+t.professional_number]=t.id;
-      for(const s of data.subjects) if(s.codigo) initial["subject:"+s.codigo]=s.id;
-      for(const room of data.rooms) initial["room:"+room.nome]=room.id;
+      for(const row of parse(classTxt)) {
+        const found=data.classes.find((item:any)=>norm(item.nome)===norm(row[1]??""));
+        if(found&&row[0]) initial["class:"+row[0]]=found.id;
+      }
+      for(const row of parse(teacherTxt)) {
+        const found=data.teachers.find((item:any)=>norm(item.professional_number)===norm(row[0]??""));
+        if(found&&row[0]) initial["teacher:"+row[0]]=found.id;
+      }
+      for(const row of parse(subjectTxt)) {
+        const found=data.subjects.find((item:any)=>norm(item.codigo??"")===norm(row[0]??"")||norm(item.nome)===norm(row[1]??""));
+        if(found&&row[0]) initial["subject:"+row[0]]=found.id;
+      }
+      for(const row of parse(roomTxt)) {
+        const found=data.rooms.find((item:any)=>norm(item.nome)===norm(row[1]??""));
+        if(found&&row[0]) initial["room:"+row[0]]=found.id;
+      }
       setCodes(initial);
       setPeriods(Object.fromEntries([...new Set(parsed.map(x=>x.period_code))].map(p=>[p,{start:"",end:""}])));
       setMessage(parsed.length+" aulas lidas. Confirma os mapeamentos e os horários dos períodos.");
