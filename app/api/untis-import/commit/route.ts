@@ -62,7 +62,7 @@ export async function POST(request: Request) {
       turma_id: String(row?.turma_id ?? ""),
       professor_id: String(row?.professor_id ?? ""),
       disciplina_turma_id: String(row?.disciplina_turma_id ?? ""),
-      sala_id: String(row?.sala_id ?? ""),
+      sala_id: row?.sala_id ? String(row.sala_id) : null,
       dia_semana: Number(row?.dia_semana),
       hora_inicio: String(row?.hora_inicio ?? ""),
       hora_fim: String(row?.hora_fim ?? ""),
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
     admin.from("turmas").select("id,ano_letivo_id,estado").in("id", classIds),
     admin.from("professores").select("id,professional_status").in("id", teacherIds),
     admin.from("disciplinas_turmas").select("id,turma_id,ativa").in("id", linkIds),
-    admin.from("salas").select("id,estado").in("id", roomIds),
+    roomIds.length ? admin.from("salas").select("id,estado").in("id", roomIds) : Promise.resolve({ data: [], error: null }),
     admin.from("professores_disciplinas_turmas").select("professor_id,disciplina_turma_id").in("professor_id", teacherIds).in("disciplina_turma_id", linkIds),
   ]);
   if (classes.error || teachers.error || links.error || rooms.error || teacherLinks.error) {
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
     const cls = classMap.get(row.turma_id) as Row | undefined;
     const teacher = teacherMap.get(row.professor_id) as Row | undefined;
     const link = linkMap.get(row.disciplina_turma_id) as Row | undefined;
-    const room = roomMap.get(row.sala_id) as Row | undefined;
+    const room = row.sala_id ? roomMap.get(row.sala_id) as Row | undefined : undefined;
     const reason = !cls || String(cls.ano_letivo_id) !== yearId || cls.estado !== "Ativa" ? "Turma inexistente, inativa ou de outro ano letivo."
       : !teacher || teacher.professional_status !== "Ativo" ? "Professor inexistente ou inativo."
       : !link || link.ativa !== true || String(link.turma_id) !== row.turma_id ? "A disciplina não está associada à turma."
@@ -139,7 +139,7 @@ export async function POST(request: Request) {
   const existing = [...existingMap.values()];
   const existingKeys = new Set(existing.map((r: Row) => key({
     turma_id: String(r.turma_id), professor_id: String(r.professor_id),
-    disciplina_turma_id: String(r.disciplina_turma_id), sala_id: String(r.sala_id),
+    disciplina_turma_id: String(r.disciplina_turma_id), sala_id: r.sala_id ? String(r.sala_id) : null,
     dia_semana: Number(r.dia_semana), hora_inicio: String(r.hora_inicio),
     hora_fim: String(r.hora_fim),
   })));
@@ -153,7 +153,7 @@ export async function POST(request: Request) {
     a.dia_semana === b.dia_semana && a.start < b.end && b.start < a.end &&
     (a.turma_id === b.turma_id || a.professor_id === b.professor_id || (a.sala_id !== "" && b.sala_id !== "" && a.sala_id === b.sala_id));
   const toComparable = (r: Row | ImportRow) => ({
-    turma_id: String(r.turma_id), professor_id: String(r.professor_id), sala_id: String(r.sala_id),
+    turma_id: String(r.turma_id), professor_id: String(r.professor_id), sala_id: String(r.sala_id ?? ""),
     dia_semana: Number(r.dia_semana), start: minutes(String(r.hora_inicio)), end: minutes(String(r.hora_fim)),
   });
   const oldRows = existing.map(toComparable);
