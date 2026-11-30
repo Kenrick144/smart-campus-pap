@@ -137,33 +137,77 @@ export default function UntisImportPage() {
     } catch(e) {setError(e instanceof Error?e.message:"Erro na importação.");}
     finally {setBusy(false);}
   }
-  return <main style={{maxWidth:1100,margin:"32px auto",padding:24,color:"var(--foreground)"}}>
-    <a href="/horarios">← Voltar aos horários</a>
-    <h1>Importar horários do Untis</h1>
-    <p>Carrega os cinco TXT exportados pelo Untis. As linhas sem turma ficam identificadas e fora da importação de aulas. A sala pode ficar por atribuir. Nenhum horário é gravado antes da confirmação final.</p>
-    <section style={{display:"grid",gap:12,margin:"24px 0"}}>
-      {FILES.map(name=><label key={name} style={{display:"grid",gap:6}}><strong>{name}</strong><input type="file" accept=".txt,text/plain" onChange={e=>{const f=e.target.files?.[0];if(f)setFiles(p=>({...p,[name]:f}));}}/></label>)}
-      <button disabled={busy} onClick={prepare}>{busy?"A preparar…":"Ler ficheiros e preparar importação"}</button>
-    </section>
-    {error&&<p role="alert" style={{color:"#dc2626"}}>{error}</p>}
-    {message&&<p role="status">{message}</p>}
-    {catalog&&lessons.length>0&&<>
-      <label>Ano letivo ativo <select value={year} onChange={e=>setYear(e.target.value)}>{catalog.academicYears.map(y=><option key={y.id} value={y.id}>{y.nome}</option>)}</select></label>
-      <h2>Mapeamento dos códigos</h2>
-      {(["class","teacher","subject","room"] as const).map(kind=><section key={kind} style={{margin:"16px 0"}}><h3>{({class:"Turmas",teacher:"Professores",subject:"Disciplinas",room:"Salas"})[kind]}</h3>
-        {codesNeeded[kind].map(code=><label key={code} style={{display:"grid",gridTemplateColumns:"minmax(100px,1fr) minmax(180px,2fr)",gap:12,margin:"6px 0"}}><span>{code}</span><select value={codes[kind+":"+code]??""} onChange={e=>setMap(kind,code,e.target.value)}><option value="">— Selecionar correspondência —</option>{mappingOptions(kind).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>)}
-      </section>)}
-      <h2>Períodos horários</h2>
-      <p>O dia (campo 6) e o período (campo 7) são independentes. Dias: {Object.entries(UNTIS_DAYS).map(([code,name])=>code+" = "+name).join(" · ")}. Os nove períodos normais são reconhecidos automaticamente:</p>
-      <ul style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:4}}>
-        {Object.entries(UNTIS_PERIODS).map(([code,slot])=><li key={code}>Período {code}: {slot.start}–{slot.end}</li>)}
-      </ul>
-      {codesNeeded.period.filter(code=>!UNTIS_PERIODS[code]).length>0&&<>
-        <p>Foram encontrados períodos adicionais. Define-os aqui antes de importar; o horário adicional 17:50–18:50 não é associado automaticamente a um código sem confirmação.</p>
-        {codesNeeded.period.filter(code=>!UNTIS_PERIODS[code]).map(code=><div key={code} style={{display:"flex",gap:12,alignItems:"center",margin:"8px 0"}}><strong>Período adicional {code}</strong><input aria-label={"Início período "+code} type="time" value={periods[code]?.start??""} onChange={e=>setPeriods(p=>({...p,[code]:{...p[code],start:e.target.value}}))}/><input aria-label={"Fim período "+code} type="time" value={periods[code]?.end??""} onChange={e=>setPeriods(p=>({...p,[code]:{...p[code],end:e.target.value}}))}/></div>)}
+  return <main className="untis-page">
+    <div className="untis-shell">
+      <a className="untis-back" href="/horarios">← Voltar aos horários</a>
+      <header className="untis-heading">
+        <div>
+          <span className="untis-eyebrow">GESTÃO DE HORÁRIOS</span>
+          <h1>Importar horários do Untis</h1>
+          <p>Importa os cinco ficheiros exportados pelo Untis e valida os dados antes de os guardar no Smart Campus.</p>
+        </div>
+        <span className="untis-heading-mark" aria-hidden="true">↥</span>
+      </header>
+
+      <section className="untis-info">
+        <span className="untis-info-icon" aria-hidden="true">i</span>
+        <p><strong>Importação segura.</strong> Nenhum horário é gravado nesta etapa. Primeiro vamos ler os ficheiros, associar os códigos e verificar os conflitos.</p>
+      </section>
+
+      <section className="untis-card">
+        <div className="untis-card-heading">
+          <div>
+            <span className="untis-step">PASSO 1</span>
+            <h2>Selecionar ficheiros</h2>
+            <p>Escolhe os cinco ficheiros TXT exportados do Untis.</p>
+          </div>
+          <span className="untis-file-count">{Object.keys(files).length}/5 ficheiros</span>
+        </div>
+        <div className="untis-file-grid">
+          {FILES.map((name,index)=><label key={name} className={`untis-file-field ${files[name]?"is-selected":""}`}>
+            <span className="untis-file-number">{String(index+1).padStart(2,"0")}</span>
+            <span className="untis-file-copy">
+              <strong>{name}</strong>
+              <small>{files[name] ? files[name].name : "Ficheiro TXT por selecionar"}</small>
+            </span>
+            <span className="untis-file-action">{files[name] ? "Selecionado ✓" : "Escolher ficheiro"}</span>
+            <input type="file" accept=".txt,text/plain" onChange={e=>{const f=e.target.files?.[0];if(f)setFiles(p=>({...p,[name]:f}));}}/>
+          </label>)}
+        </div>
+        <div className="untis-card-footer">
+          <span>{Object.keys(files).length===5 ? "Todos os ficheiros estão selecionados." : `Faltam selecionar ${5-Object.keys(files).length} ficheiro(s).`}</span>
+          <button className="untis-primary" disabled={busy||Object.keys(files).length!==5} onClick={prepare}>{busy?"A preparar…":"Ler ficheiros e preparar importação"} <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      {error&&<div className="untis-alert is-error" role="alert"><strong>Não foi possível continuar</strong><span>{error}</span></div>}
+      {message&&<div className="untis-alert is-success" role="status"><strong>Preparação dos ficheiros</strong><span>{message}</span></div>}
+
+      {catalog&&lessons.length>0&&<>
+        <section className="untis-card">
+          <div className="untis-card-heading">
+            <div><span className="untis-step">PASSO 2</span><h2>Confirmar ano letivo e códigos</h2><p>Confirma as correspondências entre os códigos do Untis e os registos do Smart Campus.</p></div>
+          </div>
+          <label className="untis-year-field"><strong>Ano letivo de destino</strong><select value={year} onChange={e=>setYear(e.target.value)}>{catalog.academicYears.map(y=><option key={y.id} value={y.id}>{y.nome}</option>)}</select></label>
+          <h3 className="untis-section-title">Mapeamento dos códigos</h3>
+          {(["class","teacher","subject","room"] as const).map(kind=><section key={kind} className="untis-map-group"><h4>{({class:"Turmas",teacher:"Professores",subject:"Disciplinas",room:"Salas"})[kind]}</h4>
+            <div className="untis-map-list">{codesNeeded[kind].map(code=><label key={code} className="untis-map-row"><span>{code}</span><select value={codes[kind+":"+code]??""} onChange={e=>setMap(kind,code,e.target.value)}><option value="">— Selecionar correspondência —</option>{mappingOptions(kind).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>)}</div>
+          </section>)}
+        </section>
+
+        <section className="untis-card">
+          <div className="untis-card-heading"><div><span className="untis-step">PASSO 3</span><h2>Períodos horários</h2><p>O dia (campo 6) e o período (campo 7) são independentes.</p></div></div>
+          <div className="untis-day-list">{Object.entries(UNTIS_DAYS).map(([code,name])=><span key={code}><strong>{code}</strong>{name}</span>)}</div>
+          <div className="untis-period-grid">{Object.entries(UNTIS_PERIODS).map(([code,slot])=><div key={code} className="untis-period"><span>Período {code}</span><strong>{slot.start}–{slot.end}</strong></div>)}</div>
+          {codesNeeded.period.filter(code=>!UNTIS_PERIODS[code]).length>0&&<div className="untis-extra-period">
+            <strong>Períodos adicionais detetados</strong>
+            <p>Define os horários adicionais antes de importar. O período 17:50–18:50 não é associado automaticamente a um código sem confirmação.</p>
+            {codesNeeded.period.filter(code=>!UNTIS_PERIODS[code]).map(code=><div key={code} className="untis-extra-row"><strong>Período {code}</strong><input aria-label={"Início período "+code} type="time" value={periods[code]?.start??""} onChange={e=>setPeriods(p=>({...p,[code]:{...p[code],start:e.target.value}}))}/><input aria-label={"Fim período "+code} type="time" value={periods[code]?.end??""} onChange={e=>setPeriods(p=>({...p,[code]:{...p[code],end:e.target.value}}))}/></div>)}
+          </div>}
+          <div className="untis-summary"><strong>{lessons.length} aulas preparadas</strong><span>{ignoredWithoutClass} linhas sem turma ficam contabilizadas e fora da importação.</span></div>
+          <div className="untis-card-footer"><span>Os dados só serão gravados após confirmação.</span><button className="untis-primary" disabled={busy||!year} onClick={commit}>{busy?"A importar…":"Confirmar e importar horários"} <span aria-hidden="true">→</span></button></div>
+        </section>
       </>}
-      <p>{lessons.length} aulas preparadas para validação. {ignoredWithoutClass} linhas sem turma não podem ser associadas a uma turma e serão ignoradas, ficando contabilizadas.</p>
-      <button disabled={busy||!year} onClick={commit}>{busy?"A importar…":"Confirmar e importar horários"}</button>
-    </>}
+    </div>
   </main>;
 }
