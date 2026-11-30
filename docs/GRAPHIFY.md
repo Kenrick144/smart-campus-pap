@@ -17,8 +17,6 @@ Abrir a pasta raiz deste repositório no ambiente Codex e executar a skill Graph
 $graphify . --code-only
 ```
 
-Se o ambiente expuser o comando como `/graphify`, usar `/graphify . --code-only`.
-
 ## Atualizar o grafo
 
 Depois de alterações relevantes ou de um `git pull`, executar na raiz do repositório:
