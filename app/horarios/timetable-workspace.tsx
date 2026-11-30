@@ -73,7 +73,7 @@ export default function TimetableWorkspace({ role }: { role: Role }) {
 
   const availableAssignments = useMemo(
     () => assignments.filter(item => item.turma_id === turmaId),
-    [assignments, selectedClass],
+    [assignments, turmaId],
   );
   const availableTeachers = useMemo(
     () => availableAssignments.filter(item => item.disciplina_turma_id === relationId),
