@@ -1,0 +1,4 @@
+# Graphify project defaults for Smart Campus PAP
+# Code-only graph generation stays local and does not require an LLM/API key.
+query_budget=4000
+query_depth=3

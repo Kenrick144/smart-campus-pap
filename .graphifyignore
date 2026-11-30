@@ -1,0 +1,19 @@
+# Sensitive local configuration and credentials
+.env
+.env.*
+!.env.example
+
+# Generated/build output
+node_modules/
+.next/
+.vercel/
+coverage/
+dist/
+build/
+out/
+graphify-out/
+
+# Local editor and OS files
+.vscode/
+.idea/
+.DS_Store
