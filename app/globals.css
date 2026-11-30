@@ -1413,3 +1413,22 @@ td {
 .timetable-time-cell span{font-size:12px;font-weight:600;color:#4b5565}
 .timetable-lesson-card .timetable-lesson-time{font-size:11px;font-weight:700;color:#245a46;letter-spacing:.01em}
 @media(max-width:700px){.timetable-calendar-toolbar{align-items:flex-start}.timetable-calendar-actions{width:100%}.timetable-calendar-actions button{flex:1}}
+
+
+/* Acabamento da grelha semanal ao estilo do Inovar */
+.timetable-week-scroll{overscroll-behavior-x:contain;scrollbar-width:thin}
+.timetable-week-table{min-width:1040px}
+.timetable-week-table thead th:not(:first-child){width:calc((100% - 126px)/5)}
+.timetable-week-table thead th.timetable-today-heading{background:#eeecff;color:#4935c5}
+.timetable-week-table thead th em{display:inline-block;margin-top:5px;padding:2px 7px;border-radius:20px;background:#4b35c5;color:#fff;font-size:10px;font-style:normal;font-weight:700}
+.timetable-week-table tbody tr:not(.timetable-break-row):hover td{background:#fbfcff}
+.timetable-lesson-card{min-height:94px;box-shadow:0 1px 2px rgba(16,36,75,.04);transition:transform .15s ease,box-shadow .15s ease}
+.timetable-lesson-card:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(16,36,75,.09)}
+.timetable-lesson-card>strong{font-size:13px;line-height:1.35}
+.timetable-lesson-time{padding-bottom:4px;border-bottom:1px solid rgba(36,90,70,.15)}
+.timetable-break-row th,.timetable-break-row td{height:auto!important;padding:5px 10px!important;background:#f8f9fc!important;color:#7a8495;text-align:center;vertical-align:middle!important}
+.timetable-break-row th{font-size:10px!important;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.timetable-break-row td span{display:block;font-size:10px;letter-spacing:.02em}
+.timetable-week-legend{justify-content:space-between;flex-wrap:wrap}
+@media(min-width:1100px){.timetable-week-scroll{overflow-x:visible}.timetable-week-table{min-width:0}}
+@media(max-width:700px){.timetable-week-table{min-width:1040px}.timetable-calendar-actions button{min-height:38px}.timetable-week-legend{align-items:flex-start;flex-direction:column;gap:6px}}
