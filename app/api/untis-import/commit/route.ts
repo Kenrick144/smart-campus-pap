@@ -7,7 +7,7 @@ type ImportRow = {
   turma_id: string;
   professor_id: string;
   disciplina_turma_id: string;
-  sala_id: string;
+  sala_id: string | null;
   dia_semana: number;
   hora_inicio: string;
   hora_fim: string;
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
       observacoes: String(row?.observacoes ?? "").slice(0, 500),
     };
     if (!item.turma_id || !item.professor_id || !item.disciplina_turma_id ||
-        !item.sala_id || !Number.isInteger(item.dia_semana) || item.dia_semana < 1 ||
+        !Number.isInteger(item.dia_semana) || item.dia_semana < 1 ||
         item.dia_semana > 5 || !validTime(item.hora_inicio) || !validTime(item.hora_fim) ||
         minutes(item.hora_fim) <= minutes(item.hora_inicio)) {
       invalid.push({ index, reason: "Campos obrigatórios, dia ou intervalo horário inválido." });
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
   const classIds = [...new Set(normalized.map(r => r.turma_id))];
   const teacherIds = [...new Set(normalized.map(r => r.professor_id))];
   const linkIds = [...new Set(normalized.map(r => r.disciplina_turma_id))];
-  const roomIds = [...new Set(normalized.map(r => r.sala_id))];
+  const roomIds = [...new Set(normalized.map(r => r.sala_id).filter((id): id is string => Boolean(id)))];
   const [classes, teachers, links, rooms, teacherLinks] = await Promise.all([
     admin.from("turmas").select("id,ano_letivo_id,estado").in("id", classIds),
     admin.from("professores").select("id,professional_status").in("id", teacherIds),
@@ -109,7 +109,7 @@ export async function POST(request: Request) {
       : !teacher || teacher.professional_status !== "Ativo" ? "Professor inexistente ou inativo."
       : !link || link.ativa !== true || String(link.turma_id) !== row.turma_id ? "A disciplina não está associada à turma."
       : !teacherLinkSet.has(row.professor_id + "|" + row.disciplina_turma_id) ? "O professor não está atribuído a esta disciplina/turma."
-      : !room || room.estado !== "Ativa" ? "Sala inexistente ou inativa."
+      : row.sala_id && (!room || room.estado !== "Ativa") ? "Sala inexistente ou inativa."
       : "";
     if (reason) invalid.push({ index, reason }); else candidates.push(row);
   });
@@ -151,7 +151,7 @@ export async function POST(request: Request) {
   const conflicts = (a: {turma_id:string;professor_id:string;sala_id:string;dia_semana:number;start:number;end:number},
                     b: {turma_id:string;professor_id:string;sala_id:string;dia_semana:number;start:number;end:number}) =>
     a.dia_semana === b.dia_semana && a.start < b.end && b.start < a.end &&
-    (a.turma_id === b.turma_id || a.professor_id === b.professor_id || a.sala_id === b.sala_id);
+    (a.turma_id === b.turma_id || a.professor_id === b.professor_id || (a.sala_id !== "" && b.sala_id !== "" && a.sala_id === b.sala_id));
   const toComparable = (r: Row | ImportRow) => ({
     turma_id: String(r.turma_id), professor_id: String(r.professor_id), sala_id: String(r.sala_id),
     dia_semana: Number(r.dia_semana), start: minutes(String(r.hora_inicio)), end: minutes(String(r.hora_fim)),
