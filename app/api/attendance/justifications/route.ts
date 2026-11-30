@@ -101,8 +101,10 @@ export async function GET() {
     const schedule = scheduleById.get(str(row.horario_id));
     const turma = classById.get(str(schedule?.turma_id));
     const justification = justificationByPresence.get(str(row.id));
+    const canReviewJustification = ["Administrador", "Administrador Adjunto"].includes(role) ||
+      (role === "Professor" && str(turma?.professor_coordenador_id) === user.id);
     let attachmentUrl = "";
-    if (role !== "Funcionário" && justification?.anexo_path) {
+    if (canReviewJustification && justification?.anexo_path) {
       const { data } = await admin.storage.from("justificacoes-faltas").createSignedUrl(str(justification.anexo_path), 300);
       attachmentUrl = data?.signedUrl ?? "";
     }
@@ -120,7 +122,7 @@ export async function GET() {
     // Funcionário has transversal read access, but receives a deliberately
     // reduced projection: no student/contact identifiers, notes, justification
     // text, attachment URLs, or decision history.
-    if (role === "Funcionário") {
+    if (role === "Funcionário" || (role === "Professor" && !canReviewJustification)) {
       return {
         ...common,
         justificacao: justification ? { estado: str(justification.estado) } : null,
