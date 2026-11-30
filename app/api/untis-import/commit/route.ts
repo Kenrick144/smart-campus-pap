@@ -127,7 +127,7 @@ export async function POST(request: Request) {
   const [byClass, byTeacher, byRoom] = await Promise.all([
     admin.from("horarios").select(selectExisting).in("turma_id", classIds),
     admin.from("horarios").select(selectExisting).in("professor_id", teacherIds),
-    admin.from("horarios").select(selectExisting).in("sala_id", roomIds),
+    roomIds.length ? admin.from("horarios").select(selectExisting).in("sala_id", roomIds) : Promise.resolve({ data: [], error: null }),
   ]);
   if (byClass.error || byTeacher.error || byRoom.error) {
     return fail("Não foi possível verificar os horários já existentes.", 500);
