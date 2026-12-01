@@ -68,7 +68,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await getTeacher();
+  const session = await sessionProfile();
   if ("error" in session) return session.error;
   const { user, admin } = session;
   const body = await request.json().catch(() => null) as {
