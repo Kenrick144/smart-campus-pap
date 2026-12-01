@@ -108,3 +108,38 @@ export async function POST(request: Request) {
   });
   return NextResponse.json({ ok: true, id: inserted.id });
 }
+
+export async function PATCH(request: Request) {
+  const session = await sessionProfile();
+  if ("error" in session) return session.error;
+  const { user, profile, admin } = session;
+  const body = await request.json().catch(() => null) as { id?: string; estado?: string; observacoes?: string } | null;
+  const id = String(body?.id ?? "");
+  const state = String(body?.estado ?? "");
+  const notes = String(body?.observacoes ?? "").trim().slice(0, 1000);
+  if (!id || !["Presente", "Falta", "Atraso"].includes(state)) return fail("Indica um registo e um estado válido.");
+
+  const { data: presence } = await admin.from("presencas")
+    .select("id,horario_id,aluno_id").eq("id", id).maybeSingle();
+  if (!presence) return fail("O registo de presença não existe.", 404);
+  const { data: schedule } = await admin.from("horarios")
+    .select("id,turma_id,professor_id").eq("id", presence.horario_id).maybeSingle();
+  if (!schedule) return fail("A aula associada ao registo não existe.", 404);
+
+  if (profile.role === "Professor") {
+    const { data: turma } = await admin.from("turmas").select("professor_coordenador_id")
+      .eq("id", schedule.turma_id).maybeSingle();
+    const isTeacher = String(schedule.professor_id) === user.id;
+    const isDirector = String(turma?.professor_coordenador_id) === user.id;
+    if (!isTeacher && !isDirector) return fail("Não podes alterar presenças desta turma.", 403);
+  }
+
+  const { error } = await admin.from("presencas")
+    .update({ estado: state, observacoes: notes || null }).eq("id", id);
+  if (error) return fail("Não foi possível atualizar a presença.", 400);
+  await admin.from("logs").insert({
+    user_id: user.id, acao: "Alteração de presença", entidade: "presencas",
+    descricao: "Registo " + id + " atualizado para " + state + ".",
+  });
+  return NextResponse.json({ ok: true, id });
+}
