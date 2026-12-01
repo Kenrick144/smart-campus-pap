@@ -31,6 +31,7 @@ export default function AttendanceWorkspace() {
   const [studentFilter, setStudentFilter] = useState("Todos");
   const [subjectFilter, setSubjectFilter] = useState("Todas");
   const [selected, setSelected] = useState<Attendance | null>(null);
+  const [selectedAction, setSelectedAction] = useState<"justify" | "review" | "edit">("justify");
   const [reason, setReason] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [decisionReason, setDecisionReason] = useState("");
@@ -119,6 +120,25 @@ export default function AttendanceWorkspace() {
     } finally { setBusy(false); }
   }
 
+  async function submitAttendanceUpdate(event: FormEvent) {
+    event.preventDefault();
+    if (!selected) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/attendance/records", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: selected.id, estado: attendanceState, observacoes: attendanceNotes }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Não foi possível alterar a presença.");
+      setNotice("Registo de presença atualizado.");
+      setSelected(null); setAttendanceNotes("");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível alterar a presença.");
+    } finally { setBusy(false); }
+  }
+
   async function submitJustification(event: FormEvent) {
     event.preventDefault();
     if (!selected || reason.trim().length < 10) return;
@@ -174,7 +194,7 @@ export default function AttendanceWorkspace() {
     </div>
     {notice && <div className="notice"><span>✓</span>{notice}<button onClick={()=>setNotice("")}>×</button></div>}
     {error && <div className="notice" style={{background:"#fff3f3",borderColor:"#f1caca",color:"#a53c45"}}>{error}<button onClick={()=>setError("")}>×</button></div>}
-    {role === "Professor" && <section className="surface" style={{ marginBottom: 16 }}>
+    {role !== "Aluno" && <section className="surface" style={{ marginBottom: 16 }}>
       <div className="surface-heading"><div><h2>Registar presença por aula</h2><p>Seleciona uma das tuas aulas e regista o estado de cada aluno.</p></div></div>
       {teachingSchedules.length === 0 ? <div className="empty-state"><strong>Não tens aulas atribuídas</strong><p>A base de dados ainda não tem horários configurados. Pede ao Administrador ou Administrador Adjunto para atribuir um horário à tua turma/disciplina. Depois poderás registar Presente, Falta ou Atraso por aluno.</p></div> : <form onSubmit={submitAttendance}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12, marginTop: 14 }}>
@@ -229,8 +249,10 @@ export default function AttendanceWorkspace() {
           <td>{item.justificacao ? <span className={`pill ${item.justificacao.estado==="Pendente"?"pill-amber":item.justificacao.estado==="Aceite"?"pill-green":"pill-red"}`}>{item.justificacao.estado}</span> : "—"}</td>
           <td>{item.justificacao?.anexo_url ? <a className="text-link" href={item.justificacao.anexo_url} target="_blank" rel="noreferrer">Abrir ficheiro ↗</a> : "—"}</td>
           <td><div className="row-actions">
-            {role==="Aluno" && item.estado==="Falta" && !item.justificacao && <button className="button button-secondary" onClick={()=>{setSelected(item);setReason("");setFile(null);}}>Justificar</button>}
-            {(role==="Administrador" || role==="Administrador Adjunto" || (role==="Professor" && item.coordenador_id===userId)) && item.justificacao?.estado==="Pendente" && <button className="button button-secondary" onClick={()=>{setSelected(item);setDecisionReason("");}}>Analisar</button>}
+            {role==="Aluno" && item.estado==="Falta" && !item.justificacao && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("justify");setReason("");setFile(null);}}>Justificar</button>}
+            {role!=="Aluno" && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("edit");setAttendanceState(item.estado === "Falta justificada" ? "Falta" : item.estado as "Presente" | "Falta" | "Atraso");setAttendanceNotes("");}}>Alterar</button>}
+            {["Administrador", "Administrador Adjunto", "Funcionário"].includes(role) && (item.estado==="Falta" || item.estado==="Atraso") && !item.justificacao && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("justify");setReason("");setFile(null);}}>Justificar</button>}
+            {role==="Professor" && item.coordenador_id===userId && item.justificacao?.estado==="Pendente" && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("review");setDecisionReason("");}}>Analisar</button>}
           </div></td>
         </tr>)}</tbody>
       </table>
@@ -239,7 +261,24 @@ export default function AttendanceWorkspace() {
       </div>
     </section>
 
-    {selected && role==="Aluno" && <div className="attendance-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
+    {selected && selectedAction === "edit" && <div className="attendance-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
+      <section className="attendance-modal" role="dialog" aria-modal="true" aria-labelledby="attendance-edit-title">
+        <div className="surface-heading"><div><h2 id="attendance-edit-title">Alterar registo de presença</h2><p>{selected.aluno_nome} · {selected.disciplina_nome} · {dateLabel(selected.data)}</p></div><button className="icon-button" onClick={()=>setSelected(null)}>×</button></div>
+        <form onSubmit={submitAttendanceUpdate}>
+          <label className="attendance-field">Estado
+            <select value={attendanceState} onChange={e=>setAttendanceState(e.target.value as "Presente" | "Falta" | "Atraso")}>
+              <option value="Presente">Presente</option><option value="Falta">Falta</option><option value="Atraso">Atraso</option>
+            </select>
+          </label>
+          <label className="attendance-field">Observações
+            <textarea rows={3} maxLength={1000} value={attendanceNotes} onChange={e=>setAttendanceNotes(e.target.value)} />
+          </label>
+          <div className="attendance-modal-actions"><button type="button" className="button button-secondary" onClick={()=>setSelected(null)}>Cancelar</button><button type="submit" className="button button-primary" disabled={busy}>{busy ? "A guardar…" : "Guardar alterações"}</button></div>
+        </form>
+      </section>
+    </div>}
+    
+    {selected && selectedAction === "justify" && <div className="attendance-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
       <section className="attendance-modal" role="dialog" aria-modal="true" aria-labelledby="attendance-dialog-title">
         <div className="surface-heading"><div><h2 id="attendance-dialog-title">Justificar falta</h2><p>{selected.disciplina_nome} · {dateLabel(selected.data)} · {selected.turma_nome}</p></div><button className="icon-button" onClick={()=>setSelected(null)}>×</button></div>
         <form onSubmit={submitJustification}>
@@ -250,7 +289,7 @@ export default function AttendanceWorkspace() {
       </section>
     </div>}
 
-    {selected && role!=="Aluno" && <div className="attendance-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
+    {selected && selectedAction === "review" && <div className="attendance-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
       <section className="attendance-modal" role="dialog" aria-modal="true" aria-labelledby="attendance-review-title">
         <div className="surface-heading"><div><h2 id="attendance-review-title">Analisar justificação</h2><p>{selected.aluno_nome} · {selected.disciplina_nome} · {dateLabel(selected.data)}</p></div><button className="icon-button" onClick={()=>setSelected(null)}>×</button></div>
         <div className="attendance-reason"><strong>Motivo apresentado</strong><p>{selected.justificacao?.motivo}</p></div>

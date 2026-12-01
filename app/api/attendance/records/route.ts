@@ -5,27 +5,35 @@ import { createAdminClient } from "@/lib/supabase/admin";
 type Row = Record<string, any>;
 const fail = (message: string, status = 400) => NextResponse.json({ error: message }, { status });
 
-async function getTeacher() {
+async function sessionProfile() {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return { error: fail("Inicia sessão para continuar.", 401) } as const;
   const admin = createAdminClient();
   const { data: profile } = await admin.from("users").select("id,role,status").eq("id", user.id).maybeSingle();
   if (!profile || profile.status !== "Ativo") return { error: fail("Conta inativa ou perfil inválido.", 403) } as const;
-  if (profile.role !== "Professor") return { error: fail("Apenas professores podem registar presenças.", 403) } as const;
-  return { user, admin } as const;
+  if (!["Professor", "Administrador", "Administrador Adjunto", "Funcionário"].includes(String(profile.role))) {
+    return { error: fail("Não tens permissões para gerir presenças.", 403) } as const;
+  }
+  return { user, profile, admin } as const;
 }
 
 export async function GET() {
-  const session = await getTeacher();
+  const session = await sessionProfile();
   if ("error" in session) return session.error;
-  const { user, admin } = session;
-
+  const { user, profile, admin } = session;
   const { data: schedules, error } = await admin.from("horarios")
     .select("id,turma_id,professor_id,hora_inicio,hora_fim,dia_semana,disciplina_turma_id")
-    .eq("professor_id", user.id);
-  if (error) return fail("Não foi possível carregar as tuas aulas.", 500);
-  const rows = (schedules ?? []) as Row[];
+    .order("dia_semana", { ascending: true });
+  if (error) return fail("Não foi possível carregar as aulas.", 500);
+  const allRows = (schedules ?? []) as Row[];
+  let rows = allRows;
+  if (profile.role === "Professor") {
+    const { data: coordinatedClasses } = await admin.from("turmas").select("id")
+      .eq("professor_coordenador_id", user.id);
+    const coordinatedIds = new Set((coordinatedClasses ?? []).map(row => String(row.id)));
+    rows = allRows.filter(r => String(r.professor_id) === user.id || coordinatedIds.has(String(r.turma_id)));
+  }
   const classIds = [...new Set(rows.map(r => String(r.turma_id)))];
   const disciplineLinkIds = [...new Set(rows.map(r => String(r.disciplina_turma_id)).filter(Boolean))];
 
@@ -45,7 +53,7 @@ export async function GET() {
   const membershipsResult = classIds.length
     ? await admin.from("alunos_turmas").select("aluno_id,turma_id").in("turma_id", classIds).is("data_fim", null)
     : { data: [] as Row[], error: null };
-  if (membershipsResult.error) return fail("Não foi possível carregar os alunos das tuas turmas.", 500);
+  if (membershipsResult.error) return fail("Não foi possível carregar os alunos das turmas.", 500);
   const memberships = (membershipsResult.data ?? []) as Row[];
   const studentIds = [...new Set(memberships.map(r => String(r.aluno_id)))];
   const { data: students } = studentIds.length
@@ -68,9 +76,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await getTeacher();
+  const session = await sessionProfile();
   if ("error" in session) return session.error;
-  const { user, admin } = session;
+  const { user, profile, admin } = session;
   const body = await request.json().catch(() => null) as {
     horario_id?: string; aluno_id?: string; data?: string; estado?: string; observacoes?: string;
   } | null;
@@ -84,8 +92,15 @@ export async function POST(request: Request) {
   }
 
   const { data: schedule } = await admin.from("horarios")
-    .select("id,turma_id,professor_id").eq("id", horarioId).eq("professor_id", user.id).maybeSingle();
-  if (!schedule) return fail("Não podes registar presenças nesta aula.", 403);
+    .select("id,turma_id,professor_id").eq("id", horarioId).maybeSingle();
+  if (!schedule) return fail("A aula selecionada não existe.", 404);
+  if (profile.role === "Professor" && String(schedule.professor_id) !== user.id) {
+    const { data: turma } = await admin.from("turmas").select("professor_coordenador_id")
+      .eq("id", schedule.turma_id).maybeSingle();
+    if (String(turma?.professor_coordenador_id) !== user.id) {
+      return fail("Só podes registar presenças nas tuas aulas ou na turma de que és Diretor de Turma.", 403);
+    }
+  }
   const { data: membership } = await admin.from("alunos_turmas")
     .select("aluno_id").eq("aluno_id", alunoId).eq("turma_id", schedule.turma_id).is("data_fim", null).maybeSingle();
   if (!membership) return fail("O aluno não pertence a esta turma ativa.", 403);
@@ -103,4 +118,39 @@ export async function POST(request: Request) {
     descricao: state + " registado para o aluno " + alunoId + " no horário " + horarioId + ".",
   });
   return NextResponse.json({ ok: true, id: inserted.id });
+}
+
+export async function PATCH(request: Request) {
+  const session = await sessionProfile();
+  if ("error" in session) return session.error;
+  const { user, profile, admin } = session;
+  const body = await request.json().catch(() => null) as { id?: string; estado?: string; observacoes?: string } | null;
+  const id = String(body?.id ?? "");
+  const state = String(body?.estado ?? "");
+  const notes = String(body?.observacoes ?? "").trim().slice(0, 1000);
+  if (!id || !["Presente", "Falta", "Atraso"].includes(state)) return fail("Indica um registo e um estado válido.");
+
+  const { data: presence } = await admin.from("presencas")
+    .select("id,horario_id,aluno_id").eq("id", id).maybeSingle();
+  if (!presence) return fail("O registo de presença não existe.", 404);
+  const { data: schedule } = await admin.from("horarios")
+    .select("id,turma_id,professor_id").eq("id", presence.horario_id).maybeSingle();
+  if (!schedule) return fail("A aula associada ao registo não existe.", 404);
+
+  if (profile.role === "Professor") {
+    const { data: turma } = await admin.from("turmas").select("professor_coordenador_id")
+      .eq("id", schedule.turma_id).maybeSingle();
+    const isTeacher = String(schedule.professor_id) === user.id;
+    const isDirector = String(turma?.professor_coordenador_id) === user.id;
+    if (!isTeacher && !isDirector) return fail("Não podes alterar presenças desta turma.", 403);
+  }
+
+  const { error } = await admin.from("presencas")
+    .update({ estado: state, observacoes: notes || null }).eq("id", id);
+  if (error) return fail("Não foi possível atualizar a presença.", 400);
+  await admin.from("logs").insert({
+    user_id: user.id, acao: "Alteração de presença", entidade: "presencas",
+    descricao: "Registo " + id + " atualizado para " + state + ".",
+  });
+  return NextResponse.json({ ok: true, id });
 }

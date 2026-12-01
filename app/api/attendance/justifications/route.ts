@@ -148,8 +148,7 @@ export async function POST(request: Request) {
   const session = await sessionProfile();
   if ("error" in session) return session.error;
   const { user, profile, admin } = session;
-  if (profile.role !== "Aluno") return fail("Só o aluno pode submeter a sua justificação.", 403);
-
+  const role = str(profile.role);
   const body = await request.json().catch(() => null) as { presenca_id?: string; motivo?: string; anexo_path?: string } | null;
   const presenceId = str(body?.presenca_id);
   const motivo = str(body?.motivo).trim();
@@ -157,18 +156,28 @@ export async function POST(request: Request) {
   if (!presenceId || motivo.length < 10 || motivo.length > 3000) return fail("Indica um motivo entre 10 e 3000 caracteres.");
 
   const { data: presence, error: presenceError } = await admin.from("presencas")
-    .select("id,aluno_id,estado").eq("id", presenceId).eq("aluno_id", user.id).maybeSingle();
-  if (presenceError || !presence || presence.estado !== "Falta") return fail("Só podes justificar uma falta tua ainda não justificada.", 403);
+    .select("id,aluno_id,estado,horario_id").eq("id", presenceId).maybeSingle();
+  if (presenceError || !presence || !["Falta", "Atraso"].includes(str(presence.estado))) {
+    return fail("Só é possível justificar uma falta ou atraso ainda não justificado.", 403);
+  }
+
+  if (role === "Aluno") {
+    if (str(presence.aluno_id) !== user.id) return fail("Só podes justificar as tuas próprias faltas.", 403);
+  } else if (role === "Professor") {
+    return fail("Os professores não podem submeter justificações. O aluno deve justificar a própria falta.", 403);
+  } else if (!["Administrador", "Administrador Adjunto", "Funcionário"].includes(role)) {
+    return fail("Não tens permissões para submeter justificações.", 403);
+  }
 
   const { data: existing } = await admin.from("justificacoes_faltas")
     .select("id").eq("presenca_id", presenceId).maybeSingle();
-  if (existing) return fail("Já existe uma justificação para esta falta.", 409);
+  if (existing) return fail("Já existe uma justificação para este registo.", 409);
 
   if (attachmentPath && !attachmentPath.startsWith(presenceId + "/")) return fail("O anexo não corresponde à falta selecionada.", 400);
   const { data, error } = await admin.from("justificacoes_faltas").insert({
-    presenca_id: presenceId, aluno_id: user.id, motivo, anexo_path: attachmentPath || null,
+    presenca_id: presenceId, aluno_id: str(presence.aluno_id), motivo, anexo_path: attachmentPath || null,
   }).select("id").single();
-  if (error) return fail(error.message.includes("duplicate") ? "Já existe uma justificação para esta falta." : "Não foi possível submeter a justificação.", 400);
+  if (error) return fail(error.message.includes("duplicate") ? "Já existe uma justificação para este registo." : "Não foi possível submeter a justificação.", 400);
   return NextResponse.json({ ok: true, id: data.id });
 }
 
@@ -176,6 +185,10 @@ export async function PATCH(request: Request) {
   const session = await sessionProfile();
   if ("error" in session) return session.error;
   const { user, profile, admin } = session;
+  if (str(profile.role) !== "Professor") {
+    return fail("Só o Diretor de Turma pode aceitar ou rejeitar justificações.", 403);
+  }
+
   const body = await request.json().catch(() => null) as { id?: string; estado?: string; decisao_motivo?: string } | null;
   const id = str(body?.id);
   const estado = str(body?.estado);
@@ -188,7 +201,7 @@ export async function PATCH(request: Request) {
   if (error || !justification || justification.estado !== "Pendente") return fail("A justificação já foi decidida ou não existe.", 409);
 
   const { data: presence } = await admin.from("presencas")
-    .select("horario_id").eq("id", justification.presenca_id).maybeSingle();
+    .select("id,horario_id,estado").eq("id", justification.presenca_id).maybeSingle();
   const { data: schedule } = presence?.horario_id
     ? await admin.from("horarios").select("turma_id").eq("id", presence.horario_id).maybeSingle()
     : { data: null };
@@ -196,13 +209,25 @@ export async function PATCH(request: Request) {
     ? await admin.from("turmas").select("professor_coordenador_id").eq("id", schedule.turma_id).maybeSingle()
     : { data: null };
 
-  const allowed = ["Administrador", "Administrador Adjunto"].includes(str(profile.role)) ||
-    (profile.role === "Professor" && str(turma?.professor_coordenador_id) === user.id);
-  if (!allowed) return fail("Apenas a direção ou o professor coordenador desta turma pode decidir.", 403);
+  if (!turma || str(turma.professor_coordenador_id) !== user.id) {
+    return fail("Só o Diretor de Turma responsável por esta turma pode decidir.", 403);
+  }
 
   const { error: updateError } = await admin.from("justificacoes_faltas").update({
     estado, decisao_motivo: decisionReason || null, decidido_por: user.id, decidido_em: new Date().toISOString(),
   }).eq("id", id).eq("estado", "Pendente");
   if (updateError) return fail("Não foi possível registar a decisão.", 400);
+
+  if (estado === "Aceite" && presence) {
+    const { error: presenceUpdateError } = await admin.from("presencas")
+      .update({ estado: "Falta justificada" }).eq("id", presence.id);
+    if (presenceUpdateError) return fail("A decisão foi guardada, mas não foi possível atualizar o estado da falta. Contacta o administrador.", 500);
+  }
+
+  const { error: historyError } = await admin.from("justificacoes_faltas_historico").insert({
+    justificacao_id: id, estado_anterior: "Pendente", estado_novo: estado,
+    motivo_decisao: decisionReason || null, alterado_por: user.id,
+  });
+  if (historyError) return fail("A decisão foi guardada, mas não foi possível registar o histórico.", 500);
   return NextResponse.json({ ok: true });
 }
