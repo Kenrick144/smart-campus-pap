@@ -251,7 +251,7 @@ export default function AttendanceWorkspace() {
           <td><div className="row-actions">
             {role==="Aluno" && item.estado==="Falta" && !item.justificacao && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("justify");setReason("");setFile(null);}}>Justificar</button>}
             {role!=="Aluno" && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("edit");setAttendanceState(item.estado === "Falta justificada" ? "Falta" : item.estado as "Presente" | "Falta" | "Atraso");setAttendanceNotes("");}}>Alterar</button>}
-            {role!=="Aluno" && (item.estado==="Falta" || item.estado==="Atraso") && !item.justificacao && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("justify");setReason("");setFile(null);}}>Justificar</button>}
+            {["Administrador", "Administrador Adjunto", "Funcionário"].includes(role) && (item.estado==="Falta" || item.estado==="Atraso") && !item.justificacao && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("justify");setReason("");setFile(null);}}>Justificar</button>}
             {role==="Professor" && item.coordenador_id===userId && item.justificacao?.estado==="Pendente" && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("review");setDecisionReason("");}}>Analisar</button>}
           </div></td>
         </tr>)}</tbody>
