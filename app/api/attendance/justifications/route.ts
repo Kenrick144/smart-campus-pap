@@ -164,10 +164,13 @@ export async function POST(request: Request) {
   if (role === "Aluno") {
     if (str(presence.aluno_id) !== user.id) return fail("Só podes justificar as tuas próprias faltas.", 403);
   } else if (role === "Professor") {
-    const { data: schedule } = await admin.from("horarios").select("id,professor_id")
+    const { data: schedule } = await admin.from("horarios").select("id,professor_id,turma_id")
       .eq("id", presence.horario_id).maybeSingle();
-    if (!schedule || str(schedule.professor_id) !== user.id) {
-      return fail("Só podes justificar faltas de alunos das tuas aulas.", 403);
+    const { data: turma } = schedule?.turma_id
+      ? await admin.from("turmas").select("professor_coordenador_id").eq("id", schedule.turma_id).maybeSingle()
+      : { data: null };
+    if (!schedule || (str(schedule.professor_id) !== user.id && str(turma?.professor_coordenador_id) !== user.id)) {
+      return fail("Só podes justificar faltas de alunos das tuas aulas ou da tua turma como Diretor de Turma.", 403);
     }
   } else if (!["Administrador", "Administrador Adjunto", "Funcionário"].includes(role)) {
     return fail("Não tens permissões para submeter justificações.", 403);
