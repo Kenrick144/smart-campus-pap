@@ -12,20 +12,22 @@ async function sessionProfile() {
   const admin = createAdminClient();
   const { data: profile } = await admin.from("users").select("id,role,status").eq("id", user.id).maybeSingle();
   if (!profile || profile.status !== "Ativo") return { error: fail("Conta inativa ou perfil inválido.", 403) } as const;
-  if (!["Professor", "Administrador", "Administrador Adjunto", "Funcionário"].includes(String(profile.role))) return { error: fail("Não tens permissões para gerir presenças.", 403) } as const;
-  return { user, admin } as const;
+  if (!["Professor", "Administrador", "Administrador Adjunto", "Funcionário"].includes(String(profile.role))) {
+    return { error: fail("Não tens permissões para gerir presenças.", 403) } as const;
+  }
+  return { user, profile, admin } as const;
 }
 
 export async function GET() {
   const session = await sessionProfile();
   if ("error" in session) return session.error;
-  const { user, admin } = session;\n  const { data: profile } = await admin.from("users").select("role").eq("id", user.id).maybeSingle();
-
+  const { user, profile, admin } = session;
   const { data: schedules, error } = await admin.from("horarios")
     .select("id,turma_id,professor_id,hora_inicio,hora_fim,dia_semana,disciplina_turma_id")
     .order("dia_semana", { ascending: true });
-  if (error) return fail("Não foi possível carregar as tuas aulas.", 500);
-  const allRows = (schedules ?? []) as Row[];\n  const rows = profile.role === "Professor" ? allRows.filter(r => String(r.professor_id) === user.id) : allRows;
+  if (error) return fail("Não foi possível carregar as aulas.", 500);
+  const allRows = (schedules ?? []) as Row[];
+  const rows = profile.role === "Professor" ? allRows.filter(r => String(r.professor_id) === user.id) : allRows;
   const classIds = [...new Set(rows.map(r => String(r.turma_id)))];
   const disciplineLinkIds = [...new Set(rows.map(r => String(r.disciplina_turma_id)).filter(Boolean))];
 
@@ -45,7 +47,7 @@ export async function GET() {
   const membershipsResult = classIds.length
     ? await admin.from("alunos_turmas").select("aluno_id,turma_id").in("turma_id", classIds).is("data_fim", null)
     : { data: [] as Row[], error: null };
-  if (membershipsResult.error) return fail("Não foi possível carregar os alunos das tuas turmas.", 500);
+  if (membershipsResult.error) return fail("Não foi possível carregar os alunos das turmas.", 500);
   const memberships = (membershipsResult.data ?? []) as Row[];
   const studentIds = [...new Set(memberships.map(r => String(r.aluno_id)))];
   const { data: students } = studentIds.length
@@ -70,7 +72,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const session = await sessionProfile();
   if ("error" in session) return session.error;
-  const { user, admin } = session;
+  const { user, profile, admin } = session;
   const body = await request.json().catch(() => null) as {
     horario_id?: string; aluno_id?: string; data?: string; estado?: string; observacoes?: string;
   } | null;
@@ -79,13 +81,15 @@ export async function POST(request: Request) {
   const date = String(body?.data ?? "");
   const state = String(body?.estado ?? "");
   const notes = String(body?.observacoes ?? "").trim().slice(0, 1000);
-  if (!horarioId || !alunoId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !["Presente", "Falta", "Atraso"].includes(state)) {
+  if (!horarioId || !alunoId || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !["Presente", "Falta", "Atraso"].includes(state)) {
     return fail("Seleciona a aula, o aluno, a data e um estado válido.");
   }
 
   const { data: schedule } = await admin.from("horarios")
     .select("id,turma_id,professor_id").eq("id", horarioId).maybeSingle();
-  if (!schedule || (profile?.role === "Professor" && String(schedule.professor_id) !== user.id)) return fail("Não podes registar presenças nesta aula.", 403);
+  if (!schedule || (profile.role === "Professor" && String(schedule.professor_id) !== user.id)) {
+    return fail("Não podes registar presenças nesta aula.", 403);
+  }
   const { data: membership } = await admin.from("alunos_turmas")
     .select("aluno_id").eq("aluno_id", alunoId).eq("turma_id", schedule.turma_id).is("data_fim", null).maybeSingle();
   if (!membership) return fail("O aluno não pertence a esta turma ativa.", 403);
