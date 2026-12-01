@@ -30,7 +30,8 @@ export default function AttendanceWorkspace() {
   const [month, setMonth] = useState("");
   const [studentFilter, setStudentFilter] = useState("Todos");
   const [subjectFilter, setSubjectFilter] = useState("Todas");
-  const [selected, setSelected] = useState<Attendance | null>(null);\n  const [selectedAction, setSelectedAction] = useState<"justify" | "review">("justify");
+  const [selected, setSelected] = useState<Attendance | null>(null);
+  const [selectedAction, setSelectedAction] = useState<"justify" | "review">("justify");
   const [reason, setReason] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [decisionReason, setDecisionReason] = useState("");
@@ -230,7 +231,8 @@ export default function AttendanceWorkspace() {
           <td>{item.justificacao?.anexo_url ? <a className="text-link" href={item.justificacao.anexo_url} target="_blank" rel="noreferrer">Abrir ficheiro ↗</a> : "—"}</td>
           <td><div className="row-actions">
             {role==="Aluno" && item.estado==="Falta" && !item.justificacao && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("justify");setReason("");setFile(null);}}>Justificar</button>}
-            {role!=="Aluno" && (item.estado==="Falta" || item.estado==="Atraso") && !item.justificacao && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("justify");setReason("");setFile(null);}}>Justificar</button>}\n            {role==="Professor" && item.coordenador_id===userId && item.justificacao?.estado==="Pendente" && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("review");setDecisionReason("");}}>Analisar</button>}
+            {role!=="Aluno" && (item.estado==="Falta" || item.estado==="Atraso") && !item.justificacao && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("justify");setReason("");setFile(null);}}>Justificar</button>}
+            {role==="Professor" && item.coordenador_id===userId && item.justificacao?.estado==="Pendente" && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("review");setDecisionReason("");}}>Analisar</button>}
           </div></td>
         </tr>)}</tbody>
       </table>
