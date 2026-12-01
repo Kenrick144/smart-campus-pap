@@ -93,8 +93,13 @@ export async function POST(request: Request) {
 
   const { data: schedule } = await admin.from("horarios")
     .select("id,turma_id,professor_id").eq("id", horarioId).maybeSingle();
-  if (!schedule || (profile.role === "Professor" && String(schedule.professor_id) !== user.id)) {
-    return fail("Não podes registar presenças nesta aula.", 403);
+  if (!schedule) return fail("A aula selecionada não existe.", 404);
+  if (profile.role === "Professor" && String(schedule.professor_id) !== user.id) {
+    const { data: turma } = await admin.from("turmas").select("professor_coordenador_id")
+      .eq("id", schedule.turma_id).maybeSingle();
+    if (String(turma?.professor_coordenador_id) !== user.id) {
+      return fail("Só podes registar presenças nas tuas aulas ou na turma de que és Diretor de Turma.", 403);
+    }
   }
   const { data: membership } = await admin.from("alunos_turmas")
     .select("aluno_id").eq("aluno_id", alunoId).eq("turma_id", schedule.turma_id).is("data_fim", null).maybeSingle();
