@@ -230,7 +230,7 @@ export async function PATCH(request: Request) {
 
   const { error: historyError } = await admin.from("justificacoes_faltas_historico").insert({
     justificacao_id: id, estado_anterior: "Pendente", estado_novo: estado,
-    motivo_decisao: decisionReason || null, decidido_por: user.id,
+    motivo_decisao: decisionReason || null, alterado_por: user.id,
   });
   if (historyError) return fail("A decisão foi guardada, mas não foi possível registar o histórico.", 500);
   return NextResponse.json({ ok: true });
