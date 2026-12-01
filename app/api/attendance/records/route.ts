@@ -27,7 +27,13 @@ export async function GET() {
     .order("dia_semana", { ascending: true });
   if (error) return fail("Não foi possível carregar as aulas.", 500);
   const allRows = (schedules ?? []) as Row[];
-  const rows = profile.role === "Professor" ? allRows.filter(r => String(r.professor_id) === user.id) : allRows;
+  let rows = allRows;
+  if (profile.role === "Professor") {
+    const { data: coordinatedClasses } = await admin.from("turmas").select("id")
+      .eq("professor_coordenador_id", user.id);
+    const coordinatedIds = new Set((coordinatedClasses ?? []).map(row => String(row.id)));
+    rows = allRows.filter(r => String(r.professor_id) === user.id || coordinatedIds.has(String(r.turma_id)));
+  }
   const classIds = [...new Set(rows.map(r => String(r.turma_id)))];
   const disciplineLinkIds = [...new Set(rows.map(r => String(r.disciplina_turma_id)).filter(Boolean))];
 
@@ -81,7 +87,7 @@ export async function POST(request: Request) {
   const date = String(body?.data ?? "");
   const state = String(body?.estado ?? "");
   const notes = String(body?.observacoes ?? "").trim().slice(0, 1000);
-  if (!horarioId || !alunoId || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !["Presente", "Falta", "Atraso"].includes(state)) {
+  if (!horarioId || !alunoId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !["Presente", "Falta", "Atraso"].includes(state)) {
     return fail("Seleciona a aula, o aluno, a data e um estado válido.");
   }
 
