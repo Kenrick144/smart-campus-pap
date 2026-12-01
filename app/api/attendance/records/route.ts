@@ -5,27 +5,27 @@ import { createAdminClient } from "@/lib/supabase/admin";
 type Row = Record<string, any>;
 const fail = (message: string, status = 400) => NextResponse.json({ error: message }, { status });
 
-async function getTeacher() {
+async function sessionProfile() {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return { error: fail("Inicia sessão para continuar.", 401) } as const;
   const admin = createAdminClient();
   const { data: profile } = await admin.from("users").select("id,role,status").eq("id", user.id).maybeSingle();
   if (!profile || profile.status !== "Ativo") return { error: fail("Conta inativa ou perfil inválido.", 403) } as const;
-  if (profile.role !== "Professor") return { error: fail("Apenas professores podem registar presenças.", 403) } as const;
+  if (!["Professor", "Administrador", "Administrador Adjunto", "Funcionário"].includes(String(profile.role))) return { error: fail("Não tens permissões para gerir presenças.", 403) } as const;
   return { user, admin } as const;
 }
 
 export async function GET() {
-  const session = await getTeacher();
+  const session = await sessionProfile();
   if ("error" in session) return session.error;
-  const { user, admin } = session;
+  const { user, admin } = session;\n  const { data: profile } = await admin.from("users").select("role").eq("id", user.id).maybeSingle();
 
   const { data: schedules, error } = await admin.from("horarios")
     .select("id,turma_id,professor_id,hora_inicio,hora_fim,dia_semana,disciplina_turma_id")
-    .eq("professor_id", user.id);
+    .order("dia_semana", { ascending: true });
   if (error) return fail("Não foi possível carregar as tuas aulas.", 500);
-  const rows = (schedules ?? []) as Row[];
+  const allRows = (schedules ?? []) as Row[];\n  const rows = profile.role === "Professor" ? allRows.filter(r => String(r.professor_id) === user.id) : allRows;
   const classIds = [...new Set(rows.map(r => String(r.turma_id)))];
   const disciplineLinkIds = [...new Set(rows.map(r => String(r.disciplina_turma_id)).filter(Boolean))];
 
@@ -84,8 +84,8 @@ export async function POST(request: Request) {
   }
 
   const { data: schedule } = await admin.from("horarios")
-    .select("id,turma_id,professor_id").eq("id", horarioId).eq("professor_id", user.id).maybeSingle();
-  if (!schedule) return fail("Não podes registar presenças nesta aula.", 403);
+    .select("id,turma_id,professor_id").eq("id", horarioId).maybeSingle();
+  if (!schedule || (profile?.role === "Professor" && String(schedule.professor_id) !== user.id)) return fail("Não podes registar presenças nesta aula.", 403);
   const { data: membership } = await admin.from("alunos_turmas")
     .select("aluno_id").eq("aluno_id", alunoId).eq("turma_id", schedule.turma_id).is("data_fim", null).maybeSingle();
   if (!membership) return fail("O aluno não pertence a esta turma ativa.", 403);
