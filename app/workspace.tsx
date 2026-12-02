@@ -509,6 +509,32 @@ export default function Workspace() {
       return;
     }
 
+    if (/^EQUIPAMENTO-/i.test(code)) {
+      try {
+        const response = await fetch("/api/qr/lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          setNotice(result.error ?? "Não foi possível identificar o equipamento.");
+          return;
+        }
+        const item = result.equipment;
+        setQrCode("");
+        setNotice(`Equipamento identificado: ${item.nome} · ${item.tipo} · ${item.estado} · Sala: ${item.sala}.`);
+      } catch {
+        setNotice("Não foi possível comunicar com o servidor para identificar o equipamento.");
+      }
+      return;
+    }
+
+    if (/^COMPUTADOR-/i.test(code)) {
+      setNotice("A leitura permanente de QR dos computadores ficará disponível após a migração de identificadores QR na base de dados. Este código não foi enviado para o registo de presenças.");
+      return;
+    }
+
     try {
       const response = await fetch("/api/attendance/qr", {
         method: "POST",
