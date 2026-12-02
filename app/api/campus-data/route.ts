@@ -1083,6 +1083,38 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
     const allowed = await authorizeWrite(admin, resource, method, user.id, role, recordId);
     if (!allowed) return NextResponse.json({ error: "Não tens permissão para executar esta operação." }, { status: 403 });
 
+    if (resource === "/equipamentos" && method !== "DELETE" && row) {
+      const roomId = text(row, "sala_id").trim();
+      const name = text(row, "nome").trim().replace(/\\s+/g, " ");
+      const type = text(row, "tipo").trim();
+      const state = text(row, "estado", "Operacional").trim();
+      const inventoryNumber = text(row, "numero_inventario").trim();
+
+      const validTypes = ["Projetor", "Monitor", "Impressora", "Quadro interativo", "Outro"];
+      const validStates = ["Operacional", "Em manutenção", "Avariado", "Inativo"];
+
+      if (!name) return NextResponse.json({ error: "Introduz o nome do equipamento." }, { status: 400 });
+      if (name.length > 120) return NextResponse.json({ error: "O nome do equipamento deve ter no máximo 120 caracteres." }, { status: 400 });
+      if (!validTypes.includes(type)) return NextResponse.json({ error: "Seleciona um tipo de equipamento válido." }, { status: 400 });
+      if (!validStates.includes(state)) return NextResponse.json({ error: "Seleciona um estado válido para o equipamento." }, { status: 400 });
+      if (!roomId) return NextResponse.json({ error: "Seleciona a sala onde o equipamento está instalado." }, { status: 400 });
+
+      const { data: room, error: roomError } = await admin.from("salas").select("id, estado").eq("id", roomId).maybeSingle();
+      if (roomError || !room || text(room as Row, "estado") !== "Ativa") {
+        return NextResponse.json({ error: "Seleciona uma sala existente e ativa." }, { status: 400 });
+      }
+
+      if (inventoryNumber) {
+        let duplicateQuery = admin.from("equipamentos").select("id").eq("numero_inventario", inventoryNumber);
+        if (recordId) duplicateQuery = duplicateQuery.neq("id", recordId);
+        const { data: duplicate, error: duplicateError } = await duplicateQuery.maybeSingle();
+        if (duplicateError) return NextResponse.json({ error: "Não foi possível verificar o número de inventário." }, { status: 500 });
+        if (duplicate) return NextResponse.json({ error: "Já existe um equipamento com este número de inventário." }, { status: 409 });
+      }
+
+      row.nome = name;
+    }
+
     if (resource === "/atribuicoes" && method !== "DELETE" && row) {
       const teacherId = text(row, "professor_id");
       const relationId = text(row, "disciplina_turma_id");
