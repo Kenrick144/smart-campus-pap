@@ -937,7 +937,7 @@ export async function GET(request: Request) {
         ...computers.filter((row) => text(row, "estado") !== "Inativo" && Boolean(text(row, "qr_public_id"))).map((row) => ({
           id: text(row, "id"),
           código: "COMPUTADOR-" + text(row, "nome"),
-          qr_value: new URL("/pc/" + text(row, "qr_public_id"), request.url).toString(),
+          __qr_value: new URL("/pc/" + text(row, "qr_public_id"), request.url).toString(),
           tipo: "Computador",
           destino: text(row, "nome"),
           criado: text(row, "created_at"),
