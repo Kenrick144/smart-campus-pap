@@ -134,7 +134,7 @@ async function readTable(admin: ReturnType<typeof createAdminClient>, table: str
     professores_disciplinas_turmas: "id, professor_id, disciplina_turma_id",
     horarios: "id, turma_id, disciplina_turma_id, professor_id, sala_id, dia_semana, hora_inicio, hora_fim, observacoes",
     salas: "id, nome, edificio, piso, capacidade, tipo, estado, observacoes",
-    computadores: "id, sala_id, nome, numero_inventario, marca, modelo, numero_serie, estado, observacoes, created_at",
+    computadores: "id, sala_id, nome, numero_inventario, marca, modelo, numero_serie, estado, observacoes, created_at, qr_public_id",
     equipamentos: "id, sala_id, tipo, nome, numero_inventario, marca, modelo, numero_serie, estado, observacoes, created_at",
     presencas: role === "Funcionário" ? "id, aluno_id, horario_id, data, estado" : "id, aluno_id, horario_id, data, estado, observacoes",
     logs: "id, user_id, acao, entidade, descricao, created_at",
@@ -934,9 +934,10 @@ export async function GET(request: Request) {
           criado: text(row, "created_at"),
           estado: "Ativo",
         })),
-        ...computers.filter((row) => text(row, "estado") !== "Inativo").map((row) => ({
+        ...computers.filter((row) => text(row, "estado") !== "Inativo" && Boolean(text(row, "qr_public_id"))).map((row) => ({
           id: text(row, "id"),
-          código: "COMPUTADOR-" + text(row, "id"),
+          código: "COMPUTADOR-" + text(row, "nome"),
+          __qr_value: new URL("/pc/" + text(row, "qr_public_id"), request.url).toString(),
           tipo: "Computador",
           destino: text(row, "nome"),
           criado: text(row, "created_at"),
