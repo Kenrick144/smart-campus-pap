@@ -85,6 +85,14 @@ static Dictionary<string, string> ParseArgs(string[] args)
 
 static string ReadSecret()
 {
+    // When stdin is piped (e.g. PowerShell Get-Clipboard | executable), ReadKey
+    // throws because the process no longer owns an interactive console input.
+    // ReadLine consumes the redirected input without echoing it to the terminal.
+    if (Console.IsInputRedirected)
+    {
+        return (Console.In.ReadLine() ?? string.Empty).Trim();
+    }
+
     var builder = new StringBuilder();
     while (true)
     {
