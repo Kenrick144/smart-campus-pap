@@ -331,7 +331,9 @@ export default function AttendanceWorkspace() {
         <div className="attendance-reason"><strong>Motivo apresentado</strong><p>{selected.justificacao?.motivo}</p></div>
         {selected.justificacao?.historico?.length ? <div className="attendance-history"><strong>Histórico</strong>{selected.justificacao.historico.map((entry,i)=><p key={i}>{entry.estado_novo} · {new Date(entry.created_at).toLocaleString("pt-PT")}</p>)}</div>:null}
         <label className="attendance-field">Motivo da rejeição (obrigatório se rejeitar)<textarea rows={3} value={decisionReason} onChange={e=>setDecisionReason(e.target.value)} placeholder="Indica o motivo da decisão…"/></label>
-        <div className="attendance-modal-actions"><button className="button button-secondary" onClick={()=>setSelected(null)}>Fechar</button><button className="button button-secondary" disabled={busy||!canDecide} onClick={()=>void decide(selected,"Rejeitada")}>Rejeitar</button><button className="button button-primary" disabled={busy||!canDecide} onClick={()=>void decide(selected,"Aceite")}>Aceitar justificação</button></div>
+        {error && <div role="alert" className="notice" style={{background:"#fff3f3",borderColor:"#f1caca",color:"#a53c45",marginTop:12}}>{error}<button type="button" onClick={()=>setError("")}>×</button></div>}
+        {notice && <div role="status" className="notice" style={{marginTop:12}}>{notice}</div>}
+        <div className="attendance-modal-actions"><button className="button button-secondary" onClick={()=>setSelected(null)}>Fechar</button><button className="button button-secondary" disabled={busy||!canDecide} onClick={()=>void decide(selected,"Rejeitada")}>{busy ? "A guardar…" : "Rejeitar"}</button><button className="button button-primary" disabled={busy||!canDecide} onClick={()=>void decide(selected,"Aceite")}>{busy ? "A guardar…" : "Aceitar justificação"}</button></div>
       </section>
     </div>}
   </main>
