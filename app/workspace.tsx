@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { QrImage, QrScanner } from "./qr-tools";
 import CampusShell from "./campus-shell";
 import RoomsFloorPlan from "./salas/rooms-floor-plan";
+import PcEnrollmentPanel from "./computadores/pc-enrollment-panel";
 
 type Role = "Aluno" | "Professor" | "Funcionário" | "Administrador Adjunto" | "Administrador";
 type RecordItem = Record<string, string>;
@@ -625,6 +626,7 @@ export default function Workspace() {
           ) : pathname === "/configuracoes" ? (
             <SettingsPage />
           ) : (
+            <>
             <DataPage
               pathname={pathname}
               title={title}
@@ -656,6 +658,8 @@ export default function Workspace() {
               setQrCode={setQrCode}
               onRefresh={() => refreshWorkspaceData(role, pathname)}
             />
+            {pathname === "/computadores" && (role === "Administrador" || role === "Administrador Adjunto") && <PcEnrollmentPanel />}
+            </>
           )}
         </div>
     </CampusShell>
