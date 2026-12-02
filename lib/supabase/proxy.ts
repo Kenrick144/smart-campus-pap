@@ -10,13 +10,13 @@ type Role =
 
 const roleRoutes: Record<Role, string[]> = {
   Administrador: [
-    "/dashboard", "/utilizadores", "/alunos", "/professor", "/turmas", "/cursos", "/anos-letivos",
+    "/dashboard", "/utilizadores", "/alunos", "/professor", "/turmas", "/atribuicoes", "/cursos", "/anos-letivos",
     "/disciplinas", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos",
     "/qr-code", "/relatorios", "/logs", "/configuracoes", "/avisos",
     "/avaliacoes", "/notas", "/aluno", "/funcionario", "/pc", "/perfil",
   ],
   "Administrador Adjunto": [
-    "/dashboard", "/utilizadores", "/alunos", "/professor", "/turmas", "/cursos", "/anos-letivos",
+    "/dashboard", "/utilizadores", "/alunos", "/professor", "/turmas", "/atribuicoes", "/cursos", "/anos-letivos",
     "/disciplinas", "/presencas", "/horarios", "/salas", "/computadores",
     "/qr-code", "/relatorios", "/logs", "/configuracoes", "/avisos",
     "/avaliacoes", "/notas", "/aluno", "/funcionario", "/pc", "/perfil",
