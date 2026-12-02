@@ -626,6 +626,7 @@ export default function Workspace() {
           ) : pathname === "/configuracoes" ? (
             <SettingsPage />
           ) : (
+            <>
             <DataPage
               pathname={pathname}
               title={title}
@@ -658,6 +659,7 @@ export default function Workspace() {
               onRefresh={() => refreshWorkspaceData(role, pathname)}
             />
             {pathname === "/computadores" && (role === "Administrador" || role === "Administrador Adjunto") && <PcEnrollmentPanel />}
+            </>
           )}
         </div>
     </CampusShell>
