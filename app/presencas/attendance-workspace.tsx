@@ -2,6 +2,7 @@
 
 import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import CampusShell, { type CampusNavigationItem } from "../campus-shell";
 
 type Justification = {
   id: string; motivo: string; estado: "Pendente" | "Aceite" | "Rejeitada";
@@ -19,10 +20,21 @@ type TeachingSchedule = { id: string; turma_id: string; turma_nome: string; disc
 const dateLabel = (value: string) => value ? new Date(value + "T12:00:00").toLocaleDateString("pt-PT") : "—";
 const stateLabel = (value: string) => value === "Falta" ? "Falta" : value === "Falta justificada" ? "Falta justificada" : value === "Atraso" ? "Atraso" : value;
 
+const attendanceNavigation: CampusNavigationItem[] = [
+  { label: "Presenças", icon: "✓", href: "/presencas", roles: ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"] },
+  { label: "Horários", icon: "◷", href: "/horarios", roles: ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"] },
+  { label: "Códigos QR", icon: "▦", href: "/qr-code", roles: ["Administrador", "Administrador Adjunto", "Professor", "Aluno"] },
+  { label: "A minha área", icon: "◎", href: "/aluno", roles: ["Aluno"] },
+];
+
 export default function AttendanceWorkspace() {
   const supabase = useMemo(() => createClient(), []);
   const [role, setRole] = useState<Role | "">("");
   const [userId, setUserId] = useState("");
+  const [userName, setUserName] = useState("");
+  const [userEmail, setUserEmail] = useState("");
+  const [searchValue, setSearchValue] = useState("");
+  const [showNotifications, setShowNotifications] = useState(false);
   const [records, setRecords] = useState<Attendance[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -56,9 +68,11 @@ export default function AttendanceWorkspace() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Inicia sessão para consultar as presenças.");
       setUserId(user.id);
-      const { data: profile, error: profileError } = await supabase.from("users").select("role,status").eq("id", user.id).maybeSingle();
+      const { data: profile, error: profileError } = await supabase.from("users").select("role,status,name,email").eq("id", user.id).maybeSingle();
       if (profileError || !profile || profile.status !== "Ativo") throw new Error("Não foi possível validar o teu perfil.");
       setRole(profile.role as Role);
+      setUserName(profile.name ?? "");
+      setUserEmail(profile.email ?? user.email ?? "");
       if (profile.role === "Professor") {
         const scheduleResponse = await fetch("/api/attendance/records", { cache: "no-store" });
         const scheduleResult = await scheduleResponse.json();
@@ -187,7 +201,29 @@ export default function AttendanceWorkspace() {
     finally { setBusy(false); }
   }
 
-  return <main className="page-content">
+  return <CampusShell
+    title="Presenças"
+    pathname="/presencas"
+    role={(role || "Aluno") as Role}
+    userName={userName}
+    userEmail={userEmail}
+    navigationItems={attendanceNavigation.filter(item => item.roles.includes(role || "Aluno"))}
+    searchValue={searchValue}
+    onSearchChange={setSearchValue}
+    showCampusInfo={false}
+    onToggleCampusInfo={() => undefined}
+    activeAcademicYear={null}
+    showNotifications={showNotifications}
+    notifications={[]}
+    notificationsLoading={false}
+    notificationsError=""
+    onToggleNotifications={() => setShowNotifications(value => !value)}
+    onCloseNotifications={() => setShowNotifications(false)}
+    onLoadNotifications={() => undefined}
+    onMarkNotificationRead={() => undefined}
+    onSignOut={async () => { await supabase.auth.signOut(); window.location.assign("/login"); }}
+  >
+  <main className="page-content">
     <div className="page-heading">
       <div><div className="eyebrow">GESTÃO ESCOLAR</div><h1>Presenças e faltas</h1><p>Registos por aula, justificações e histórico de decisões.</p></div>
       <button className="button button-secondary" onClick={() => void load()} disabled={loading}>↻ Atualizar</button>
@@ -298,5 +334,6 @@ export default function AttendanceWorkspace() {
         <div className="attendance-modal-actions"><button className="button button-secondary" onClick={()=>setSelected(null)}>Fechar</button><button className="button button-secondary" disabled={busy||!canDecide} onClick={()=>void decide(selected,"Rejeitada")}>Rejeitar</button><button className="button button-primary" disabled={busy||!canDecide} onClick={()=>void decide(selected,"Aceite")}>Aceitar justificação</button></div>
       </section>
     </div>}
-  </main>;
+  </main>
+  </CampusShell>;
 }
