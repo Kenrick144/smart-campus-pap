@@ -2,7 +2,7 @@ name: Windows PC Agent
 
 on:
   push:
-    branches: [main, feature/pc-agent-foundation]
+    branches: [main, feature/pc-agent-foundation, feature/pc-agent-install-package]
     paths:
       - "windows-agent/**"
       - ".github/workflows/windows-agent.yml"
@@ -13,7 +13,7 @@ on:
       - ".github/workflows/windows-agent.yml"
 
 jobs:
-  build:
+  build-and-package:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,3 +24,42 @@ jobs:
         run: dotnet restore windows-agent/SmartCampus.Agent.sln
       - name: Build
         run: dotnet build windows-agent/SmartCampus.Agent.sln --configuration Release --no-restore
+      - name: Publish Service
+        run: dotnet publish windows-agent/SmartCampus.Agent.Service/SmartCampus.Agent.Service.csproj -c Release -r win-x64 --self-contained true -o artifacts/pc-agent/service
+      - name: Publish Launcher
+        run: dotnet publish windows-agent/SmartCampus.Agent.Launcher/SmartCampus.Agent.Launcher.csproj -c Release -r win-x64 --self-contained true -o artifacts/pc-agent/launcher
+      - name: Publish Provisioning
+        run: dotnet publish windows-agent/SmartCampus.Agent.Provisioning/SmartCampus.Agent.Provisioning.csproj -c Release -r win-x64 --self-contained true -o artifacts/pc-agent/provisioning
+      - name: Assemble installation package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts/pc-agent/scripts, artifacts/pc-agent/docs | Out-Null
+          Copy-Item windows-agent/scripts/install-agent.ps1 artifacts/pc-agent/scripts/
+          Copy-Item windows-agent/scripts/uninstall-agent.ps1 artifacts/pc-agent/scripts/
+          Copy-Item docs/PC-AGENT-WINDOWS.md artifacts/pc-agent/docs/
+          @'
+          SMART CAMPUS PC AGENT - WINDOWS X64
+
+          Package contents:
+          - service/: Windows service binaries
+          - launcher/: full-screen user interface binaries
+          - provisioning/: initial device provisioning executable
+          - scripts/: install and uninstall scripts
+          - docs/: installation and security notes
+
+          IMPORTANT:
+          1. Use only on the school pilot PC assigned to this device.
+          2. Confirm the internal computer UUID and the actual Windows domain on that PC with IT.
+          3. Run provisioning as local Administrator. Never put the device secret in command arguments, scripts, tickets, or screenshots.
+          4. Run scripts/install-agent.ps1 as Administrator only after provisioning succeeds.
+          5. Do not configure kiosk policies as part of this package. IT must validate Windows edition and recovery access separately.
+          6. Revoke the device credential in Smart Campus before uninstalling or deleting local secrets.
+
+          See docs/PC-AGENT-WINDOWS.md for full instructions.
+          '@ | Set-Content artifacts/pc-agent/README-INSTALACAO.txt -Encoding UTF8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smart-campus-pc-agent-windows-x64
+          path: artifacts/pc-agent/
+          if-no-files-found: error
+          retention-days: 14
