@@ -2016,8 +2016,22 @@ function PcDeviceManager({ computers }: { computers: RecordItem[] }) {
       await navigator.clipboard.writeText(provisionedToken.token);
       setFeedback("Token copiado. Guarda-o na configuração do PC Agent.");
     } catch {
-      setFeedback("Seleciona e copia o token manualmente.");
+      setFeedback("Não foi possível copiar automaticamente. Usa a opção de descarregar o token.");
     }
+  }
+
+  function downloadToken() {
+    if (!provisionedToken) return;
+    const blob = new Blob([provisionedToken.token], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `smart-campus-pc-token-${provisionedToken.computerName.replace(/[^a-zA-Z0-9_-]/g, "-")}.txt`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    setFeedback("Token descarregado para um ficheiro local. Mantém-no privado e elimina-o após o provisionamento.");
   }
 
   return (
@@ -2044,7 +2058,10 @@ function PcDeviceManager({ computers }: { computers: RecordItem[] }) {
         <div className="pc-device-token">
           <strong>Token de instalação · {provisionedToken.computerName}</strong>
           <code>{provisionedToken.token}</code>
-          <button type="button" className="button button-secondary" onClick={() => void copyToken()}>Copiar token</button>
+          <div className="pc-device-token-actions">
+            <button type="button" className="button button-secondary" onClick={() => void copyToken()}>Copiar token</button>
+            <button type="button" className="button button-secondary" onClick={downloadToken}>Descarregar token (.txt)</button>
+          </div>
           <small>Este token identifica apenas este computador. Não o partilhes nem o coloques no inventário ou em código público.</small>
         </div>
       )}
