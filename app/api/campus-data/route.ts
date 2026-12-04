@@ -23,7 +23,7 @@ const readableRoles: Record<string, Role[]> = {
   "/horarios": ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"],
   "/salas": ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"],
   "/computadores": ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"],
-  "/equipamentos": ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"],
+  "/equipamentos": ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"],
   "/qr-code": ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"],
   "/logs": ["Administrador", "Administrador Adjunto"],
 };
@@ -106,6 +106,14 @@ function courseWriteError(error: { code?: string; message?: string }, method: st
   return message || "Não foi possível guardar o curso.";
 }
 
+function equipmentWriteError(error: { code?: string; message?: string }, method: string): string {
+  if (error.code === "23505") return "Já existe um equipamento com esse número de inventário.";
+  if (error.code === "23514") return "Confirma o nome, o tipo e o estado do equipamento.";
+  if (error.code === "23503" && method === "DELETE") return "Não foi possível eliminar o equipamento porque existem registos associados.";
+  if (error.code === "23503") return "A sala selecionada já não existe. Atualiza a página e escolhe uma sala válida.";
+  return error.message || "Não foi possível guardar o equipamento.";
+}
+
 function isAdmin(role: Role) {
   return adminRoles.includes(role);
 }
@@ -135,7 +143,7 @@ async function readTable(admin: ReturnType<typeof createAdminClient>, table: str
     horarios: "id, turma_id, disciplina_turma_id, professor_id, sala_id, dia_semana, hora_inicio, hora_fim, observacoes",
     salas: "id, nome, edificio, piso, capacidade, tipo, estado, observacoes",
     computadores: "id, sala_id, nome, numero_inventario, marca, modelo, numero_serie, estado, observacoes, created_at, qr_public_id",
-    equipamentos: "id, sala_id, tipo, nome, numero_inventario, marca, modelo, numero_serie, estado, observacoes, created_at",
+    equipamentos: "id, sala_id, tipo, nome, numero_inventario, marca, modelo, numero_serie, estado, observacoes, created_at, updated_at",
     presencas: role === "Funcionário" ? "id, aluno_id, horario_id, data, estado" : "id, aluno_id, horario_id, data, estado, observacoes",
     logs: "id, user_id, acao, entidade, descricao, created_at",
   };
@@ -1086,7 +1094,7 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
 
     if (resource === "/equipamentos" && method !== "DELETE" && row) {
       const roomId = text(row, "sala_id").trim();
-      const name = text(row, "nome").trim().replace(/\\s+/g, " ");
+      const name = text(row, "nome").trim().replace(/\s+/g, " ");
       const type = text(row, "tipo").trim();
       const state = text(row, "estado", "Operacional").trim();
       const inventoryNumber = text(row, "numero_inventario").trim();
@@ -1410,7 +1418,9 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
               ? courseWriteError(error, method)
               : resource === "/turmas"
                 ? classWriteError(error, method)
-                : error.message;
+                : resource === "/equipamentos"
+                  ? equipmentWriteError(error, method)
+                  : error.message;
         return NextResponse.json({ error: message }, { status: 400 });
       }
       return NextResponse.json({ ok: true, record: data });
@@ -1435,7 +1445,9 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
               ? courseWriteError(error, method)
               : resource === "/turmas"
                 ? classWriteError(error, method)
-                : error.message;
+                : resource === "/equipamentos"
+                  ? equipmentWriteError(error, method)
+                  : error.message;
         return NextResponse.json({ error: message }, { status: 400 });
       }
       if (!data) return NextResponse.json({ error: "Registo não encontrado." }, { status: 404 });
@@ -1456,7 +1468,11 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
             ? courseWriteError(error, method)
             : resource === "/turmas"
               ? classWriteError(error, method)
-              : error.message;
+              : resource === "/equipamentos"
+                ? equipmentWriteError(error, method)
+                : resource === "/salas" && error.code === "23503" && (error.message || "").includes("equipamentos_sala_id_fkey")
+                  ? "Não é possível eliminar esta sala enquanto existirem equipamentos associados. Transfere-os primeiro para outra sala."
+                  : error.message;
       return NextResponse.json({ error: message }, { status: 400 });
     }
     return NextResponse.json({ ok: true });
