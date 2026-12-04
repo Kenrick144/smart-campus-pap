@@ -115,9 +115,10 @@ export async function DELETE(request: Request) {
   const computerId = typeof body.computerId === "string" ? body.computerId : "";
   if (!computerId) return NextResponse.json({ error: "Seleciona um computador." }, { status: 400 });
 
+  const revokedAt = new Date().toISOString();
   const { data, error } = await context.admin
     .from("pc_device_credentials")
-    .update({ revoked_at: new Date().toISOString() })
+    .update({ revoked_at: revokedAt })
     .eq("computador_id", computerId)
     .is("revoked_at", null)
     .select("id")
@@ -128,6 +129,23 @@ export async function DELETE(request: Request) {
   }
   if (!data) return NextResponse.json({ error: "Não existe uma ligação ativa para este computador." }, { status: 404 });
 
+  // Revoking the device key also ends any session created through that device.
+  // This prevents a revoked PC from remaining marked as occupied until timeout.
+  const { data: endedSessions, error: sessionError } = await context.admin
+    .from("sessoes_computador")
+    .update({ ended_at: revokedAt, ended_reason: "timeout" })
+    .eq("computador_id", computerId)
+    .is("ended_at", null)
+    .select("id, user_id");
+
+  if (sessionError) {
+    console.error("Credencial revogada, mas não foi possível terminar as sessões ativas do PC:", sessionError.message);
+    return NextResponse.json({
+      error: "A credencial foi revogada, mas não foi possível terminar as sessões ativas. Contacta a administração técnica.",
+      credentialRevoked: true,
+    }, { status: 500, headers: { "Cache-Control": "no-store" } });
+  }
+
   await writePcLog(
     context.admin,
     context.userId,
@@ -136,5 +154,17 @@ export async function DELETE(request: Request) {
     data.id,
     "Foi revogada a credencial do computador " + computerId + "."
   );
-  return NextResponse.json({ success: true });
+
+  for (const session of endedSessions ?? []) {
+    await writePcLog(
+      context.admin,
+      session.user_id,
+      "Terminar sessão de computador",
+      "sessoes_computador",
+      session.id,
+      "A sessão foi terminada porque a credencial do computador foi revogada."
+    );
+  }
+
+  return NextResponse.json({ success: true, endedSessions: endedSessions?.length ?? 0 });
 }
