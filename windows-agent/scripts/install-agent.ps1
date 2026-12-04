@@ -37,4 +37,14 @@ $shortcut.WorkingDirectory = $launcherDirectory
 $shortcut.Description = "Autorizar utilização deste computador no Smart Campus"
 $shortcut.Save()
 
-Write-Host "Smart Campus PC Agent instalado. A credencial permanece protegida em ProgramData."
+# Start the launcher automatically after an interactive Windows sign-in.
+$startupDirectory = [Environment]::GetFolderPath("CommonStartup")
+$startupShortcutPath = Join-Path $startupDirectory "Smart Campus Agent.lnk"
+$startupShortcut = $shell.CreateShortcut($startupShortcutPath)
+$startupShortcut.TargetPath = Join-Path $launcherDirectory "SmartCampus.Agent.Launcher.exe"
+$startupShortcut.WorkingDirectory = $launcherDirectory
+$startupShortcut.Description = "Abrir o acesso Smart Campus no início da sessão Windows"
+$startupShortcut.Save()
+
+Write-Host "Smart Campus PC Agent instalado. O serviço inicia com o Windows e o painel abre após o início de sessão Windows."
+Write-Host "As sessões Smart Campus anteriores são encerradas após reiniciar o serviço/computador."
