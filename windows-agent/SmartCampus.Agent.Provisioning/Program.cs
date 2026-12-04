@@ -43,7 +43,7 @@ if (secret.Length != 64 || !secret.All(Uri.IsHexDigit))
 
 var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SmartCampus");
 Directory.CreateDirectory(root);
-RunIcacls(root, "/inheritance:r", "/grant:r", "SYSTEM:(OI)(CI)F", "BUILTIN\\Administrators:(OI)(CI)F");
+RunIcacls(root, "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F");
 var secretPath = Path.Combine(root, "agent.secret");
 var configPath = Path.Combine(root, "agent.json");
 var clearBytes = Encoding.UTF8.GetBytes(secret);
@@ -61,9 +61,9 @@ var config = new
 };
 File.WriteAllText(configPath, JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
 
-RunIcacls(root, "/inheritance:r", "/grant:r", "SYSTEM:(OI)(CI)F", "BUILTIN\\Administrators:(OI)(CI)F");
-RunIcacls(secretPath, "/inheritance:r", "/grant:r", "SYSTEM:F", "BUILTIN\\Administrators:F");
-RunIcacls(configPath, "/inheritance:r", "/grant:r", "SYSTEM:F", "BUILTIN\\Administrators:F");
+RunIcacls(root, "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F");
+RunIcacls(secretPath, "/inheritance:r", "/grant:r", "*S-1-5-18:F", "*S-1-5-32-544:F");
+RunIcacls(configPath, "/inheritance:r", "/grant:r", "*S-1-5-18:F", "*S-1-5-32-544:F");
 
 Console.WriteLine();
 Console.WriteLine("Configuração protegida criada em ProgramData\\SmartCampus.");
@@ -111,10 +111,22 @@ static string ReadSecret()
 
 static void RunIcacls(string path, params string[] arguments)
 {
-    var start = new ProcessStartInfo("icacls.exe") { UseShellExecute = false, CreateNoWindow = true };
+    var start = new ProcessStartInfo("icacls.exe")
+    {
+        UseShellExecute = false,
+        CreateNoWindow = true,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true
+    };
     start.ArgumentList.Add(path);
     foreach (var argument in arguments) start.ArgumentList.Add(argument);
     using var process = Process.Start(start) ?? throw new InvalidOperationException("Não foi possível configurar permissões NTFS.");
+    var output = process.StandardOutput.ReadToEnd();
+    var error = process.StandardError.ReadToEnd();
     process.WaitForExit();
-    if (process.ExitCode != 0) throw new InvalidOperationException("icacls falhou ao proteger os ficheiros do agente.");
+    if (process.ExitCode != 0)
+    {
+        var detail = string.Join(" ", new[] { output, error }.Where(value => !string.IsNullOrWhiteSpace(value))).Trim();
+        throw new InvalidOperationException($"icacls falhou ao proteger os ficheiros do agente (código {process.ExitCode}). {detail}");
+    }
 }
