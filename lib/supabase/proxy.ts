@@ -17,7 +17,7 @@ const roleRoutes: Record<Role, string[]> = {
   ],
   "Administrador Adjunto": [
     "/dashboard", "/utilizadores", "/alunos", "/professor", "/turmas", "/atribuicoes", "/cursos", "/anos-letivos",
-    "/disciplinas", "/presencas", "/horarios", "/salas", "/computadores",
+    "/disciplinas", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos",
     "/qr-code", "/relatorios", "/logs", "/configuracoes", "/avisos",
     "/avaliacoes", "/notas", "/aluno", "/funcionario", "/pc", "/perfil",
   ],
