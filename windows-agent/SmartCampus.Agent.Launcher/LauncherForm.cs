@@ -63,20 +63,20 @@ public sealed class LauncherForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 7,
+            RowCount = 8,
             BackColor = Color.Transparent,
             Padding = new Padding(0),
             Margin = new Padding(0)
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 10));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 18));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 10));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 9));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 16));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 9));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 13));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 9));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 14));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 10));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 16));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 16));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 16));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 15));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 15));
 
         var title = new Label
         {
