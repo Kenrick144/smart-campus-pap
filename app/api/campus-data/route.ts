@@ -1093,31 +1093,8 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
     if (!allowed) return NextResponse.json({ error: "Não tens permissão para executar esta operação." }, { status: 403 });
 
     if (resource === "/equipamentos" && method !== "DELETE" && row) {
-      const equipmentName = text(row, "nome").trim();
-      const equipmentType = text(row, "tipo");
-      const equipmentState = text(row, "estado");
-      const roomId = text(row, "sala_id");
-      const allowedTypes = ["Projetor", "Monitor", "Impressora", "Quadro interativo", "Outro"];
-      const allowedStates = ["Operacional", "Em manutenção", "Avariado", "Inativo"];
-
-      if (!equipmentName || !roomId || !allowedTypes.includes(equipmentType) || !allowedStates.includes(equipmentState)) {
-        return NextResponse.json({ error: "Preenche o nome, seleciona uma sala e confirma o tipo e o estado do equipamento." }, { status: 400 });
-      }
-
-      const { data: room, error: roomError } = await admin
-        .from("salas")
-        .select("id")
-        .eq("id", roomId)
-        .eq("estado", "Ativa")
-        .maybeSingle();
-      if (roomError || !room) {
-        return NextResponse.json({ error: "Seleciona uma sala existente e ativa para associar o equipamento." }, { status: 400 });
-      }
-    }
-
-    if (resource === "/equipamentos" && method !== "DELETE" && row) {
       const roomId = text(row, "sala_id").trim();
-      const name = text(row, "nome").trim().replace(/\\s+/g, " ");
+      const name = text(row, "nome").trim().replace(/\s+/g, " ");
       const type = text(row, "tipo").trim();
       const state = text(row, "estado", "Operacional").trim();
       const inventoryNumber = text(row, "numero_inventario").trim();
