@@ -93,7 +93,7 @@ public sealed class LauncherForm : Form
         };
         var heading = new Label
         {
-            Text = "Acesso ao\\ncomputador",
+            Text = "Acesso ao\ncomputador",
             Dock = DockStyle.Fill,
             Font = new Font("Segoe UI", 54, FontStyle.Bold),
             Tag = 54f,
