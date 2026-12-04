@@ -1493,7 +1493,7 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
               ? classWriteError(error, method)
               : resource === "/equipamentos"
                 ? equipmentWriteError(error, method)
-                : resource === "/salas" && error.code === "23503"
+                : resource === "/salas" && error.code === "23503" && (error.message || "").includes("equipamentos_sala_id_fkey")
                   ? "Não é possível eliminar esta sala enquanto existirem equipamentos associados. Transfere-os primeiro para outra sala."
                   : error.message;
       return NextResponse.json({ error: message }, { status: 400 });
