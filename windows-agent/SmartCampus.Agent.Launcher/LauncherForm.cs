@@ -10,35 +10,33 @@ public sealed class LauncherForm : Form
     private readonly TextBox _code = new()
     {
         MaxLength = 6,
-        Font = new Font("Segoe UI", 30, FontStyle.Bold),
-        Tag = 30f,
-        Width = 620,
-        Height = 104,
+        Font = new Font("Segoe UI", 26, FontStyle.Bold),
         TextAlign = HorizontalAlignment.Center,
         BackColor = Color.White,
         ForeColor = Color.FromArgb(18, 27, 48),
         BorderStyle = BorderStyle.None,
-        PlaceholderText = "______"
+        PlaceholderText = "______",
+        Dock = DockStyle.Fill,
+        Margin = new Padding(0)
     };
 
-    private readonly Button _start = new() { Text = "AUTORIZAR COMPUTADOR", Height = 104, Dock = DockStyle.Fill };
-    private readonly Button _logout = new() { Text = "Terminar sessão Windows", Height = 104, Dock = DockStyle.Fill };
-    private readonly Button _shutdown = new() { Text = "Desligar computador", Height = 104, Dock = DockStyle.Fill };
+    private readonly Button _start = new() { Text = "AUTORIZAR COMPUTADOR", Dock = DockStyle.Fill };
+    private readonly Button _logout = new() { Text = "Terminar sessão Windows", Dock = DockStyle.Fill };
+    private readonly Button _shutdown = new() { Text = "Desligar computador", Dock = DockStyle.Fill };
     private readonly Label _status = new()
     {
-        AutoSize = true,
-        MaximumSize = new Size(820, 0),
+        AutoSize = false,
         TextAlign = ContentAlignment.MiddleCenter,
         Text = "",
-        Font = new Font("Segoe UI", 17, FontStyle.Regular),
-        Tag = 17f,
+        Font = new Font("Segoe UI", 14),
         ForeColor = Color.FromArgb(211, 220, 237),
         Dock = DockStyle.Fill,
-        Padding = new Padding(8, 4, 8, 4),
-        Margin = new Padding(0, 0, 0, 8)
+        Padding = new Padding(6),
+        Margin = new Padding(0)
     };
-    private bool _allowClose;
     private readonly RoundedPanel _card;
+    private readonly NotifyIcon _trayIcon;
+    private bool _allowClose;
 
     public LauncherForm()
     {
@@ -48,18 +46,16 @@ public sealed class LauncherForm : Form
         WindowState = FormWindowState.Maximized;
         TopMost = true;
         ShowInTaskbar = false;
-        BackColor = Color.Black;
+        BackColor = Color.FromArgb(8, 15, 30);
         ForeColor = Color.White;
         KeyPreview = true;
-        MinimumSize = new Size(640, 720);
+        MinimumSize = new Size(480, 560);
 
         _card = new RoundedPanel
         {
             BackColor = Color.FromArgb(12, 21, 43),
-            CornerRadius = 34,
-            Padding = new Padding(36, 30, 36, 30),
-            Width = 1010,
-            Height = 1120,
+            CornerRadius = 24,
+            Padding = new Padding(22),
             Anchor = AnchorStyles.None
         };
 
@@ -73,30 +69,28 @@ public sealed class LauncherForm : Form
             Margin = new Padding(0)
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 205));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 120));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 18));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 132));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 154));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 154));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 9));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 16));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 9));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 13));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 9));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 14));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 15));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 15));
 
         var title = new Label
         {
             Text = "SMART CAMPUS",
             Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI", 38, FontStyle.Bold),
-            Tag = 38f,
+            Font = new Font("Segoe UI", 24, FontStyle.Bold),
             ForeColor = Color.FromArgb(126, 174, 255),
             TextAlign = ContentAlignment.MiddleCenter
         };
         var heading = new Label
         {
-            Text = "Acesso ao\ncomputador",
+            Text = "Acesso ao computador",
             Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI", 54, FontStyle.Bold),
-            Tag = 54f,
+            Font = new Font("Segoe UI", 38, FontStyle.Bold),
             ForeColor = Color.White,
             TextAlign = ContentAlignment.MiddleCenter
         };
@@ -104,26 +98,22 @@ public sealed class LauncherForm : Form
         {
             Text = "Introduz o teu código temporário",
             Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI", 29, FontStyle.Regular),
-            Tag = 29f,
+            Font = new Font("Segoe UI", 20),
             ForeColor = Color.FromArgb(211, 220, 237),
             TextAlign = ContentAlignment.MiddleCenter
         };
-
         var codeHost = new Panel
         {
             Dock = DockStyle.Fill,
             BackColor = Color.White,
-            Padding = new Padding(24, 8, 24, 8),
-            Margin = new Padding(0, 8, 0, 16)
+            Padding = new Padding(18, 4, 18, 4),
+            Margin = new Padding(0, 6, 0, 6)
         };
-        _code.Dock = DockStyle.Fill;
-        _code.Margin = new Padding(0);
         codeHost.Controls.Add(_code);
 
-        StylePrimaryButton(_start);
-        StyleSecondaryButton(_logout);
-        StyleSecondaryButton(_shutdown);
+        StyleButton(_start, true);
+        StyleButton(_logout, false);
+        StyleButton(_shutdown, false);
 
         layout.Controls.Add(title, 0, 0);
         layout.Controls.Add(heading, 0, 1);
@@ -136,6 +126,19 @@ public sealed class LauncherForm : Form
         _card.Controls.Add(layout);
         Controls.Add(_card);
 
+        var trayMenu = new ContextMenuStrip();
+        trayMenu.Items.Add("Abrir painel Smart Campus", null, (_, _) => ShowLauncher());
+        trayMenu.Items.Add("Terminar sessão Windows", null, async (_, _) => await RunTrayCommandAsync("logout"));
+        trayMenu.Items.Add("Desligar computador", null, async (_, _) => await RunTrayCommandAsync("shutdown"));
+        _trayIcon = new NotifyIcon
+        {
+            Text = "Smart Campus PC Agent",
+            Icon = SystemIcons.Application,
+            ContextMenuStrip = trayMenu,
+            Visible = true
+        };
+        _trayIcon.DoubleClick += (_, _) => ShowLauncher();
+
         Resize += (_, _) => CenterCard();
         Shown += (_, _) => CenterCard();
         CenterCard();
@@ -145,29 +148,29 @@ public sealed class LauncherForm : Form
             if (!char.IsControl(eventArgs.KeyChar) && !char.IsDigit(eventArgs.KeyChar))
                 eventArgs.Handled = true;
         };
-        _code.TextChanged += (_, _) =>
-        {
-            if (_code.Text.Length > 6)
-                _code.Text = _code.Text[..6];
-        };
         _start.Click += async (_, _) => await SendCommandAsync("start");
         _logout.Click += async (_, _) => await SendCommandAsync("logout");
         _shutdown.Click += async (_, _) => await SendCommandAsync("shutdown");
         FormClosing += (_, eventArgs) =>
         {
-            if (!_allowClose) eventArgs.Cancel = true;
+            if (!_allowClose)
+            {
+                eventArgs.Cancel = true;
+                Hide();
+            }
         };
     }
 
     private void CenterCard()
     {
-        var width = Math.Min(1010, Math.Max(560, ClientSize.Width - 64));
-        var height = Math.Min(1120, Math.Max(700, ClientSize.Height - 32));
+        var width = Math.Min(760, Math.Max(420, ClientSize.Width - 32));
+        var height = Math.Min(700, Math.Max(500, ClientSize.Height - 32));
         _card.Size = new Size(width, height);
         _card.Location = new Point(
             Math.Max(0, (ClientSize.Width - _card.Width) / 2),
             Math.Max(0, (ClientSize.Height - _card.Height) / 2));
-        var scale = Math.Min(width / 1010f, height / 1120f);
+        var scale = Math.Min(width / 760f, height / 700f);
+        _card.Padding = new Padding(Math.Max(12, (int)(22 * scale)));
         foreach (Control control in _card.Controls)
             ScaleControlTree(control, scale);
     }
@@ -176,54 +179,59 @@ public sealed class LauncherForm : Form
     {
         foreach (Control child in control.Controls)
         {
-            if (child is Label label && label.Tag is float labelBaseSize)
-                label.Font = new Font("Segoe UI", Math.Max(14, labelBaseSize * scale), label.Font.Style);
+            if (child is Label label)
+            {
+                var baseSize = label.Text == "SMART CAMPUS" ? 24f :
+                    label.Text == "Acesso ao computador" ? 38f :
+                    label.Text == "Introduz o teu código temporário" ? 20f : 14f;
+                label.Font = new Font("Segoe UI", Math.Max(12, baseSize * scale), label.Font.Style);
+            }
             else if (child is Button button)
-                button.Font = new Font("Segoe UI", Math.Max(12, 29 * scale), FontStyle.Bold);
-            else if (child is TextBox textBox && textBox.Tag is float textBaseSize)
-                textBox.Font = new Font("Segoe UI", Math.Max(18, textBaseSize * scale), FontStyle.Bold);
+                button.Font = new Font("Segoe UI", Math.Max(11, 18 * scale), FontStyle.Bold);
+            else if (child is TextBox textBox)
+                textBox.Font = new Font("Segoe UI", Math.Max(18, 26 * scale), FontStyle.Bold);
             ScaleControlTree(child, scale);
         }
     }
 
+    private void ShowLauncher()
+    {
+        Show();
+        WindowState = FormWindowState.Maximized;
+        TopMost = true;
+        Activate();
+        _code.Focus();
+    }
+
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        // Keep Windows secure-attention and system security shortcuts under Windows control.
         if (keyData == (Keys.Alt | Keys.F4) || keyData == Keys.Escape)
             return true;
         return base.ProcessCmdKey(ref msg, keyData);
     }
 
-    private static void StylePrimaryButton(Button button)
+    private static void StyleButton(Button button, bool primary)
     {
-        button.BackColor = Color.FromArgb(38, 99, 235);
+        button.BackColor = primary ? Color.FromArgb(38, 99, 235) : Color.FromArgb(12, 21, 43);
         button.ForeColor = Color.White;
         button.FlatStyle = FlatStyle.Flat;
-        button.FlatAppearance.BorderSize = 0;
-        button.Font = new Font("Segoe UI", 29, FontStyle.Bold);
-        button.Margin = new Padding(0, 10, 0, 12);
+        button.FlatAppearance.BorderColor = Color.FromArgb(76, 94, 126);
+        button.FlatAppearance.BorderSize = primary ? 0 : 1;
+        button.Font = new Font("Segoe UI", 18, FontStyle.Bold);
+        button.Margin = new Padding(0, 5, 0, 5);
         button.Cursor = Cursors.Hand;
         button.UseVisualStyleBackColor = false;
     }
 
-    private static void StyleSecondaryButton(Button button)
+    private async Task RunTrayCommandAsync(string action)
     {
-        button.BackColor = Color.FromArgb(12, 21, 43);
-        button.ForeColor = Color.White;
-        button.FlatStyle = FlatStyle.Flat;
-        button.FlatAppearance.BorderColor = Color.FromArgb(76, 94, 126);
-        button.FlatAppearance.BorderSize = 2;
-        button.Font = new Font("Segoe UI", 27, FontStyle.Bold);
-        button.Margin = new Padding(0, 10, 0, 12);
-        button.Cursor = Cursors.Hand;
-        button.UseVisualStyleBackColor = false;
+        ShowLauncher();
+        await SendCommandAsync(action);
     }
 
     private async Task SendCommandAsync(string action)
     {
-        _start.Enabled = false;
-        _logout.Enabled = false;
-        _shutdown.Enabled = false;
+        SetButtonsEnabled(false);
         _status.Text = "A comunicar com o serviço Smart Campus…";
         try
         {
@@ -243,13 +251,15 @@ public sealed class LauncherForm : Form
             if (result.Ok && action == "start")
             {
                 _code.Clear();
-                SetButtonsEnabled(true);
+                Hide();
+                _trayIcon.ShowBalloonTip(2500, "Smart Campus", "Acesso autorizado. O painel ficou disponível na área de notificação.", ToolTipIcon.Info);
                 return;
             }
 
             if (result.Ok && action is "logout" or "shutdown")
             {
                 _allowClose = true;
+                _trayIcon.Visible = false;
                 Close();
                 return;
             }
@@ -270,11 +280,17 @@ public sealed class LauncherForm : Form
         _shutdown.Enabled = enabled;
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _trayIcon.Dispose();
+        base.Dispose(disposing);
+    }
+
     private sealed record PipeResponse(bool Ok, string Message);
 
     private sealed class RoundedPanel : Panel
     {
-        public int CornerRadius { get; set; } = 30;
+        public int CornerRadius { get; set; } = 24;
 
         protected override void OnPaint(PaintEventArgs e)
         {
