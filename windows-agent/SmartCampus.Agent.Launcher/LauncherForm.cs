@@ -29,7 +29,13 @@ public sealed class LauncherForm : Form
         AutoSize = true,
         MaximumSize = new Size(820, 0),
         TextAlign = ContentAlignment.MiddleCenter,
-        Text = ""
+        Text = "",
+        Font = new Font("Segoe UI", 17, FontStyle.Regular),
+        Tag = 17f,
+        ForeColor = Color.FromArgb(211, 220, 237),
+        Dock = DockStyle.Fill,
+        Padding = new Padding(8, 4, 8, 4),
+        Margin = new Padding(0, 0, 0, 8)
     };
     private bool _allowClose;
     private readonly RoundedPanel _card;
@@ -61,7 +67,7 @@ public sealed class LauncherForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 7,
+            RowCount = 8,
             BackColor = Color.Transparent,
             Padding = new Padding(0),
             Margin = new Padding(0)
@@ -71,6 +77,7 @@ public sealed class LauncherForm : Form
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 205));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 120));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 18));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 132));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 154));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 154));
@@ -122,9 +129,10 @@ public sealed class LauncherForm : Form
         layout.Controls.Add(heading, 0, 1);
         layout.Controls.Add(help, 0, 2);
         layout.Controls.Add(codeHost, 0, 3);
-        layout.Controls.Add(_start, 0, 4);
-        layout.Controls.Add(_logout, 0, 5);
-        layout.Controls.Add(_shutdown, 0, 6);
+        layout.Controls.Add(_status, 0, 4);
+        layout.Controls.Add(_start, 0, 5);
+        layout.Controls.Add(_logout, 0, 6);
+        layout.Controls.Add(_shutdown, 0, 7);
         _card.Controls.Add(layout);
         Controls.Add(_card);
 
