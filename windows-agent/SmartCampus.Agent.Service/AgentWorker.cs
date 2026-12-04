@@ -27,9 +27,21 @@ public sealed class AgentWorker(
             var persisted = stateStore.Load();
             if (persisted is not null)
             {
-                _activeSession = persisted.Session;
-                _windowsUser = persisted.WindowsUser;
-                logger.LogInformation("Recovered a previously active Smart Campus session.");
+                // A Windows reboot/logoff must never restore a student's previous access.
+                // End it server-side when possible, then always clear the machine-local state.
+                try
+                {
+                    await api.EndAsync(persisted.Session.SessionId, "timeout", stoppingToken);
+                }
+                catch (Exception exception)
+                {
+                    logger.LogWarning("Could not close the previous session during startup; server expiry will clean it up. {Message}", exception.Message);
+                }
+                finally
+                {
+                    stateStore.Clear();
+                }
+                logger.LogInformation("Previous Smart Campus session cleared during startup.");
             }
             logger.LogInformation("Smart Campus PC Agent started for computer {ComputerId}.", configuration.Settings.ComputerId);
             await Task.WhenAll(ListenForCommandsAsync(stoppingToken), HeartbeatLoopAsync(stoppingToken));
@@ -121,7 +133,7 @@ public sealed class AgentWorker(
                 _activeSession = session;
                 _windowsUser = identity.QualifiedName;
                 logger.LogInformation("Smart Campus session started for role {Role}.", session.UserRole);
-                return new PipeResponse(true, $"Sessão iniciada para {session.UserName}.");
+                return new PipeResponse(true, "Sessão autorizada. Acesso ao computador disponível.");
             }
 
             if (string.Equals(command.Action, "logout", StringComparison.OrdinalIgnoreCase))
