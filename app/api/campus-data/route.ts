@@ -636,7 +636,10 @@ async function enrich(
       id: text(row, "id"),
       atividade: text(row, "acao"),
       utilizador: text(userById.get(text(row, "user_id")), "name"),
-      destino: [text(row, "entidade"), text(row, "descricao")].filter(Boolean).join(" · "),
+      utilizadorId: text(row, "user_id"),
+      modulo: activityModuleLabel(text(row, "entidade")),
+      destino: text(row, "entidade"),
+      descricao: text(row, "descricao"),
       data: text(row, "created_at"),
     }));
   }
@@ -644,6 +647,20 @@ async function enrich(
   return rows.map((row) => Object.fromEntries(
     Object.entries(row).map(([key, value]) => [key, value === null || value === undefined ? "" : String(value)])
   ) as RecordItem);
+}
+
+function activityModuleLabel(entity: string): string {
+  const normalized = entity.trim().toLocaleLowerCase("pt-PT").replaceAll("-", "_");
+  const labels: Record<string, string> = {
+    users: "Utilizadores", user: "Utilizadores", utilizadores: "Utilizadores",
+    alunos: "Alunos", students: "Alunos", professores: "Professores", teachers: "Professores",
+    funcionarios: "Funcionários", turmas: "Turmas", classes: "Turmas", cursos: "Cursos",
+    disciplines: "Disciplinas", disciplinas: "Disciplinas", presencas: "Presenças", attendance: "Presenças",
+    horarios: "Horários", schedule: "Horários", salas: "Salas", rooms: "Salas",
+    computadores: "Computadores", computers: "Computadores", equipamentos: "Equipamentos",
+    activity_logs: "Registos de atividade", logs: "Registos de atividade", auth: "Autenticação",
+  };
+  return labels[normalized] ?? (entity ? entity.replaceAll("_", " ").replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase("pt-PT")) : "Sistema");
 }
 
 async function lookupRecords(resource: string, admin: ReturnType<typeof createAdminClient>): Promise<RecordItem[]> {

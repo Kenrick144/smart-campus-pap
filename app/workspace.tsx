@@ -637,7 +637,7 @@ export default function Workspace() {
             : []
       }
       searchValue={search}
-      searchPlaceholder="Pesquisar..."
+      searchPlaceholder={pathname === "/logs" ? "Pesquisar atividade, utilizador ou detalhe..." : "Pesquisar..."}
       onSearchChange={setSearch}
       showCampusInfo={showCampusInfo}
       onToggleCampusInfo={() => setShowCampusInfo((open) => !open)}
@@ -655,7 +655,16 @@ export default function Workspace() {
     >
       <div className="page-content">
           {notice && <div className={"notice " + (/não é possível|não foi possível|já tem .* associados|não pode ser eliminado/i.test(notice) ? "notice-error" : "notice-success")} role="alert"><span>{/não é possível|não foi possível|já tem .* associados|não pode ser eliminado/i.test(notice) ? "!" : "✓"}</span>{notice}<button onClick={() => setNotice("")} aria-label="Fechar">×</button></div>}
-          {pathname === "/dashboard" ? (
+          {pathname === "/logs" ? (
+            <ActivityLogsPage
+              records={campusData.logs}
+              academicYear={activeAcademicYear?.nome ?? ""}
+              search={search}
+              onClearSearch={() => setSearch("")}
+              onExport={() => downloadCsv("registos-de-atividade.csv", campusData.logs)}
+              onRefresh={() => refreshWorkspaceData(role, pathname)}
+            />
+          ) : pathname === "/dashboard" ? (
             <Dashboard role={role} profileName={profileName} period={period} setPeriod={setPeriod} campusData={campusData} status={dashboardStatus} onRefresh={() => refreshWorkspaceData(role, pathname)} />
           ) : pathname === "/perfil" ? (
             <ProfilePage profile={profileDetails} role={role} />
@@ -724,6 +733,94 @@ export default function Workspace() {
 
 function PageHeading({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description: string; action?: React.ReactNode }) {
   return <div className="page-heading"><div>{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1><p>{description}</p></div>{action}</div>;
+}
+
+function activityDateKey(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+function formatActivityDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value || "Data indisponível";
+  return new Intl.DateTimeFormat("pt-PT", { timeZone: "Europe/Lisbon", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+}
+
+function ActivityLogsPage({ records, academicYear, search, onClearSearch, onExport, onRefresh }: {
+  records: RecordItem[]; academicYear: string; search: string; onClearSearch: () => void; onExport: () => void; onRefresh: () => void;
+}) {
+  const [moduleFilter, setModuleFilter] = useState("Todos os módulos");
+  const [activityFilter, setActivityFilter] = useState("Todas as atividades");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [selected, setSelected] = useState<RecordItem | null>(null);
+  const todayKey = activityDateKey(new Date().toISOString());
+  const modules = [...new Set(records.map((record) => record.modulo).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-PT"));
+  const activities = [...new Set(records.map((record) => record.atividade).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-PT"));
+  const todayCount = records.filter((record) => activityDateKey(record.data) === todayKey).length;
+  const filtered = records.filter((record) => {
+    const query = search.toLocaleLowerCase("pt-PT").trim();
+    const dateKey = activityDateKey(record.data);
+    const textMatches = !query || Object.values(record).some((value) => String(value).toLocaleLowerCase("pt-PT").includes(query));
+    return textMatches && (moduleFilter === "Todos os módulos" || record.modulo === moduleFilter) &&
+      (activityFilter === "Todas as atividades" || record.atividade === activityFilter) &&
+      (!fromDate || (dateKey && dateKey >= fromDate)) && (!toDate || (dateKey && dateKey <= toDate));
+  });
+
+  useEffect(() => {
+    if (!selected) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setSelected(null); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [selected]);
+
+  const details: [string, string][] = selected ? [
+    ["Atividade", selected.atividade], ["Utilizador", selected.utilizador || "Sistema"],
+    ["Módulo", selected.modulo], ["Destino / entidade", selected.destino],
+    ["Descrição", selected.descricao], ["Data e hora (Lisboa)", formatActivityDate(selected.data)],
+    ["ID do registo", selected.id], ["ID do utilizador", selected.utilizadorId],
+  ].filter((item): item is [string, string] => Boolean(item[1])) : [];
+
+  return <>
+    <PageHeading eyebrow="AUDITORIA DO CAMPUS" title="Registos de atividade" description="Pesquise e consulte o histórico de ações registadas no sistema." action={<div className="page-heading-actions"><button type="button" className="button button-secondary" onClick={onRefresh}>↻ Atualizar</button><button type="button" className="button button-primary" onClick={onExport}>↓ Exportar CSV</button></div>} />
+    <section className="stat-grid stat-grid-three activity-log-stats" aria-label="Resumo dos registos">
+      <article className="stat-card"><div className="stat-icon violet">≡</div><div className="stat-meta">Total de registos</div><strong>{records.length}</strong><small>Histórico disponível</small></article>
+      <article className="stat-card"><div className="stat-icon green">◷</div><div className="stat-meta">Atividades hoje</div><strong>{todayCount}</strong><small>Data local · Lisboa</small></article>
+      <article className="stat-card"><div className="stat-icon amber">▣</div><div className="stat-meta">Ano letivo ativo</div><strong className="activity-year-value">{academicYear || "—"}</strong><small>{academicYear ? "Contexto do campus" : "Sem ano letivo ativo"}</small></article>
+    </section>
+    <section className="surface activity-log-filters" aria-label="Filtros dos registos">
+      <label>Módulo<select className="select-control" value={moduleFilter} onChange={(event) => setModuleFilter(event.target.value)}><option>Todos os módulos</option>{modules.map((item) => <option key={item}>{item}</option>)}</select></label>
+      <label>Atividade<select className="select-control" value={activityFilter} onChange={(event) => setActivityFilter(event.target.value)}><option>Todas as atividades</option>{activities.map((item) => <option key={item}>{item}</option>)}</select></label>
+      <label>De<input className="field-control" type="date" value={fromDate} max={toDate || undefined} onChange={(event) => setFromDate(event.target.value)} /></label>
+      <label>Até<input className="field-control" type="date" value={toDate} min={fromDate || undefined} onChange={(event) => setToDate(event.target.value)} /></label>
+      {(moduleFilter !== "Todos os módulos" || activityFilter !== "Todas as atividades" || fromDate || toDate || search) && <button type="button" className="button button-secondary activity-log-clear" onClick={() => { setModuleFilter("Todos os módulos"); setActivityFilter("Todas as atividades"); setFromDate(""); setToDate(""); onClearSearch(); }}>Limpar filtros</button>}
+    </section>
+    <section className="surface table-surface activity-log-table-surface">
+      <div className="activity-log-table-heading"><div><h2>Histórico</h2><p>{filtered.length} de {records.length} registos</p></div><span className="activity-log-live"><i /> Mais recentes primeiro</span></div>
+      <div className="table-wrap activity-log-table-wrap"><table className="data-table activity-log-table"><thead><tr><th>Atividade</th><th>Utilizador</th><th>Módulo</th><th>Data e hora</th><th><span className="sr-only">Detalhes</span></th></tr></thead><tbody>
+        {filtered.map((record, index) => <tr key={record.id || `${record.data}-${index}`}>
+          <td data-label="Atividade"><strong className="activity-log-action">{record.atividade || "Atividade sem nome"}</strong>{record.descricao && <span className="activity-log-description">{record.descricao}</span>}</td>
+          <td data-label="Utilizador">{record.utilizador || <span className="muted">Sistema</span>}</td>
+          <td data-label="Módulo"><span className="activity-log-module">{record.modulo || "Sistema"}</span></td>
+          <td data-label="Data e hora"><time dateTime={record.data}>{formatActivityDate(record.data)}</time></td>
+          <td data-label="Detalhes"><button type="button" className="activity-log-details-button" onClick={() => setSelected(record)} aria-label={`Ver detalhes: ${record.atividade || "atividade"}`}>Ver detalhes <span aria-hidden="true">↗</span></button></td>
+        </tr>)}
+      </tbody></table>
+      {filtered.length === 0 && <div className="empty-state"><span>⌕</span><strong>{records.length ? "Não encontrámos resultados" : "Ainda não existem registos"}</strong><p>{records.length ? "Altere a pesquisa ou os filtros e tente novamente." : "Quando houver atividade registada, o histórico aparecerá aqui."}</p></div>}
+      </div>
+      {filtered.length > 0 && <div className="table-footer"><span>A mostrar <strong>{filtered.length}</strong> de <strong>{records.length}</strong> registos</span></div>}
+    </section>
+    {selected && <div className="modal-backdrop activity-log-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
+      <section className="modal-card activity-log-modal" role="dialog" aria-modal="true" aria-labelledby="activity-log-modal-title">
+        <div className="modal-heading"><div><div className="eyebrow">DETALHES DO REGISTO</div><h2 id="activity-log-modal-title">{selected.atividade || "Atividade"}</h2></div><button type="button" className="icon-button close-button" onClick={() => setSelected(null)} aria-label="Fechar detalhes">×</button></div>
+        <dl className="activity-log-detail-list">{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <div className="modal-footer"><button type="button" className="button button-primary" onClick={() => setSelected(null)}>Fechar</button></div>
+      </section>
+    </div>}
+  </>;
 }
 
 
@@ -1144,7 +1241,7 @@ function AdminDashboard({ period, setPeriod, campusData, status, onRefresh }: {
         <div className="pc-footnote"><span className="live-pulse" /> Estado consultado no Supabase</div>
       </article>
       <article className="surface activity-card"><div className="surface-heading"><div><h2>Atividade recente</h2><p>Últimas ações registadas no sistema</p></div><Link className="text-link" href="/logs">Ver atividade ↗</Link></div>
-        <div className="activity-list">{campusData.logs.slice(0, 4).map((item, index) => <Activity key={item.id ?? (item.data + "-" + index)} icon={item.atividade.toLocaleLowerCase().includes("presença") ? "✓" : item.atividade.toLocaleLowerCase().includes("pc") ? "▣" : "▦"} tone={index === 0 ? "green" : "violet"} title={item.atividade} detail={(item.utilizador || "Sistema") + " · " + item.destino} time={new Date(item.data).toLocaleString("pt-PT")} />)}</div>
+        <div className="activity-list">{campusData.logs.slice(0, 4).map((item, index) => <Activity key={item.id ?? (item.data + "-" + index)} icon={item.atividade.toLocaleLowerCase().includes("presença") ? "✓" : item.atividade.toLocaleLowerCase().includes("pc") ? "▣" : "▦"} tone={index === 0 ? "green" : "violet"} title={item.atividade} detail={(item.utilizador || "Sistema") + " · " + (item.modulo || item.destino) + (item.descricao ? " · " + item.descricao : "")} time={formatActivityDate(item.data)} />)}</div>
         {campusData.logs.length === 0 && <p className="muted">Ainda não existem registos de atividade.</p>}
       </article>
       <article className="surface schedule-card"><div className="surface-heading"><div><h2>Próximas aulas</h2><p>Horários registados no campus</p></div><Link className="text-link" href="/horarios">Ver horário ↗</Link></div>
@@ -1733,7 +1830,6 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
   useEffect(() => {
     let active = true;
     if (!lookupKey) {
-      setOptions([]);
       return () => { active = false; };
     }
     void readLookupRecords(lookupKey).then((loaded) => {
@@ -1745,7 +1841,7 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
       }
     });
     return () => { active = false; };
-  }, [lookupKey]);
+  }, [lookupKey, resource, field]);
 
   const optionalFields = [
     "observacoes", "equipamentos", "encarregado de educação",
@@ -1917,9 +2013,9 @@ function ComputerSessionOverview({ role }: { role: Role }) {
   }
 
   useEffect(() => {
-    void loadOverview();
+    const initialLoad = window.setTimeout(() => { void loadOverview(); }, 0);
     const interval = window.setInterval(() => void loadOverview(), 30000);
-    return () => window.clearInterval(interval);
+    return () => { window.clearTimeout(initialLoad); window.clearInterval(interval); };
   }, []);
 
   return (
@@ -1975,7 +2071,8 @@ function PcDeviceManager({ computers }: { computers: RecordItem[] }) {
   }
 
   useEffect(() => {
-    void loadDevices();
+    const timer = window.setTimeout(() => { void loadDevices(); }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   async function prepareDevice() {
@@ -2121,7 +2218,8 @@ function StudentPcAccess() {
   }
 
   useEffect(() => {
-    void refreshCodes();
+    const timer = window.setTimeout(() => { void refreshCodes(); }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   async function cancelCode() {
@@ -2147,7 +2245,12 @@ function StudentPcAccess() {
     }
   }
 
-  const hasActiveCode = Boolean(activeCode && new Date(activeCode.expiresAt).getTime() > Date.now());
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, []);
+  const hasActiveCode = Boolean(activeCode && new Date(activeCode.expiresAt).getTime() > now);
 
   return (
     <article className="surface student-pc-access">

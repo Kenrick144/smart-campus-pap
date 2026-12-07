@@ -74,7 +74,7 @@ export default function UntisImportPage() {
       const response=await fetch("/api/untis-import/catalogs");
       const data=await response.json();
       if(!response.ok) throw new Error(data.error||"Falha ao carregar catálogos.");
-      const loaded:Catalog=data;setCatalog(loaded);setYear(data.academicYears?.[0]?.id??"");
+      const loaded:Catalog=data;setCatalog(loaded);setYear(loaded.academicYears?.[0]?.id??"");
       const [classTxt,teacherTxt,subjectTxt,roomTxt,scheduleTxt]=await Promise.all(FILES.map(n=>readFile(files[n])));
       const raw=parse(scheduleTxt);
       const allParsed=raw.map((r,i)=>({line:i+1,class_code:r[1]??"",teacher_code:r[2]??"",subject_code:r[3]??"",room_code:r[4]??"",day_code:r[5]??"",period_code:r[6]??""}));
@@ -84,19 +84,19 @@ export default function UntisImportPage() {
       setLessons(parsed);
       const initial:Record<string,string>={};
       for(const row of parse(classTxt)) {
-        const found=data.classes.find((item:any)=>norm(item.nome)===norm(row[0]??""));
+        const found=loaded.classes.find(item=>norm(item.nome)===norm(row[0]??""));
         if(found&&row[0]) initial["class:"+row[0]]=found.id;
       }
       for(const row of parse(teacherTxt)) {
-        const found=data.teachers.find((item:any)=>norm(item.numero)===norm(row[0]??""));
+        const found=loaded.teachers.find(item=>norm(item.numero)===norm(row[0]??""));
         if(found&&row[0]) initial["teacher:"+row[0]]=found.id;
       }
       for(const row of parse(subjectTxt)) {
-        const found=data.disciplines.find((item:any)=>norm(item.codigo??"")===norm(row[0]??"")||norm(item.nome)===norm(row[1]??""));
+        const found=loaded.disciplines.find(item=>norm(item.codigo??"")===norm(row[0]??"")||norm(item.nome)===norm(row[1]??""));
         if(found&&row[0]) initial["subject:"+row[0]]=found.id;
       }
       for(const row of parse(roomTxt)) {
-        const found=data.rooms.find((item:any)=>norm(item.nome)===norm(row[1]??""));
+        const found=loaded.rooms.find(item=>norm(item.nome)===norm(row[1]??""));
         if(found&&row[0]) initial["room:"+row[0]]=found.id;
       }
       setCodes(initial);
