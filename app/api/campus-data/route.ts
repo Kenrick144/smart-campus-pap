@@ -767,7 +767,7 @@ function payloadToRow(resource: string, input: Row): Row | null {
     };
   }
   if (resource === "/habilitacoes-docentes") {
-    return { professor_id: text(input, "professor_id").trim(), disciplina_id: text(input, "disciplina_id").trim(), estado: text(input, "estado", "Ativo").trim(), created_by: null };
+    return { professor_id: text(input, "professor_id").trim(), disciplina_id: text(input, "disciplina_id").trim(), estado: text(input, "estado", "Ativo").trim() };
   }
   if (resource === "/atribuicoes") {
     return {
@@ -1115,12 +1115,12 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
         admin.from("professores").select("id, professional_status").eq("id", teacherId).maybeSingle(),
         admin.from("disciplinas").select("id, estado").eq("id", disciplineId).maybeSingle(),
       ]);
-      if (teacherError || !teacher) return NextResponse.json({ error: "Professor não encontrado." }, { status: 400 });
-      if (disciplineError || !discipline) return NextResponse.json({ error: "Disciplina não encontrada." }, { status: 400 });
+      if (teacherError || !teacher || text(teacher as Row, "professional_status") !== "Ativo") return NextResponse.json({ error: "Seleciona um professor com situação profissional ativa." }, { status: 400 });
+      if (disciplineError || !discipline || text(discipline as Row, "estado") !== "Ativa") return NextResponse.json({ error: "Seleciona uma disciplina ativa." }, { status: 400 });
       const { data: account, error: accountError } = await admin.from("users").select("status").eq("id", teacherId).maybeSingle();
       if (accountError || !account || text(account as Row, "status") !== "Ativo") return NextResponse.json({ error: "A conta do professor não está ativa." }, { status: 400 });
-      row.created_by = user.id;
       if (method === "POST") {
+        row.created_by = user.id;
         const { data: existing, error: existingError } = await admin.from("professores_disciplinas").select("id").eq("professor_id", teacherId).eq("disciplina_id", disciplineId).maybeSingle();
         if (existingError) return NextResponse.json({ error: "Não foi possível verificar habilitações existentes." }, { status: 500 });
         if (existing) return NextResponse.json({ error: "Este professor já tem esta habilitação registada." }, { status: 409 });
@@ -1394,6 +1394,7 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
       "/anos-letivos": "anos_letivos",
       "/turmas": "turmas",
       "/atribuicoes": "professores_disciplinas_turmas",
+      "/habilitacoes-docentes": "professores_disciplinas",
       "/disciplinas": "disciplinas",
       "/salas": "salas",
       "/horarios": "horarios",
