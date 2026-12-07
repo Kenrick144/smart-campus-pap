@@ -39,7 +39,10 @@ export async function POST(request: Request) {
       .select("id,turma_id,professor_id,sala_id,hora_inicio,hora_fim,dia_semana")
       .eq("id", horarioId).maybeSingle();
     if (!schedule) return fail("A aula selecionada não existe.",404);
-    if (profile.role === "Professor" && String(schedule.professor_id) !== user.id) return fail("Só podes iniciar a chamada das tuas próprias aulas.",403);
+    if (profile.role === "Professor" && String(schedule.professor_id) !== user.id) {
+      const { data: turma } = await admin.from("turmas").select("professor_coordenador_id").eq("id", schedule.turma_id).maybeSingle();
+      if (String(turma?.professor_coordenador_id) !== user.id) return fail("Só podes iniciar a chamada das tuas aulas ou da turma de que és Diretor de Turma.",403);
+    }
     const clock = lisbonClock();
     if (Number(schedule.dia_semana) !== clock.day || clock.time < String(schedule.hora_inicio).slice(0,5) || clock.time >= String(schedule.hora_fim).slice(0,5)) {
       return fail("A chamada só pode ser iniciada durante o horário desta aula.",409);
