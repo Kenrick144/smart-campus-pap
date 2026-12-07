@@ -27,7 +27,15 @@ export async function GET() {
     .order("dia_semana", { ascending: true });
   if (error) return fail("Não foi possível carregar as aulas.", 500);
   const allRows = (schedules ?? []) as Row[];
-  let rows = allRows;
+  const teacherIds = [...new Set(allRows.map(r => String(r.professor_id)).filter(Boolean))];
+  const relationIds = [...new Set(allRows.map(r => String(r.disciplina_turma_id)).filter(Boolean))];
+  const { data: assignments, error: assignmentsError } = teacherIds.length && relationIds.length
+    ? await admin.from("professores_disciplinas_turmas").select("professor_id,disciplina_turma_id").in("professor_id", teacherIds).in("disciplina_turma_id", relationIds)
+    : { data: [], error: null };
+  if (assignmentsError) return fail("Não foi possível validar as atribuições dos docentes.", 500);
+  const validAssignments = new Set((assignments ?? []).map(item => String(item.professor_id) + ":" + String(item.disciplina_turma_id)));
+  const validRows = allRows.filter(r => validAssignments.has(String(r.professor_id) + ":" + String(r.disciplina_turma_id)));
+  let rows = validRows;
   if (profile.role === "Professor") {
     const { data: coordinatedClasses } = await admin.from("turmas").select("id")
       .eq("professor_coordenador_id", user.id);
