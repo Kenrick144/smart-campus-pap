@@ -25,7 +25,7 @@ const readableRoles: Record<string, Role[]> = {
   "/salas": ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"],
   "/computadores": ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"],
   "/equipamentos": ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"],
-  "/qr-code": ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"],
+  "/qr-code": ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"],
   "/logs": ["Administrador", "Administrador Adjunto"],
 };
 
