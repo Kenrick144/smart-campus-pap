@@ -562,7 +562,28 @@ export default function Workspace() {
   async function markPresence(scannedCode?: string) {
     const code = (scannedCode ?? qrCode).trim();
     if (!code) {
-      setNotice("Introduza ou leia o código QR da sala.");
+      setNotice("Introduza ou leia uma etiqueta QR.");
+      return;
+    }
+
+    if (/^SALA-/i.test(code)) {
+      try {
+        const response = await fetch("/api/qr/lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          setNotice(result.error ?? "Não foi possível identificar a sala.");
+          return;
+        }
+        const room = result.room;
+        setQrCode("");
+        setNotice(`Sala identificada: ${room.nome}${room.edificio ? ` · ${room.edificio}` : ""}${room.piso ? ` · Piso ${room.piso}` : ""} · ${room.estado}.`);
+      } catch {
+        setNotice("Não foi possível comunicar com o servidor para identificar a sala.");
+      }
       return;
     }
 
@@ -602,6 +623,11 @@ export default function Workspace() {
 
     if (/^COMPUTADOR-/i.test(code)) {
       setNotice("Este é um QR antigo de computador. Usa o QR permanente atualizado no inventário.");
+      return;
+    }
+
+    if (role !== "Aluno" && /^SC-ATTENDANCE\|/i.test(code)) {
+      setNotice("Este QR temporário é para o aluno registar a presença durante a chamada. Para isso, o aluno deve lê-lo na sua área pessoal.");
       return;
     }
 
@@ -1794,7 +1820,7 @@ function DataPage({
       {(role === "Administrador" || role === "Administrador Adjunto") && <PcDeviceManager computers={allRecords} />}
     </>}
     {pathname === "/equipamentos" && <section className="surface lower-panel"><div className="surface-heading"><div><h2>Estado dos equipamentos</h2><p>Inventário separado dos computadores</p></div></div><div className="pc-state-grid">{["Operacional", "Em manutenção", "Avariado", "Inativo"].map((state) => <span className={`pc-state ${statusTone(state)}`} key={state}><i />{state}<strong>{allRecords.filter((record) => (record.__estado_db || record.estado) === state).length}</strong></span>)}</div></section>}
-    {pathname === "/qr-code" && <section className="surface lower-panel"><div className="surface-heading"><div><h2>Leitura rápida</h2><p>Introduza ou leia um código de sala ativo para registar a presença do utilizador atual.</p></div></div><form className="scan-row" onSubmit={(event) => { event.preventDefault(); onScan(); }}><input className="field-control" value={qrCode} onChange={(event) => setQrCode(event.target.value)} placeholder="Código do QR da sala" aria-label="Código QR da sala" /><button className="button button-primary">▦ Ler código</button><QrScanner onDetected={onScan} /></form></section>}
+    {pathname === "/qr-code" && <section className="surface lower-panel"><div className="surface-heading"><div><h2>Leitura rápida</h2><p>Leia uma etiqueta QR para identificar uma sala ou equipamento. Para registar presenças, use a chamada temporária em <Link href="/presencas/chamada" className="text-link">Presenças ↗</Link>.</p></div></div><form className="scan-row" onSubmit={(event) => { event.preventDefault(); onScan(); }}><input className="field-control" value={qrCode} onChange={(event) => setQrCode(event.target.value)} placeholder="Código QR de sala ou equipamento" aria-label="Código QR de sala ou equipamento" /><button className="button button-primary">▦ Identificar QR</button><QrScanner onDetected={onScan} /></form></section>}
   </>;
 }
 
@@ -1824,7 +1850,7 @@ function descriptionFor(pathname: string) {
     "/salas": "Gira os espaços, a capacidade e os equipamentos disponíveis.",
     "/computadores": "Gira o inventário dos computadores, o número de série, a sala e o estado de funcionamento.",
     "/equipamentos": "Gira os projetores, monitores, impressoras, quadros interativos e outros equipamentos do campus, num inventário separado dos computadores.",
-    "/qr-code": "Crie e gira os códigos QR para salas e computadores.",
+    "/qr-code": "Consulte e leia os códigos QR das salas, computadores e equipamentos.",
     "/logs": "Histórico de ações e eventos registados na plataforma.",
   };
   return descriptions[pathname] ?? "Consulte e gira a informação do seu campus.";

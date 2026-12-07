@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
 
     if (authError || !user) {
-      return NextResponse.json({ error: "Inicia sessão para consultar este equipamento." }, { status: 401 });
+      return NextResponse.json({ error: "Inicia sessão para consultar este código QR." }, { status: 401 });
     }
 
     const { data: profile, error: profileError } = await supabase
@@ -20,11 +20,39 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (profileError || !profile || profile.status !== "Ativo" || !allowedRoles.includes(profile.role)) {
-      return NextResponse.json({ error: "Não tens permissão para consultar o inventário de equipamentos." }, { status: 403 });
+      return NextResponse.json({ error: "Não tens permissão para consultar códigos QR do campus." }, { status: 403 });
     }
 
-    const body = await request.json() as { code?: string };
+    let body: { code?: string };
+    try {
+      body = await request.json() as { code?: string };
+    } catch {
+      return NextResponse.json({ error: "Pedido inválido. Envia um código QR válido." }, { status: 400 });
+    }
     const code = String(body.code ?? "").trim();
+    if (code.length > 100) {
+      return NextResponse.json({ error: "O código QR excede o tamanho permitido." }, { status: 400 });
+    }
+
+    const roomMatch = /^SALA-([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(code);
+    if (roomMatch) {
+      const admin = createAdminClient();
+      const { data: room, error: roomError } = await admin
+        .from("salas")
+        .select("id, nome, estado, edificio, piso")
+        .eq("id", roomMatch[1])
+        .maybeSingle();
+
+      if (roomError) {
+        console.error("Erro ao consultar sala por QR:", roomError);
+        return NextResponse.json({ error: "Não foi possível consultar a sala." }, { status: 500 });
+      }
+      if (!room || room.estado === "Inativo") {
+        return NextResponse.json({ error: "A sala não existe ou está inativa." }, { status: 404 });
+      }
+      return NextResponse.json({ ok: true, room });
+    }
+
     const match = /^EQUIPAMENTO-([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(code);
 
     if (!match) {
@@ -74,3 +102,4 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Ocorreu um erro inesperado ao consultar o equipamento." }, { status: 500 });
   }
 }
+
