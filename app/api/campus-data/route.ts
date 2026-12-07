@@ -984,8 +984,24 @@ export async function GET(request: Request) {
         readTable(admin, "equipamentos"),
       ]);
       const roomNames = new Map(rooms.map((row) => [text(row, "id"), text(row, "nome")]));
+      let assignedRoomIds: Set<string> | null = null;
+      if (role === "Professor") {
+        const { data: schedules, error: scheduleError } = await admin
+          .from("horarios")
+          .select("sala_id")
+          .eq("professor_id", user.id);
+        if (scheduleError) {
+          console.error("Erro ao consultar as salas atribuídas ao professor:", scheduleError);
+          return NextResponse.json({ error: "Não foi possível consultar as salas das tuas aulas." }, { status: 500 });
+        }
+        assignedRoomIds = new Set(asRows(schedules).map((row) => text(row, "sala_id")).filter(Boolean));
+      }
+      const visibleRooms = rooms.filter((row) =>
+        text(row, "estado") === "Ativa" &&
+        (assignedRoomIds === null || assignedRoomIds.has(text(row, "id")))
+      );
       const records: RecordItem[] = [
-        ...rooms.filter((row) => text(row, "estado") === "Ativa").map((row) => ({
+        ...visibleRooms.map((row) => ({
           id: text(row, "id"),
           código: "SALA-" + text(row, "id"),
           tipo: "Sala",
@@ -995,7 +1011,7 @@ export async function GET(request: Request) {
           criado: text(row, "created_at"),
           estado: "Ativo",
         })),
-        ...computers.filter((row) => text(row, "estado") !== "Inativo" && Boolean(text(row, "qr_public_id"))).map((row) => ({
+        ...(role === "Professor" ? [] : computers.filter((row) => text(row, "estado") !== "Inativo" && Boolean(text(row, "qr_public_id"))).map((row) => ({
           id: text(row, "id"),
           código: "COMPUTADOR-" + text(row, "nome"),
           __qr_value: new URL("/pc/" + text(row, "qr_public_id"), request.url).toString(),
@@ -1005,8 +1021,8 @@ export async function GET(request: Request) {
           sala: roomNames.get(text(row, "sala_id")) || "Sala não atribuída",
           criado: text(row, "created_at"),
           estado: "Ativo",
-        })),
-        ...equipment.filter((row) => text(row, "estado") !== "Inativo").map((row) => ({
+        }))),
+        ...(role === "Professor" ? [] : equipment.filter((row) => text(row, "estado") !== "Inativo").map((row) => ({
           id: text(row, "id"),
           código: "EQUIPAMENTO-" + text(row, "id"),
           tipo: text(row, "tipo"),
@@ -1015,9 +1031,11 @@ export async function GET(request: Request) {
           sala: roomNames.get(text(row, "sala_id")) || "Sala não atribuída",
           criado: text(row, "created_at"),
           estado: "Ativo",
-        })),
+        }))),
       ];
-      return NextResponse.json({ records });
+      return NextResponse.json({ records }, {
+        headers: { "Cache-Control": "no-store, private" },
+      });
     }
 
     const tableMap: Record<string, string> = {

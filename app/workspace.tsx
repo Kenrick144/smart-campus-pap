@@ -76,7 +76,7 @@ const navigation = [
   { label: "Salas", icon: "⌂", href: "/salas", roles: ["Administrador", "Administrador Adjunto", "Funcionário"] },
   { label: "Computadores", icon: "▣", href: "/computadores", roles: ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"] },
   { label: "Equipamentos", icon: "▧", href: "/equipamentos", roles: ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"] },
-  { label: "Códigos QR", icon: "▦", href: "/qr-code", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
+  { label: "Códigos QR", icon: "▦", href: "/qr-code", roles: ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"] },
   { label: "Relatórios", icon: "▥", href: "/relatorios", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
   { label: "Registos de atividade", icon: "≡", href: "/logs", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Configurações", icon: "⚙", href: "/configuracoes", roles: ["Administrador"] },
@@ -588,6 +588,10 @@ export default function Workspace() {
     }
 
     if (/^EQUIPAMENTO-/i.test(code)) {
+      if (role === "Professor") {
+        setNotice("Os QR de equipamentos são consultados pela gestão do campus.");
+        return;
+      }
       try {
         const response = await fetch("/api/qr/lookup", {
           method: "POST",
@@ -1607,7 +1611,7 @@ function DataPage({
     <PageHeading
       eyebrow={pathname === "/alunos" ? "GESTÃO ACADÉMICA" : "GESTÃO DO CAMPUS"}
       title={title}
-      description={descriptionFor(pathname)}
+      description={descriptionFor(pathname, role)}
       action={
         pathname === "/alunos" && canManageStudents
           ? <Link className="button button-primary" href="/utilizadores?novo=aluno"><span>＋</span>Criar aluno</Link>
@@ -1820,7 +1824,7 @@ function DataPage({
       {(role === "Administrador" || role === "Administrador Adjunto") && <PcDeviceManager computers={allRecords} />}
     </>}
     {pathname === "/equipamentos" && <section className="surface lower-panel"><div className="surface-heading"><div><h2>Estado dos equipamentos</h2><p>Inventário separado dos computadores</p></div></div><div className="pc-state-grid">{["Operacional", "Em manutenção", "Avariado", "Inativo"].map((state) => <span className={`pc-state ${statusTone(state)}`} key={state}><i />{state}<strong>{allRecords.filter((record) => (record.__estado_db || record.estado) === state).length}</strong></span>)}</div></section>}
-    {pathname === "/qr-code" && <section className="surface lower-panel"><div className="surface-heading"><div><h2>Leitura rápida</h2><p>Leia uma etiqueta QR para identificar uma sala ou equipamento. Para registar presenças, use a chamada temporária em <Link href="/presencas/chamada" className="text-link">Presenças ↗</Link>.</p></div></div><form className="scan-row" onSubmit={(event) => { event.preventDefault(); onScan(); }}><input className="field-control" value={qrCode} onChange={(event) => setQrCode(event.target.value)} placeholder="Código QR de sala ou equipamento" aria-label="Código QR de sala ou equipamento" /><button className="button button-primary">▦ Identificar QR</button><QrScanner onDetected={onScan} /></form></section>}
+    {pathname === "/qr-code" && <section className="surface lower-panel"><div className="surface-heading"><div><h2>Leitura rápida</h2><p>{role === "Professor" ? "Lê aqui os QR das salas atribuídas às tuas aulas. Para marcar presença, usa o QR temporário da chamada na área de presenças." : "Lê um QR de sala ou equipamento para consultar o respetivo registo. O QR permanente de um PC abre o fluxo de acesso ao posto."}</p></div></div><form className="scan-row" onSubmit={(event) => { event.preventDefault(); onScan(); }}><input className="field-control" value={qrCode} onChange={(event) => setQrCode(event.target.value)} placeholder={role === "Professor" ? "Código QR de uma sala das tuas aulas" : "Código QR de sala ou equipamento"} aria-label={role === "Professor" ? "Código QR de uma sala das tuas aulas" : "Código QR de sala ou equipamento"} /><button className="button button-primary">▦ Identificar QR</button><QrScanner onDetected={onScan} /></form></section>}
   </>;
 }
 
@@ -1891,7 +1895,10 @@ function formatAcademicDate(value: string) {
   }).format(parsed);
 }
 
-function descriptionFor(pathname: string) {
+function descriptionFor(pathname: string, role?: Role) {
+  if (pathname === "/qr-code" && role === "Professor") {
+    return "Consulta os QR das salas atribuídas às tuas aulas. As presenças são iniciadas na chamada da turma.";
+  }
   const descriptions: Record<string, string> = {
     "/utilizadores": "Gira contas, perfis e permissões de acesso à plataforma.",
     "/alunos": "Consulte e atualize os dados dos alunos inscritos no campus.",

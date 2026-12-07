@@ -37,6 +37,21 @@ export async function POST(request: Request) {
     const roomMatch = /^SALA-([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(code);
     if (roomMatch) {
       const admin = createAdminClient();
+      if (profile.role === "Professor") {
+        const { data: schedules, error: scheduleError } = await admin
+          .from("horarios")
+          .select("sala_id")
+          .eq("professor_id", user.id);
+        if (scheduleError) {
+          console.error("Erro ao validar a sala atribuída ao professor:", scheduleError);
+          return NextResponse.json({ error: "Não foi possível validar a sala desta aula." }, { status: 500 });
+        }
+        const assignedRoomIds = new Set((schedules ?? []).map((schedule) => String(schedule.sala_id ?? "")).filter(Boolean));
+        if (!assignedRoomIds.has(roomMatch[1])) {
+          return NextResponse.json({ error: "Esta sala não está atribuída às tuas aulas." }, { status: 404 });
+        }
+      }
+
       const { data: room, error: roomError } = await admin
         .from("salas")
         .select("id, nome, estado, edificio, piso")
@@ -57,6 +72,10 @@ export async function POST(request: Request) {
 
     if (!match) {
       return NextResponse.json({ error: "Código QR de equipamento inválido." }, { status: 400 });
+    }
+
+    if (profile.role === "Professor") {
+      return NextResponse.json({ error: "O acesso aos QR de equipamentos está reservado à gestão do campus." }, { status: 403 });
     }
 
     const admin = createAdminClient();
