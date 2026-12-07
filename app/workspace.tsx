@@ -205,7 +205,7 @@ export default function Workspace() {
         "/anos-letivos", "/alunos", "/professor", "/turmas", "/disciplinas", "/presencas",
         "/horarios", "/salas", "/computadores", "/equipamentos", "/qr-code",
       ],
-      Aluno: ["/anos-letivos", "/alunos", "/presencas", "/horarios", "/computadores", "/qr-code"],
+      Aluno: ["/anos-letivos", "/alunos", "/presencas", "/horarios", "/qr-code"],
       "Funcionário": ["/anos-letivos", "/horarios", "/salas", "/computadores", "/equipamentos"],
     };
 

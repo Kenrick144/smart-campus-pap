@@ -22,8 +22,8 @@ const readableRoles: Record<string, Role[]> = {
   "/disciplinas": ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"],
   "/presencas": ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"],
   "/horarios": ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"],
-  "/salas": ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"],
-  "/computadores": ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"],
+  "/salas": ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"],
+  "/computadores": ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"],
   "/equipamentos": ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"],
   "/qr-code": ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"],
   "/logs": ["Administrador", "Administrador Adjunto"],
@@ -953,6 +953,14 @@ export async function GET(request: Request) {
     }
 
     if (resource === "/qr-code") {
+      // O aluno só precisa da interface de leitura para a chamada.
+      // Nunca devolver inventário nem a lista de QR de salas/equipamentos/computadores.
+      if (role === "Aluno") {
+        return NextResponse.json({ records: [] }, {
+          headers: { "Cache-Control": "no-store, private" },
+        });
+      }
+
       const [rooms, computers, equipment] = await Promise.all([
         readTable(admin, "salas"),
         readTable(admin, "computadores"),
