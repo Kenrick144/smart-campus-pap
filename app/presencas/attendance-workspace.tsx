@@ -23,7 +23,7 @@ const stateLabel = (value: string) => value === "Falta" ? "Falta" : value === "F
 const attendanceNavigation: CampusNavigationItem[] = [
   { label: "Presenças", icon: "✓", href: "/presencas", roles: ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"] },
   { label: "Horários", icon: "◷", href: "/horarios", roles: ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"] },
-  { label: "Códigos QR", icon: "▦", href: "/qr-code", roles: ["Administrador", "Administrador Adjunto", "Professor", "Aluno"] },
+  { label: "Códigos QR", icon: "▦", href: "/qr-code", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
   { label: "A minha área", icon: "◎", href: "/aluno", roles: ["Aluno"] },
 ];
 
