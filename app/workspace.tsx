@@ -802,11 +802,11 @@ function ActivityLogsPage({ records, academicYear, search, onClearSearch, onExpo
       <div className="activity-log-table-heading"><div><h2>Histórico</h2><p>{filtered.length} de {records.length} registos</p></div><span className="activity-log-live"><i /> Mais recentes primeiro</span></div>
       <div className="table-wrap activity-log-table-wrap"><table className="data-table activity-log-table"><thead><tr><th>Atividade</th><th>Utilizador</th><th>Módulo</th><th>Data e hora</th><th><span className="sr-only">Detalhes</span></th></tr></thead><tbody>
         {filtered.map((record, index) => <tr key={record.id || `${record.data}-${index}`}>
-          <td><strong className="activity-log-action">{record.atividade || "Atividade sem nome"}</strong>{record.descricao && <span className="activity-log-description">{record.descricao}</span>}</td>
-          <td>{record.utilizador || <span className="muted">Sistema</span>}</td>
-          <td><span className="activity-log-module">{record.modulo || "Sistema"}</span></td>
-          <td><time dateTime={record.data}>{formatActivityDate(record.data)}</time></td>
-          <td><button type="button" className="activity-log-details-button" onClick={() => setSelected(record)} aria-label={`Ver detalhes: ${record.atividade || "atividade"}`}>Ver detalhes <span aria-hidden="true">↗</span></button></td>
+          <td data-label="Atividade"><strong className="activity-log-action">{record.atividade || "Atividade sem nome"}</strong>{record.descricao && <span className="activity-log-description">{record.descricao}</span>}</td>
+          <td data-label="Utilizador">{record.utilizador || <span className="muted">Sistema</span>}</td>
+          <td data-label="Módulo"><span className="activity-log-module">{record.modulo || "Sistema"}</span></td>
+          <td data-label="Data e hora"><time dateTime={record.data}>{formatActivityDate(record.data)}</time></td>
+          <td data-label="Detalhes"><button type="button" className="activity-log-details-button" onClick={() => setSelected(record)} aria-label={`Ver detalhes: ${record.atividade || "atividade"}`}>Ver detalhes <span aria-hidden="true">↗</span></button></td>
         </tr>)}
       </tbody></table>
       {filtered.length === 0 && <div className="empty-state"><span>⌕</span><strong>{records.length ? "Não encontrámos resultados" : "Ainda não existem registos"}</strong><p>{records.length ? "Altere a pesquisa ou os filtros e tente novamente." : "Quando houver atividade registada, o histórico aparecerá aqui."}</p></div>}
