@@ -14,6 +14,14 @@ import TeacherAssignmentsWorkspace from "./atribuicoes/teacher-assignments-works
 
 type Role = "Aluno" | "Professor" | "Funcionário" | "Administrador Adjunto" | "Administrador";
 type RecordItem = Record<string, string>;
+type InterfaceSettings = {
+  theme: "system" | "light" | "dark";
+  reduceMotion: boolean;
+  largeTouchTargets: boolean;
+};
+const DEFAULT_INTERFACE_SETTINGS: InterfaceSettings = { theme: "system", reduceMotion: false, largeTouchTargets: false };
+const INTERFACE_SETTINGS_KEY = "smart-campus-interface-settings";
+
 type StudentClassOption = {
   id: string;
   nome: string;
@@ -173,6 +181,8 @@ export default function Workspace() {
   const [qrCode, setQrCode] = useState("");
   const [pcRecords, setPcRecords] = useState<RecordItem[]>([]);
   const [period, setPeriod] = useState("Esta semana");
+  const [interfaceSettings, setInterfaceSettings] = useState<InterfaceSettings>(DEFAULT_INTERFACE_SETTINGS);
+  const [interfaceSettingsReady, setInterfaceSettingsReady] = useState(false);
   const [campusData, setCampusData] = useState<CampusData>({
     academicYears: [],
     students: [],
@@ -187,6 +197,48 @@ export default function Workspace() {
   });
 
   const [dashboardStatus, setDashboardStatus] = useState<DashboardStatus>({ loading: false, source: "error", error: "", updatedAt: null });
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = window.localStorage.getItem(INTERFACE_SETTINGS_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved) as Partial<InterfaceSettings>;
+          setInterfaceSettings({
+            theme: parsed.theme === "light" || parsed.theme === "dark" ? parsed.theme : "system",
+            reduceMotion: parsed.reduceMotion === true,
+            largeTouchTargets: parsed.largeTouchTargets === true,
+          });
+        }
+      } catch (error) {
+        console.warn("Não foi possível carregar as preferências de interface.", error);
+      } finally {
+        setInterfaceSettingsReady(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!interfaceSettingsReady) return;
+    const root = document.documentElement;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const applyTheme = () => {
+      root.dataset.theme = interfaceSettings.theme === "system"
+        ? media.matches ? "dark" : "light"
+        : interfaceSettings.theme;
+    };
+    applyTheme();
+    root.dataset.reduceMotion = interfaceSettings.reduceMotion ? "true" : "false";
+    root.dataset.touchTargets = interfaceSettings.largeTouchTargets ? "large" : "normal";
+    if (interfaceSettings.theme === "system") media.addEventListener("change", applyTheme);
+    try {
+      window.localStorage.setItem(INTERFACE_SETTINGS_KEY, JSON.stringify(interfaceSettings));
+    } catch (error) {
+      console.warn("Não foi possível guardar as preferências de interface.", error);
+    }
+    return () => media.removeEventListener("change", applyTheme);
+  }, [interfaceSettings, interfaceSettingsReady]);
 
   const title = pageNames[pathname] ?? "Painel principal";
   const activeAcademicYear = campusData.academicYears.find((year) =>
@@ -679,7 +731,7 @@ export default function Workspace() {
           ) : pathname === "/atribuicoes" ? (
             <TeacherAssignmentsWorkspace />
           ) : pathname === "/configuracoes" ? (
-            <SettingsPage activeAcademicYear={activeAcademicYear ?? null} />
+            <SettingsPage settings={interfaceSettings} onChange={setInterfaceSettings} />
           ) : (
             <>
             <DataPage
@@ -2483,35 +2535,30 @@ function ReportsPage({ period, setPeriod, attendance, computers, logs, academicY
 }
 
 
-function SettingsPage({ activeAcademicYear }: { activeAcademicYear: RecordItem | null }) {
-  const academicYearDates = activeAcademicYear?.data_inicio && activeAcademicYear.data_fim
-    ? `${new Date(activeAcademicYear.data_inicio + "T00:00:00").toLocaleDateString("pt-PT")} – ${new Date(activeAcademicYear.data_fim + "T00:00:00").toLocaleDateString("pt-PT")}`
-    : "Datas não definidas";
+function SettingsPage({ settings, onChange }: { settings: InterfaceSettings; onChange: (value: InterfaceSettings) => void }) {
+  const update = (patch: Partial<InterfaceSettings>) => onChange({ ...settings, ...patch });
 
   return <>
-    <PageHeading eyebrow="ADMINISTRAÇÃO DO CAMPUS" title="Configurações" description="Acede às definições do campus que já estão ligadas aos dados reais do sistema." />
-    <section className="settings-overview" aria-label="Configurações disponíveis">
-      <article className="surface settings-overview-card">
-        <div className="surface-heading"><div><h2>Ano letivo</h2><p>Período académico usado nos registos do campus</p></div><span className={"pill " + (activeAcademicYear ? "pill-green" : "pill-amber")}>{activeAcademicYear ? "Ativo" : "Por configurar"}</span></div>
-        <div className="settings-overview-value">{activeAcademicYear?.nome ?? "Sem ano letivo ativo"}</div>
-        <p className="settings-overview-detail">{activeAcademicYear ? academicYearDates : "Define um ano letivo para associar turmas, horários e relatórios."}</p>
-        <Link className="button button-secondary" href="/anos-letivos">Gerir anos letivos ↗</Link>
+    <PageHeading eyebrow="PREFERÊNCIAS DA INTERFACE" title="Configurações" description="Personaliza o aspeto e os controlos do Smart Campus. As alterações aplicam-se de imediato." />
+    <section className="settings-preferences" aria-label="Preferências da interface">
+      <article className="surface settings-preference-card">
+        <div className="settings-preference-icon" aria-hidden="true">◐</div>
+        <div className="settings-preference-copy"><h2>Tema</h2><p>Escolhe como a aplicação aparece neste dispositivo.</p></div>
+        <label className="settings-choice"><span className="sr-only">Tema da aplicação</span><select className="field-control" value={settings.theme} onChange={(event) => update({ theme: event.target.value as InterfaceSettings["theme"] })}><option value="system">Igual ao dispositivo</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
       </article>
-      <article className="surface settings-overview-card">
-        <div className="surface-heading"><div><h2>Contas e acessos</h2><p>Utilizadores, perfis e permissões do campus</p></div><span className="settings-overview-icon" aria-hidden="true">♙</span></div>
-        <p className="settings-overview-detail">Gere contas e perfis na área de utilizadores. As alterações são aplicadas às contas do sistema.</p>
-        <Link className="button button-secondary" href="/utilizadores">Gerir utilizadores ↗</Link>
+      <article className="surface settings-preference-card">
+        <div className="settings-preference-icon" aria-hidden="true">✦</div>
+        <div className="settings-preference-copy"><h2>Efeitos e movimento</h2><p>Reduz animações e transições em toda a aplicação.</p></div>
+        <label className="settings-switch"><span className="sr-only">Reduzir animações</span><input type="checkbox" role="switch" checked={settings.reduceMotion} onChange={(event) => update({ reduceMotion: event.target.checked })} /><i aria-hidden="true" /></label>
       </article>
-      <article className="surface settings-overview-card">
-        <div className="surface-heading"><div><h2>Registos de atividade</h2><p>Histórico administrativo do campus</p></div><span className="settings-overview-icon" aria-hidden="true">≡</span></div>
-        <p className="settings-overview-detail">Consulta ações administrativas e exporta os registos para auditoria.</p>
-        <Link className="button button-secondary" href="/logs">Consultar atividade ↗</Link>
+      <article className="surface settings-preference-card">
+        <div className="settings-preference-icon" aria-hidden="true">▣</div>
+        <div className="settings-preference-copy"><h2>Controlos para telemóvel</h2><p>Aumenta a área de toque de botões e campos em ecrãs pequenos.</p></div>
+        <label className="settings-switch"><span className="sr-only">Aumentar controlos táteis</span><input type="checkbox" role="switch" checked={settings.largeTouchTargets} onChange={(event) => update({ largeTouchTargets: event.target.checked })} /><i aria-hidden="true" /></label>
       </article>
     </section>
-    <div className="notice settings-capabilities-note" role="note">
-      <span aria-hidden="true">ℹ</span>
-      <p>Nome e contacto da instituição, fuso horário e preferências de notificações ainda não têm configuração central nesta versão. As alterações que antes apareciam neste formulário só ficavam guardadas neste navegador.</p>
-    </div>
+    <div className="settings-preferences-footer" role="status">✓ Preferências guardadas neste dispositivo</div>
+    <button className="button button-secondary settings-reset" type="button" onClick={() => onChange(DEFAULT_INTERFACE_SETTINGS)}>Restaurar predefinições</button>
   </>;
 }
 
