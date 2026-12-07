@@ -622,6 +622,9 @@ async function enrich(
         professor_id: teacherId,
         professor: text(userById.get(teacherId), "name", "Professor"),
         disciplina_turma_id: text(item, "disciplina_turma_id"),
+        turma_id: text(relation, "turma_id"),
+        disciplina_id: text(relation, "disciplina_id"),
+        ano_letivo_id: text(classById.get(text(relation, "turma_id")), "ano_letivo_id"),
         disciplina: text(disciplineById.get(text(relation, "disciplina_id")), "nome", "Disciplina"),
         turma: text(classById.get(text(relation, "turma_id")), "nome", "Turma"),
       };
@@ -689,10 +692,19 @@ async function lookupRecords(resource: string, admin: ReturnType<typeof createAd
     ]);
     const classMap = new Map(classes.map((row) => [text(row, "id"), row]));
     const disciplineMap = new Map(disciplines.map((row) => [text(row, "id"), row]));
-    return relations.filter((row) => row.ativa === true && text(classMap.get(text(row, "turma_id")), "estado") === "Ativa" && text(disciplineMap.get(text(row, "disciplina_id")), "estado") === "Ativa").map((row) => ({
-      id: text(row, "id"),
-      label: text(disciplineMap.get(text(row, "disciplina_id")), "nome") + " · " + text(classMap.get(text(row, "turma_id")), "nome"),
-    }));
+    return relations.filter((row) => row.ativa === true && text(classMap.get(text(row, "turma_id")), "estado") === "Ativa" && text(disciplineMap.get(text(row, "disciplina_id")), "estado") === "Ativa").map((row) => {
+      const classRow = classMap.get(text(row, "turma_id"));
+      const disciplineRow = disciplineMap.get(text(row, "disciplina_id"));
+      return {
+        id: text(row, "id"),
+        turma_id: text(row, "turma_id"),
+        disciplina_id: text(row, "disciplina_id"),
+        ano_letivo_id: text(classRow, "ano_letivo_id"),
+        turma: text(classRow, "nome"),
+        disciplina: text(disciplineRow, "nome"),
+        label: text(disciplineRow, "nome") + " · " + text(classRow, "nome"),
+      };
+    });
   }
   if (resource === "lookup:alunos") {
     const [students, users] = await Promise.all([readTable(admin, "alunos"), readTable(admin, "users")]);
