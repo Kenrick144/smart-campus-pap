@@ -58,6 +58,7 @@ export default function AttendanceWorkspace() {
   const [teachingSchedules, setTeachingSchedules] = useState<TeachingSchedule[]>([]);
   const [scheduleId, setScheduleId] = useState("");
   const [attendanceStudentId, setAttendanceStudentId] = useState("");
+  const [attendanceMarks, setAttendanceMarks] = useState<Record<string, "Presente" | "Falta" | "Atraso">>({});
   const [attendanceDate, setAttendanceDate] = useState(() => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Lisbon" }));
   const [attendanceState, setAttendanceState] = useState<"Presente" | "Falta" | "Atraso">("Presente");
   const [attendanceNotes, setAttendanceNotes] = useState("");
@@ -115,18 +116,18 @@ export default function AttendanceWorkspace() {
 
   async function submitAttendance(event: FormEvent) {
     event.preventDefault();
-    if (!scheduleId || !attendanceStudentId || !attendanceDate) {
-      setError("Seleciona a aula, o aluno e a data."); return;
+    if (!scheduleId || !attendanceDate || !selectedSchedule?.alunos.length) {
+      setError("Seleciona a aula e a data. A turma tem de ter alunos ativos."); return;
     }
     setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch("/api/attendance/records", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ horario_id: scheduleId, aluno_id: attendanceStudentId, data: attendanceDate, estado: attendanceState, observacoes: attendanceNotes }),
+        body: JSON.stringify({ horario_id: scheduleId, data: attendanceDate, registos: selectedSchedule.alunos.map(student => ({ aluno_id: student.id, estado: attendanceMarks[student.id] ?? "Presente", observacoes: attendanceNotes })) }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Não foi possível registar a presença.");
-      setNotice("Registo de " + attendanceState.toLowerCase() + " guardado com sucesso.");
+      setNotice(`${result.inserted ?? 0} presenças guardadas${result.skipped ? ` · ${result.skipped} já existiam e foram preservadas` : ""}.`);
       setAttendanceNotes("");
       await load();
     } catch (err) {
@@ -238,30 +239,30 @@ export default function AttendanceWorkspace() {
       {teachingSchedules.length === 0 ? <div className="empty-state"><strong>Não tens aulas atribuídas</strong><p>A base de dados ainda não tem horários configurados. Pede ao Administrador ou Administrador Adjunto para atribuir um horário à tua turma/disciplina. Depois poderás registar Presente, Falta ou Atraso por aluno.</p></div> : <form onSubmit={submitAttendance}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12, marginTop: 14 }}>
           <label className="attendance-field">Aula
-            <select required value={scheduleId} onChange={e => { setScheduleId(e.target.value); setAttendanceStudentId(""); }}>
+            <select required value={scheduleId} onChange={e => { setScheduleId(e.target.value); setAttendanceStudentId(""); setAttendanceMarks({}); }}>
               <option value="">Selecionar aula</option>
               {teachingSchedules.map(item => <option key={item.id} value={item.id}>{item.turma_nome} · {item.disciplina_nome} · {item.hora_inicio.slice(0,5)}–{item.hora_fim.slice(0,5)}</option>)}
-            </select>
-          </label>
-          <label className="attendance-field">Aluno
-            <select required value={attendanceStudentId} onChange={e => setAttendanceStudentId(e.target.value)} disabled={!selectedSchedule}>
-              <option value="">Selecionar aluno</option>
-              {selectedSchedule?.alunos.map(student => <option key={student.id} value={student.id}>{student.name}</option>)}
             </select>
           </label>
           <label className="attendance-field">Data
             <input type="date" required value={attendanceDate} onChange={e => setAttendanceDate(e.target.value)} />
           </label>
-          <label className="attendance-field">Estado
-            <select value={attendanceState} onChange={e => setAttendanceState(e.target.value as "Presente" | "Falta" | "Atraso")}>
-              <option value="Presente">Presente</option><option value="Falta">Falta</option><option value="Atraso">Atraso</option>
-            </select>
-          </label>
         </div>
+        {selectedSchedule && <div style={{ marginTop: 16 }}>
+          <div className="surface-heading"><div><h3>Lista de alunos · {selectedSchedule.turma_nome}</h3><p>Marca o estado de cada aluno. Os que já têm registo nesta data serão preservados.</p></div></div>
+          <div style={{ display: "grid", gap: 8 }}>
+            {selectedSchedule.alunos.map(student => <div key={student.id} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 160px", alignItems: "center", gap: 12, padding: "8px 0", borderBottom: "1px solid var(--border, #e5e7eb)" }}>
+              <span>{student.name}</span>
+              <select aria-label={"Estado de " + student.name} value={attendanceMarks[student.id] ?? "Presente"} onChange={e => setAttendanceMarks(current => ({ ...current, [student.id]: e.target.value as "Presente" | "Falta" | "Atraso" }))}>
+                <option value="Presente">Presente</option><option value="Falta">Falta</option><option value="Atraso">Atraso</option>
+              </select>
+            </div>)}
+          </div>
+        </div>}
         <label className="attendance-field" style={{ marginTop: 10 }}>Observações (opcional)
           <textarea rows={2} maxLength={1000} value={attendanceNotes} onChange={e => setAttendanceNotes(e.target.value)} placeholder="Observações sobre este registo…" />
         </label>
-        <div className="attendance-modal-actions"><button type="submit" className="button button-primary" disabled={busy || !selectedSchedule?.alunos.length}>{busy ? "A guardar…" : "Guardar registo"}</button></div>
+        <div className="attendance-modal-actions"><button type="submit" className="button button-primary" disabled={busy || !selectedSchedule?.alunos.length}>{busy ? "A guardar…" : "Guardar presenças da turma"}</button></div>
       </form>}
     </section>}
     <section className="stat-grid">
