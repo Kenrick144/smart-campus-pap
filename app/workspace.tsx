@@ -57,6 +57,7 @@ const navigation = [
   { label: "Alunos", icon: "◎", href: "/alunos", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
   { label: "Professores", icon: "♧", href: "/professor", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Turmas", icon: "▤", href: "/turmas", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
+  { label: "Habilitações docentes", icon: "✓", href: "/habilitacoes-docentes", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Atribuições docentes", icon: "♧", href: "/atribuicoes", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Cursos", icon: "▦", href: "/cursos", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Anos letivos", icon: "▣", href: "/anos-letivos", roles: ["Administrador", "Administrador Adjunto"] },
@@ -79,6 +80,7 @@ const pageNames: Record<string, string> = {
   "/professor": "Professores",
   "/turmas": "Turmas",
   "/atribuicoes": "Atribuições docentes",
+  "/habilitacoes-docentes": "Habilitações docentes",
   "/cursos": "Cursos",
   "/anos-letivos": "Anos letivos",
   "/disciplinas": "Disciplinas",
@@ -112,6 +114,7 @@ const formFields: Record<string, string[]> = {
   "/cursos": ["nome", "descricao", "estado"],
   "/turmas": ["nome", "ano_letivo_id", "ano_escolar", "curso_id", "capacidade", "professor_coordenador_id", "disciplina_ids", "estado"],
   "/atribuicoes": ["professor_id", "disciplina_turma_id"],
+  "/habilitacoes-docentes": ["professor_id", "disciplina_id", "estado"],
   "/disciplinas": ["nome", "codigo", "descricao", "estado"],
   "/presencas": ["aluno_id", "horario_id", "data", "estado", "observacoes"],
   "/horarios": ["turma_id", "disciplina_turma_id", "professor_id", "sala_id", "dia_semana", "hora_inicio", "hora_fim", "observacoes"],
@@ -125,6 +128,7 @@ const primaryActions: Record<string, string> = {
   "/cursos": "Criar curso",
   "/turmas": "Criar turma",
   "/atribuicoes": "Nova atribuição",
+  "/habilitacoes-docentes": "Registar habilitação",
   "/disciplinas": "Nova disciplina",
   "/presencas": "Registar presença",
   "/horarios": "Novo horário",
@@ -188,7 +192,7 @@ export default function Workspace() {
     ["true", "ativo", "sim"].includes((year.ativo ?? "").toLocaleLowerCase("pt-PT"))
   );
   const dataRoutes = [
-    "/alunos", "/professor", "/turmas", "/atribuicoes", "/cursos", "/anos-letivos", "/disciplinas",
+    "/alunos", "/professor", "/turmas", "/atribuicoes", "/habilitacoes-docentes", "/cursos", "/anos-letivos", "/disciplinas",
     "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/qr-code", "/logs",
   ];
 
@@ -1712,6 +1716,7 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
     turma_id: "turmas",
     disciplina_turma_id: "disciplinas_turmas",
     professor_id: "professores",
+    disciplina_id: "disciplinas",
     aluno_id: "alunos",
     horario_id: "horarios",
   };
