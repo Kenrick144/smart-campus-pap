@@ -39,6 +39,9 @@ export async function POST(request: Request) {
       .select("id,turma_id,professor_id,sala_id,hora_inicio,hora_fim,dia_semana")
       .eq("id", horarioId).maybeSingle();
     if (!schedule) return fail("A aula selecionada não existe.",404);
+    const { data: assignment, error: assignmentError } = await admin.from("professores_disciplinas_turmas")
+      .select("id").eq("professor_id", schedule.professor_id).eq("disciplina_turma_id", (await admin.from("horarios").select("disciplina_turma_id").eq("id", horarioId).single()).data?.disciplina_turma_id ?? "").maybeSingle();
+    if (assignmentError || !assignment) return fail("O docente indicado no horário não está atribuído a esta disciplina e turma. Corrige a atribuição antes de iniciar a chamada.", 409);
     if (profile.role === "Professor" && String(schedule.professor_id) !== user.id) {
       const { data: turma } = await admin.from("turmas").select("professor_coordenador_id").eq("id", schedule.turma_id).maybeSingle();
       if (String(turma?.professor_coordenador_id) !== user.id) return fail("Só podes iniciar a chamada das tuas aulas ou da turma de que és Diretor de Turma.",403);
