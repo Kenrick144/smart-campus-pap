@@ -1165,7 +1165,7 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
       if (currentAssignmentError || !currentAssignment) {
         return NextResponse.json({ error: "A atribuição selecionada já não existe. Atualiza a página." }, { status: 404 });
       }
-      const replacingTeacher = method === "DELETE" || text(currentAssignment as Row, "professor_id") !== text(row, "professor_id");
+      const replacingTeacher = method === "DELETE" || text(currentAssignment as Row, "professor_id") !== text(row ?? undefined, "professor_id");
       if (replacingTeacher) {
         const { data: dependentSchedules, error: scheduleError } = await admin
           .from("horarios")
