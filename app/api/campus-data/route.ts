@@ -1142,8 +1142,15 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
     if (resource === "/atribuicoes" && method !== "DELETE" && row) {
       const teacherId = text(row, "professor_id");
       const relationId = text(row, "disciplina_turma_id");
-      const { data: relationSubject, error: relationSubjectError } = await admin.from("disciplinas_turmas").select("disciplina_id").eq("id", relationId).maybeSingle();
-      if (relationSubjectError || !relationSubject) return NextResponse.json({ error: "Disciplina da turma não encontrada." }, { status: 400 });
+      const { data: relationSubject, error: relationSubjectError } = await admin.from("disciplinas_turmas").select("disciplina_id, turma_id, ativa").eq("id", relationId).maybeSingle();
+      if (relationSubjectError || !relationSubject || relationSubject.ativa !== true) return NextResponse.json({ error: "A disciplina selecionada não está ativa nesta turma." }, { status: 400 });
+      const [{ data: teacher, error: teacherError }, { data: account, error: accountError }] = await Promise.all([
+        admin.from("professores").select("id, professional_status").eq("id", teacherId).maybeSingle(),
+        admin.from("users").select("id, status").eq("id", teacherId).maybeSingle(),
+      ]);
+      if (teacherError || accountError || !teacher || !account || text(teacher as Row, "professional_status") !== "Ativo" || text(account as Row, "status") !== "Ativo") {
+        return NextResponse.json({ error: "Só podes atribuir docentes com conta e situação profissional ativas." }, { status: 400 });
+      }
       const { data: qualification, error: qualificationError } = await admin.from("professores_disciplinas").select("id").eq("professor_id", teacherId).eq("disciplina_id", text(relationSubject as Row, "disciplina_id")).eq("estado", "Ativo").maybeSingle();
       if (qualificationError) return NextResponse.json({ error: "Não foi possível validar a habilitação do professor." }, { status: 500 });
       if (!qualification) return NextResponse.json({ error: "O professor não está habilitado para lecionar esta disciplina. Regista primeiro a habilitação." }, { status: 400 });
