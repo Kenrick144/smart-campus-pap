@@ -10,6 +10,7 @@ import { QrImage, QrScanner } from "./qr-tools";
 import CampusShell from "./campus-shell";
 import RoomsFloorPlan from "./salas/rooms-floor-plan";
 import PcEnrollmentPanel from "./computadores/pc-enrollment-panel";
+import TeacherAssignmentsWorkspace from "./atribuicoes/teacher-assignments-workspace";
 
 type Role = "Aluno" | "Professor" | "Funcionário" | "Administrador Adjunto" | "Administrador";
 type RecordItem = Record<string, string>;
@@ -666,6 +667,8 @@ export default function Workspace() {
             <PcPage />
           ) : pathname === "/relatorios" ? (
             <ReportsPage period={period} setPeriod={setPeriod} attendance={campusData.attendance} computers={pcRecords} logs={campusData.logs} />
+          ) : pathname === "/atribuicoes" ? (
+            <TeacherAssignmentsWorkspace />
           ) : pathname === "/configuracoes" ? (
             <SettingsPage />
           ) : (
@@ -1755,7 +1758,7 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
     className: "field-control",
     required: !optionalFields.includes(field),
     name: field,
-    defaultValue: initialValue ?? (resource === "/disciplinas" && field === "estado" ? "Ativa" : resource === "/cursos" && field === "estado" ? "Ativo" : resource === "/turmas" && field === "estado" ? "Ativa" : resource === "/turmas" && field === "capacidade" ? "30" : ""),
+    defaultValue: initialValue ?? (resource === "/disciplinas" && field === "estado" ? "Ativa" : resource === "/cursos" && field === "estado" ? "Ativo" : resource === "/turmas" && field === "estado" ? "Ativa" : resource === "/habilitacoes-docentes" && field === "estado" ? "Ativo" : resource === "/turmas" && field === "capacidade" ? "30" : ""),
   };
 
   if (lookupKey) {
