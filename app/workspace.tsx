@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { downloadCsv, readDemoValue, writeDemoValue } from "./lib/demo-data";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { downloadCsv } from "./lib/demo-data";
 import { readSupabaseRecordsWithStatus, readLookupRecords, saveSupabaseRecord, deleteSupabaseRecord, updateSupabaseRecord, type SupabaseReadResult } from "./lib/supabase-data";
 import { createClient } from "@/lib/supabase/client";
 import { QrImage, QrScanner } from "./qr-tools";
@@ -679,7 +679,7 @@ export default function Workspace() {
           ) : pathname === "/atribuicoes" ? (
             <TeacherAssignmentsWorkspace />
           ) : pathname === "/configuracoes" ? (
-            <SettingsPage />
+            <SettingsPage activeAcademicYear={activeAcademicYear ?? null} />
           ) : (
             <>
             <DataPage
@@ -2483,21 +2483,35 @@ function ReportsPage({ period, setPeriod, attendance, computers, logs, academicY
 }
 
 
-function SettingsPage() {
-  const [saved, setSaved] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    const form = formRef.current;
-    if (!form) return;
-    const settings = readDemoValue("smartcampus_settings", { institution: "Escola Profissional do Infante", year: "2026/2027", email: "secretaria@escola.pt", notifications: true });
-    for (const [name, value] of Object.entries(settings)) {
-      const field = form.elements.namedItem(name);
-      if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) {
-        if (field instanceof HTMLInputElement && field.type === "checkbox") field.checked = Boolean(value);
-        else field.value = String(value);
-      }
-    }
-  }, []);
-  return <><PageHeading eyebrow="PREFERÊNCIAS" title="Configurações" description="Personalize a experiência do Smart Campus." /><section className="surface settings-panel"><div className="surface-heading"><div><h2>Dados da escola</h2><p>Informação geral apresentada aos utilizadores</p></div></div><form ref={formRef} onSubmit={(event) => {event.preventDefault(); const values = new FormData(event.currentTarget); writeDemoValue("smartcampus_settings", { institution: String(values.get("institution") ?? ""), year: String(values.get("year") ?? ""), email: String(values.get("email") ?? ""), notifications: values.has("notifications") }); setSaved(true); window.setTimeout(() => setSaved(false), 3000);}}><div className="form-grid"><label>Nome da instituição<input className="field-control" name="institution" defaultValue="Escola Profissional do Infante" required /></label><label>Ano letivo<select className="field-control" name="year" defaultValue="2026/2027"><option>2026/2027</option><option>2027/2028</option></select></label><label>Email de contacto<input className="field-control" name="email" type="email" defaultValue="secretaria@escola.pt" /></label><label>Fuso horário<select className="field-control" defaultValue="Europe/Lisbon"><option value="Europe/Lisbon">Lisboa (GMT+00:00)</option></select></label></div><div className="settings-toggle"><div><strong>Notificações de atividade</strong><small>Receber alertas de assiduidade e computadores.</small></div><input name="notifications" aria-label="Ativar notificações" type="checkbox" defaultChecked /></div><div className="settings-footer">{saved && <span className="success-text">✓ Alterações guardadas</span>}<button className="button button-primary">Guardar alterações</button></div></form></section></>;
+function SettingsPage({ activeAcademicYear }: { activeAcademicYear: RecordItem | null }) {
+  const academicYearDates = activeAcademicYear?.data_inicio && activeAcademicYear.data_fim
+    ? `${new Date(activeAcademicYear.data_inicio + "T00:00:00").toLocaleDateString("pt-PT")} – ${new Date(activeAcademicYear.data_fim + "T00:00:00").toLocaleDateString("pt-PT")}`
+    : "Datas não definidas";
+
+  return <>
+    <PageHeading eyebrow="ADMINISTRAÇÃO DO CAMPUS" title="Configurações" description="Acede às definições do campus que já estão ligadas aos dados reais do sistema." />
+    <section className="settings-overview" aria-label="Configurações disponíveis">
+      <article className="surface settings-overview-card">
+        <div className="surface-heading"><div><h2>Ano letivo</h2><p>Período académico usado nos registos do campus</p></div><span className={"pill " + (activeAcademicYear ? "pill-green" : "pill-amber")}>{activeAcademicYear ? "Ativo" : "Por configurar"}</span></div>
+        <div className="settings-overview-value">{activeAcademicYear?.nome ?? "Sem ano letivo ativo"}</div>
+        <p className="settings-overview-detail">{activeAcademicYear ? academicYearDates : "Define um ano letivo para associar turmas, horários e relatórios."}</p>
+        <Link className="button button-secondary" href="/anos-letivos">Gerir anos letivos ↗</Link>
+      </article>
+      <article className="surface settings-overview-card">
+        <div className="surface-heading"><div><h2>Contas e acessos</h2><p>Utilizadores, perfis e permissões do campus</p></div><span className="settings-overview-icon" aria-hidden="true">♙</span></div>
+        <p className="settings-overview-detail">Gere contas e perfis na área de utilizadores. As alterações são aplicadas às contas do sistema.</p>
+        <Link className="button button-secondary" href="/utilizadores">Gerir utilizadores ↗</Link>
+      </article>
+      <article className="surface settings-overview-card">
+        <div className="surface-heading"><div><h2>Registos de atividade</h2><p>Histórico administrativo do campus</p></div><span className="settings-overview-icon" aria-hidden="true">≡</span></div>
+        <p className="settings-overview-detail">Consulta ações administrativas e exporta os registos para auditoria.</p>
+        <Link className="button button-secondary" href="/logs">Consultar atividade ↗</Link>
+      </article>
+    </section>
+    <div className="notice settings-capabilities-note" role="note">
+      <span aria-hidden="true">ℹ</span>
+      <p>Nome e contacto da instituição, fuso horário e preferências de notificações ainda não têm configuração central nesta versão. As alterações que antes apareciam neste formulário só ficavam guardadas neste navegador.</p>
+    </div>
+  </>;
 }
 

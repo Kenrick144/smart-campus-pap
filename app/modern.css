@@ -2086,3 +2086,72 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .attendance-history p { margin:7px 0 0; color:#778196; }
 .pill-blue { background:#eaf2ff; color:#4776c5; }
 @media (max-width:720px) { .attendance-modal { padding:16px; } .attendance-modal-actions { justify-content:stretch; } .attendance-modal-actions .button { flex:1; } }
+/* Configurações administrativas: atalhos para definições ligadas aos dados reais. */
+.settings-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 1040px;
+}
+.settings-overview-card {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+.settings-overview-card .surface-heading {
+  margin-bottom: 0;
+}
+.settings-overview-card .surface-heading h2 {
+  color: #303b52;
+  font-size: 15px;
+}
+.settings-overview-card .surface-heading p,
+.settings-overview-detail {
+  color: #7d8799;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.settings-overview-value {
+  color: #303b52;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 750;
+}
+.settings-overview-detail {
+  min-height: 34px;
+  margin: 0;
+}
+.settings-overview-card .button {
+  justify-self: start;
+  margin-top: 2px;
+  text-decoration: none;
+}
+.settings-overview-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border-radius: 9px;
+  background: #f0edff;
+  color: #6555d5;
+  font-size: 16px;
+}
+.settings-capabilities-note {
+  display: flex;
+  max-width: 1040px;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+}
+.settings-capabilities-note p {
+  margin: 0;
+  line-height: 1.6;
+}
+@media (max-width: 640px) {
+  .settings-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
