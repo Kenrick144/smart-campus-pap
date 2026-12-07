@@ -675,7 +675,7 @@ export default function Workspace() {
           ) : pathname === "/pc" ? (
             <PcPage />
           ) : pathname === "/relatorios" ? (
-            <ReportsPage period={period} setPeriod={setPeriod} attendance={campusData.attendance} computers={pcRecords} logs={campusData.logs} />
+            <ReportsPage period={period} setPeriod={setPeriod} attendance={campusData.attendance} computers={pcRecords} logs={campusData.logs} academicYear={activeAcademicYear ?? null} />
           ) : pathname === "/atribuicoes" ? (
             <TeacherAssignmentsWorkspace />
           ) : pathname === "/configuracoes" ? (
@@ -2417,35 +2417,38 @@ function PcPage() {
   </>;
 }
 
-function dateIsInPeriod(value: string, period: string) {
+function parseReportDate(value: string) {
   const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
   const ptMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
-  let date: Date;
   if (isoMatch) {
-    date = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
-  } else if (ptMatch) {
-    date = new Date(Number(ptMatch[3]), Number(ptMatch[2]) - 1, Number(ptMatch[1]));
-  } else {
-    return false;
+    return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
   }
+  if (ptMatch) return new Date(Number(ptMatch[3]), Number(ptMatch[2]) - 1, Number(ptMatch[1]));
+  return null;
+}
 
+function dateIsInPeriod(value: string, period: string, academicYear: RecordItem | null) {
+  const date = parseReportDate(value);
+  if (!date) return false;
   const today = new Date();
-  if (period === "Este período letivo") return date.getFullYear() === today.getFullYear();
+  if (period === "Este período letivo") {
+    const start = academicYear?.data_inicio ? parseReportDate(academicYear.data_inicio) : null;
+    const end = academicYear?.data_fim ? parseReportDate(academicYear.data_fim) : null;
+    return Boolean(start && end && date >= start && date <= end);
+  }
   if (period === "Este mês") return date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth();
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
   const finish = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
   return date >= start && date < finish;
 }
 
-function ReportsPage({ period, setPeriod, attendance, computers, logs }: { period: string; setPeriod: (value: string) => void; attendance: RecordItem[]; computers: RecordItem[]; logs: RecordItem[] }) {
+function ReportsPage({ period, setPeriod, attendance, computers, logs, academicYear }: { period: string; setPeriod: (value: string) => void; attendance: RecordItem[]; computers: RecordItem[]; logs: RecordItem[]; academicYear: RecordItem | null }) {
   const [selectedClass, setSelectedClass] = useState("Todas as turmas");
   const [reportType, setReportType] = useState("Resumo geral");
   const reportAttendance = attendance.filter((item) =>
-    dateIsInPeriod(item.data, period) && (selectedClass === "Todas as turmas" || item.turma === selectedClass),
+    dateIsInPeriod(item.data, period, academicYear) && (selectedClass === "Todas as turmas" || item.turma === selectedClass),
   );
-  const periodLogs = logs.filter((item) => dateIsInPeriod(item.data, period));
-  const pcLogs = periodLogs.filter((item) => item.atividade.toLocaleLowerCase().includes("pc") || item.atividade.toLocaleLowerCase().includes("equipamento"));
-  const qrLogs = periodLogs.filter((item) => item.atividade.toLocaleLowerCase().includes("qr") || item.atividade.toLocaleLowerCase().includes("presença"));
+  const periodLogs = logs.filter((item) => dateIsInPeriod(item.data, period, academicYear));
   const classes = [...new Set(attendance.map((item) => item.turma).filter(Boolean))];
   const grouped = reportAttendance.reduce<Record<string, { present: number; total: number }>>((result, item) => {
     const group = result[item.turma] ?? { present: 0, total: 0 };
@@ -2454,24 +2457,28 @@ function ReportsPage({ period, setPeriod, attendance, computers, logs }: { perio
     result[item.turma] = group;
     return result;
   }, {});
-  const exportRows = reportType === "Presenças" ? reportAttendance : reportType === "Utilização de PCs" ? pcLogs : reportType === "Scans QR" ? qrLogs : periodLogs;
+  const reportNeedsUnavailableHistory = reportType === "Utilização de PCs" || reportType === "Scans QR";
+  const exportRows = reportNeedsUnavailableHistory ? [] : reportType === "Presenças" ? reportAttendance : periodLogs;
 
   return <>
-    <PageHeading eyebrow="ANÁLISE E DESEMPENHO" title="Relatórios" description="Resumo calculado a partir dos registos existentes no Supabase." action={<button className="button button-primary" onClick={() => downloadCsv("relatorio-smart-campus.csv", exportRows)}>↓ Exportar CSV</button>} />
+    <PageHeading eyebrow="ANÁLISE E DESEMPENHO" title="Relatórios" description="Resumo calculado a partir dos registos existentes no Supabase." action={<button className="button button-primary" disabled={reportNeedsUnavailableHistory} onClick={() => downloadCsv("relatorio-smart-campus.csv", exportRows)}>↓ Exportar CSV</button>} />
     <section className="report-filters surface">
       <label>Período<select className="select-control" value={period} onChange={(event) => setPeriod(event.target.value)}><option>Esta semana</option><option>Este mês</option><option>Este período letivo</option></select></label>
-      <label>Turma<select className="select-control" value={selectedClass} onChange={(event) => setSelectedClass(event.target.value)}><option>Todas as turmas</option>{classes.map((className) => <option key={className}>{className}</option>)}</select></label>
+      <label>Turma<select className="select-control" disabled={reportNeedsUnavailableHistory} value={selectedClass} onChange={(event) => setSelectedClass(event.target.value)}><option>Todas as turmas</option>{classes.map((className) => <option key={className}>{className}</option>)}</select></label>
       <label>Tipo de relatório<select className="select-control" value={reportType} onChange={(event) => setReportType(event.target.value)}><option>Resumo geral</option><option>Presenças</option><option>Utilização de PCs</option><option>Scans QR</option></select></label>
     </section>
-    <section className="stat-grid stat-grid-three">
+    {!reportNeedsUnavailableHistory && <section className="stat-grid stat-grid-three">
       <article className="stat-card"><div className="stat-icon violet">✓</div><div className="stat-meta">Presenças no período</div><strong>{reportAttendance.length}</strong><small>Registos de presenças</small></article>
-      <article className="stat-card"><div className="stat-icon blue">▣</div><div className="stat-meta">Equipamentos monitorizados</div><strong>{computers.length}</strong><small>Registos no inventário</small></article>
+      <article className="stat-card"><div className="stat-icon blue">▣</div><div className="stat-meta">Equipamentos no inventário</div><strong>{computers.length}</strong><small>Registos no inventário</small></article>
       <article className="stat-card"><div className="stat-icon amber">▦</div><div className="stat-meta">Atividades no período</div><strong>{periodLogs.length}</strong><small>Registos de atividade reais</small></article>
-    </section>
-    <section className="surface lower-panel">
+    </section>}
+    {reportNeedsUnavailableHistory ? <section className="surface lower-panel" role="status">
+      <div className="surface-heading"><div><h2>{reportType}</h2><p>Esta informação ainda não é recolhida pelo sistema.</p></div></div>
+      <div className="empty-state"><strong>Sem histórico disponível</strong><p>{reportType === "Utilização de PCs" ? "O sistema apresenta o estado atual dos computadores, mas ainda não guarda o histórico de sessões necessário para este relatório." : "As presenças são guardadas sem a origem do registo; por isso, ainda não é possível distinguir scans QR de outros registos."}</p></div>
+    </section> : <section className="surface lower-panel">
       <div className="surface-heading"><div><h2>Resumo de assiduidade por turma</h2><p>Dados agregados · {period.toLocaleLowerCase("pt-PT")}</p></div><button className="button button-secondary" onClick={() => downloadCsv("presencas-smart-campus.csv", reportAttendance)}>↓ Descarregar CSV</button></div>
       {Object.keys(grouped).length ? <div className="report-bars">{Object.entries(grouped).map(([name, value]) => { const percentage = Math.round((value.present / value.total) * 100); return <div key={name}><span>{name}</span><i><b style={{ width: percentage + "%" }} /></i><strong>{percentage}%</strong></div>; })}</div> : <div className="empty-state"><strong>Sem dados para este período</strong><p>As presenças serão apresentadas aqui quando forem registadas.</p></div>}
-    </section>
+    </section>}
   </>;
 }
 
@@ -2493,3 +2500,4 @@ function SettingsPage() {
   }, []);
   return <><PageHeading eyebrow="PREFERÊNCIAS" title="Configurações" description="Personalize a experiência do Smart Campus." /><section className="surface settings-panel"><div className="surface-heading"><div><h2>Dados da escola</h2><p>Informação geral apresentada aos utilizadores</p></div></div><form ref={formRef} onSubmit={(event) => {event.preventDefault(); const values = new FormData(event.currentTarget); writeDemoValue("smartcampus_settings", { institution: String(values.get("institution") ?? ""), year: String(values.get("year") ?? ""), email: String(values.get("email") ?? ""), notifications: values.has("notifications") }); setSaved(true); window.setTimeout(() => setSaved(false), 3000);}}><div className="form-grid"><label>Nome da instituição<input className="field-control" name="institution" defaultValue="Escola Profissional do Infante" required /></label><label>Ano letivo<select className="field-control" name="year" defaultValue="2026/2027"><option>2026/2027</option><option>2027/2028</option></select></label><label>Email de contacto<input className="field-control" name="email" type="email" defaultValue="secretaria@escola.pt" /></label><label>Fuso horário<select className="field-control" defaultValue="Europe/Lisbon"><option value="Europe/Lisbon">Lisboa (GMT+00:00)</option></select></label></div><div className="settings-toggle"><div><strong>Notificações de atividade</strong><small>Receber alertas de assiduidade e computadores.</small></div><input name="notifications" aria-label="Ativar notificações" type="checkbox" defaultChecked /></div><div className="settings-footer">{saved && <span className="success-text">✓ Alterações guardadas</span>}<button className="button button-primary">Guardar alterações</button></div></form></section></>;
 }
+
