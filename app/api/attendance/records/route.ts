@@ -40,7 +40,7 @@ export async function GET() {
     const { data: coordinatedClasses } = await admin.from("turmas").select("id")
       .eq("professor_coordenador_id", user.id);
     const coordinatedIds = new Set((coordinatedClasses ?? []).map(row => String(row.id)));
-    rows = allRows.filter(r => String(r.professor_id) === user.id || coordinatedIds.has(String(r.turma_id)));
+    rows = validRows.filter(r => String(r.professor_id) === user.id || coordinatedIds.has(String(r.turma_id)));
   }
   const classIds = [...new Set(rows.map(r => String(r.turma_id)))];
   const disciplineLinkIds = [...new Set(rows.map(r => String(r.disciplina_turma_id)).filter(Boolean))];
@@ -100,6 +100,9 @@ export async function POST(request: Request) {
     const { data: schedule } = await admin.from("horarios")
       .select("id,turma_id,professor_id").eq("id", horarioId).maybeSingle();
     if (!schedule) return fail("A aula selecionada não existe.", 404);
+    const { data: assignment, error: assignmentError } = await admin.from("professores_disciplinas_turmas")
+      .select("id").eq("professor_id", schedule.professor_id).eq("disciplina_turma_id", (await admin.from("horarios").select("disciplina_turma_id").eq("id", horarioId).single()).data?.disciplina_turma_id ?? "").maybeSingle();
+    if (assignmentError || !assignment) return fail("O docente indicado no horário não está atribuído a esta disciplina e turma.", 409);
     if (profile.role === "Professor" && String(schedule.professor_id) !== user.id) {
       const { data: turma } = await admin.from("turmas").select("professor_coordenador_id")
         .eq("id", schedule.turma_id).maybeSingle();
