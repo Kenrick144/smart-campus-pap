@@ -1137,7 +1137,7 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
       if (!qualification) return NextResponse.json({ error: "O professor não está habilitado para lecionar esta disciplina. Regista primeiro a habilitação." }, { status: 400 });
     }
 
-    if (resource === "/equipamentos" && method !== "DELETE" && row)
+    if (resource === "/equipamentos" && method !== "DELETE" && row) {
       const roomId = text(row, "sala_id").trim();
       const name = text(row, "nome").trim().replace(/\s+/g, " ");
       const type = text(row, "tipo").trim();
