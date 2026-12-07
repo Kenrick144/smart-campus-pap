@@ -17,6 +17,7 @@ const readableRoles: Record<string, Role[]> = {
   "/professor": ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"],
   "/turmas": ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"],
   "/atribuicoes": ["Administrador", "Administrador Adjunto"],
+  "/habilitacoes-docentes": ["Administrador", "Administrador Adjunto"],
   "/cursos": ["Administrador", "Administrador Adjunto", "Funcionário"],
   "/disciplinas": ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"],
   "/presencas": ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"],
@@ -140,6 +141,7 @@ async function readTable(admin: ReturnType<typeof createAdminClient>, table: str
     professores_turmas: "id, professor_id, turma_id, data_fim",
     alunos_turmas: "id, aluno_id, turma_id, data_fim",
     professores_disciplinas_turmas: "id, professor_id, disciplina_turma_id",
+    professores_disciplinas: "id, professor_id, disciplina_id, estado, created_by, created_at, updated_at",
     horarios: "id, turma_id, disciplina_turma_id, professor_id, sala_id, dia_semana, hora_inicio, hora_fim, observacoes",
     salas: "id, nome, edificio, piso, capacidade, tipo, estado, observacoes",
     computadores: "id, sala_id, nome, numero_inventario, marca, modelo, numero_serie, estado, observacoes, created_at, qr_public_id",
@@ -590,6 +592,14 @@ async function enrich(
     });
   }
 
+  if (resource === "/habilitacoes-docentes") {
+    const [teachers, disciplines, users] = await Promise.all([readTable(admin, "professores"), readTable(admin, "disciplinas"), readTable(admin, "users")]);
+    const teacherMap = new Map(teachers.map((item) => [text(item, "id"), item]));
+    const disciplineMap = new Map(disciplines.map((item) => [text(item, "id"), item]));
+    const userMap = new Map(users.map((item) => [text(item, "id"), item]));
+    return rows.map((item) => ({ id: text(item, "id"), professor_id: text(item, "professor_id"), professor: text(userMap.get(text(item, "professor_id")), "name", "Professor"), disciplina_id: text(item, "disciplina_id"), disciplina: text(disciplineMap.get(text(item, "disciplina_id")), "nome", "Disciplina"), estado: text(item, "estado", "Ativo"), created_at: text(item, "created_at") }));
+  }
+
   if (resource === "/atribuicoes") {
     const [relations, assignments, teachers, users, classes, disciplines] = await Promise.all([
       readTable(admin, "disciplinas_turmas"),
@@ -756,6 +766,9 @@ function payloadToRow(resource: string, input: Row): Row | null {
       reutilizar_origem_id: text(input, "reutilizar_origem_id").trim(),
     };
   }
+  if (resource === "/habilitacoes-docentes") {
+    return { professor_id: text(input, "professor_id").trim(), disciplina_id: text(input, "disciplina_id").trim(), estado: text(input, "estado", "Ativo").trim(), created_by: null };
+  }
   if (resource === "/atribuicoes") {
     return {
       professor_id: text(input, "professor_id").trim(),
@@ -821,7 +834,7 @@ async function authorizeWrite(
   role: Role,
   recordId?: string
 ) {
-  if (resource === "/atribuicoes") return isAdmin(role);
+  if (resource === "/atribuicoes" || resource === "/habilitacoes-docentes") return isAdmin(role);
   if (resource === "/anos-letivos" || resource === "/disciplinas" || resource === "/cursos" || resource === "/salas" || resource === "/turmas" ||
       resource === "/horarios" || resource === "/computadores" || resource === "/equipamentos") {
     return isAdmin(role);
@@ -970,6 +983,7 @@ export async function GET(request: Request) {
       "/professor": "professores",
       "/turmas": "turmas",
       "/atribuicoes": "professores_disciplinas_turmas",
+      "/habilitacoes-docentes": "professores_disciplinas",
       "/disciplinas": "disciplinas",
       "/presencas": "presencas",
       "/horarios": "horarios",
@@ -1092,7 +1106,38 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
     const allowed = await authorizeWrite(admin, resource, method, user.id, role, recordId);
     if (!allowed) return NextResponse.json({ error: "Não tens permissão para executar esta operação." }, { status: 403 });
 
-    if (resource === "/equipamentos" && method !== "DELETE" && row) {
+    if (resource === "/habilitacoes-docentes" && method !== "DELETE" && row) {
+      const teacherId = text(row, "professor_id");
+      const disciplineId = text(row, "disciplina_id");
+      if (!teacherId || !disciplineId) return NextResponse.json({ error: "Seleciona o professor e a disciplina." }, { status: 400 });
+      if (!["Ativo", "Inativo"].includes(text(row, "estado", "Ativo"))) return NextResponse.json({ error: "Estado de habilitação inválido." }, { status: 400 });
+      const [{ data: teacher, error: teacherError }, { data: discipline, error: disciplineError }] = await Promise.all([
+        admin.from("professores").select("id, professional_status").eq("id", teacherId).maybeSingle(),
+        admin.from("disciplinas").select("id, estado").eq("id", disciplineId).maybeSingle(),
+      ]);
+      if (teacherError || !teacher) return NextResponse.json({ error: "Professor não encontrado." }, { status: 400 });
+      if (disciplineError || !discipline) return NextResponse.json({ error: "Disciplina não encontrada." }, { status: 400 });
+      const { data: account, error: accountError } = await admin.from("users").select("status").eq("id", teacherId).maybeSingle();
+      if (accountError || !account || text(account as Row, "status") !== "Ativo") return NextResponse.json({ error: "A conta do professor não está ativa." }, { status: 400 });
+      row.created_by = user.id;
+      if (method === "POST") {
+        const { data: existing, error: existingError } = await admin.from("professores_disciplinas").select("id").eq("professor_id", teacherId).eq("disciplina_id", disciplineId).maybeSingle();
+        if (existingError) return NextResponse.json({ error: "Não foi possível verificar habilitações existentes." }, { status: 500 });
+        if (existing) return NextResponse.json({ error: "Este professor já tem esta habilitação registada." }, { status: 409 });
+      }
+    }
+
+    if (resource === "/atribuicoes" && method !== "DELETE" && row) {
+      const teacherId = text(row, "professor_id");
+      const relationId = text(row, "disciplina_turma_id");
+      const { data: relationSubject, error: relationSubjectError } = await admin.from("disciplinas_turmas").select("disciplina_id").eq("id", relationId).maybeSingle();
+      if (relationSubjectError || !relationSubject) return NextResponse.json({ error: "Disciplina da turma não encontrada." }, { status: 400 });
+      const { data: qualification, error: qualificationError } = await admin.from("professores_disciplinas").select("id").eq("professor_id", teacherId).eq("disciplina_id", text(relationSubject as Row, "disciplina_id")).eq("estado", "Ativo").maybeSingle();
+      if (qualificationError) return NextResponse.json({ error: "Não foi possível validar a habilitação do professor." }, { status: 500 });
+      if (!qualification) return NextResponse.json({ error: "O professor não está habilitado para lecionar esta disciplina. Regista primeiro a habilitação." }, { status: 400 });
+    }
+
+    if (resource === "/equipamentos" && method !== "DELETE" && row)
       const roomId = text(row, "sala_id").trim();
       const name = text(row, "nome").trim().replace(/\s+/g, " ");
       const type = text(row, "tipo").trim();
