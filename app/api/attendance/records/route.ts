@@ -81,7 +81,53 @@ export async function POST(request: Request) {
   const { user, profile, admin } = session;
   const body = await request.json().catch(() => null) as {
     horario_id?: string; aluno_id?: string; data?: string; estado?: string; observacoes?: string;
+    registos?: Array<{ aluno_id?: string; estado?: string; observacoes?: string }>;
   } | null;
+  if (Array.isArray(body?.registos)) {
+    const horarioId = String(body?.horario_id ?? "");
+    const date = String(body?.data ?? "");
+    if (!horarioId || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !body.registos.length || body.registos.length > 200) {
+      return fail("Seleciona uma aula, uma data e pelo menos um aluno.");
+    }
+    const { data: schedule } = await admin.from("horarios")
+      .select("id,turma_id,professor_id").eq("id", horarioId).maybeSingle();
+    if (!schedule) return fail("A aula selecionada não existe.", 404);
+    if (profile.role === "Professor" && String(schedule.professor_id) !== user.id) {
+      const { data: turma } = await admin.from("turmas").select("professor_coordenador_id")
+        .eq("id", schedule.turma_id).maybeSingle();
+      if (String(turma?.professor_coordenador_id) !== user.id) {
+        return fail("Só podes registar presenças nas tuas aulas ou na turma de que és Diretor de Turma.", 403);
+      }
+    }
+    const records = body.registos.map(item => ({
+      aluno_id: String(item.aluno_id ?? ""),
+      horario_id: horarioId,
+      data: date,
+      estado: String(item.estado ?? ""),
+      observacoes: String(item.observacoes ?? "").trim().slice(0, 1000) || null,
+    }));
+    if (records.some(item => !item.aluno_id || !["Presente", "Falta", "Atraso"].includes(item.estado))) {
+      return fail("A lista contém alunos ou estados inválidos.");
+    }
+    if (new Set(records.map(item => item.aluno_id)).size !== records.length) {
+      return fail("A lista contém alunos repetidos.");
+    }
+    const studentIds = records.map(item => item.aluno_id);
+    const { data: memberships, error: membershipError } = await admin.from("alunos_turmas")
+      .select("aluno_id").eq("turma_id", schedule.turma_id).is("data_fim", null).in("aluno_id", studentIds);
+    if (membershipError) return fail("Não foi possível validar os alunos da turma.", 500);
+    const allowed = new Set((memberships ?? []).map(item => String(item.aluno_id)));
+    if (records.some(item => !allowed.has(item.aluno_id))) return fail("Um ou mais alunos não pertencem a esta turma ativa.", 403);
+    const { data: inserted, error: insertError } = await admin.from("presencas")
+      .upsert(records, { onConflict: "aluno_id,horario_id,data", ignoreDuplicates: true }).select("id");
+    if (insertError) return fail("Não foi possível guardar a lista de presenças: " + insertError.message, 400);
+    const insertedCount = inserted?.length ?? 0;
+    await admin.from("logs").insert({
+      user_id: user.id, acao: "Registo de presenças em lote", entidade: "presencas",
+      descricao: insertedCount + " registos guardados na aula " + horarioId + " em " + date + ".",
+    });
+    return NextResponse.json({ ok: true, inserted: insertedCount, skipped: records.length - insertedCount });
+  }
   const horarioId = String(body?.horario_id ?? "");
   const alunoId = String(body?.aluno_id ?? "");
   const date = String(body?.data ?? "");
