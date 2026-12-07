@@ -149,7 +149,7 @@ export async function POST(request: Request) {
   }
 
   const { data: schedule } = await admin.from("horarios")
-    .select("id,turma_id,professor_id").eq("id", horarioId).maybeSingle();
+    .select("id,turma_id,professor_id,disciplina_turma_id").eq("id", horarioId).maybeSingle();
   if (!schedule) return fail("A aula selecionada não existe.", 404);
   const { data: assignment, error: assignmentError } = await admin.from("professores_disciplinas_turmas")
     .select("id").eq("professor_id", schedule.professor_id).eq("disciplina_turma_id", schedule.disciplina_turma_id).maybeSingle();
