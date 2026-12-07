@@ -983,12 +983,15 @@ export async function GET(request: Request) {
         readTable(admin, "computadores"),
         readTable(admin, "equipamentos"),
       ]);
+      const roomNames = new Map(rooms.map((row) => [text(row, "id"), text(row, "nome")]));
       const records: RecordItem[] = [
         ...rooms.filter((row) => text(row, "estado") === "Ativa").map((row) => ({
           id: text(row, "id"),
           código: "SALA-" + text(row, "id"),
           tipo: "Sala",
           destino: text(row, "nome"),
+          sala_id: text(row, "id"),
+          sala: text(row, "nome"),
           criado: text(row, "created_at"),
           estado: "Ativo",
         })),
@@ -998,6 +1001,8 @@ export async function GET(request: Request) {
           __qr_value: new URL("/pc/" + text(row, "qr_public_id"), request.url).toString(),
           tipo: "Computador",
           destino: text(row, "nome"),
+          sala_id: text(row, "sala_id"),
+          sala: roomNames.get(text(row, "sala_id")) || "Sala não atribuída",
           criado: text(row, "created_at"),
           estado: "Ativo",
         })),
@@ -1006,6 +1011,8 @@ export async function GET(request: Request) {
           código: "EQUIPAMENTO-" + text(row, "id"),
           tipo: text(row, "tipo"),
           destino: text(row, "nome"),
+          sala_id: text(row, "sala_id"),
+          sala: roomNames.get(text(row, "sala_id")) || "Sala não atribuída",
           criado: text(row, "created_at"),
           estado: "Ativo",
         })),
