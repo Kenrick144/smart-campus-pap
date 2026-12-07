@@ -1693,7 +1693,7 @@ function DataPage({
       </section>
     )}
     <div className="toolbar"><div className="result-count"><strong>{pathname === "/horarios" ? visibleRecords.length : allRecords.length}</strong> registos <span>·</span> {pathname === "/anos-letivos" ? (activeAcademicYearName ? "ano letivo " + activeAcademicYearName : "sem ano letivo ativo") : activeAcademicYearName ? "ano letivo " + activeAcademicYearName : "gestão do campus"}</div><div className="toolbar-actions">{statuses.length > 0 && <select className="select-control" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filtrar por estado"><option>Todos os estados</option>{statuses.map((status) => <option key={status}>{status}</option>)}</select>}<button className="button button-secondary" onClick={() => downloadCsv(`${pathname.slice(1)}.csv`, allRecords)}>↓ Exportar CSV</button></div></div>
-    {pathname === "/horarios" ? (
+    {pathname === "/qr-code" ? <QrOrganizationView records={records} /> : pathname === "/horarios" ? (
       <section className="surface timetable-week-surface" aria-label="Horário semanal">
         <div className="timetable-calendar-toolbar">
           <div><strong>Semana de aulas</strong><span>{timetableWeekLabel}</span></div>
@@ -1822,6 +1822,73 @@ function DataPage({
     {pathname === "/equipamentos" && <section className="surface lower-panel"><div className="surface-heading"><div><h2>Estado dos equipamentos</h2><p>Inventário separado dos computadores</p></div></div><div className="pc-state-grid">{["Operacional", "Em manutenção", "Avariado", "Inativo"].map((state) => <span className={`pc-state ${statusTone(state)}`} key={state}><i />{state}<strong>{allRecords.filter((record) => (record.__estado_db || record.estado) === state).length}</strong></span>)}</div></section>}
     {pathname === "/qr-code" && <section className="surface lower-panel"><div className="surface-heading"><div><h2>Leitura rápida</h2><p>Leia uma etiqueta QR para identificar uma sala ou equipamento. Para registar presenças, use a chamada temporária em <Link href="/presencas/chamada" className="text-link">Presenças ↗</Link>.</p></div></div><form className="scan-row" onSubmit={(event) => { event.preventDefault(); onScan(); }}><input className="field-control" value={qrCode} onChange={(event) => setQrCode(event.target.value)} placeholder="Código QR de sala ou equipamento" aria-label="Código QR de sala ou equipamento" /><button className="button button-primary">▦ Identificar QR</button><QrScanner onDetected={onScan} /></form></section>}
   </>;
+}
+
+function QrOrganizationView({ records }: { records: RecordItem[] }) {
+  const [printRoomId, setPrintRoomId] = useState("");
+  const roomGroups = new Map<string, { id: string; name: string; records: RecordItem[] }>();
+  for (const record of records) {
+    const roomId = record.sala_id || record.sala || "unassigned";
+    const roomName = record.sala || "Sala não atribuída";
+    const group = roomGroups.get(roomId) ?? { id: roomId, name: roomName, records: [] };
+    group.records.push(record);
+    roomGroups.set(roomId, group);
+  }
+  const groups = [...roomGroups.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-PT"));
+  function printRoom(id: string) {
+    setPrintRoomId(id);
+    window.setTimeout(() => window.print(), 100);
+  }
+  useEffect(() => {
+    if (!printRoomId) return;
+    const clearPrintSelection = () => setPrintRoomId("");
+    window.addEventListener("afterprint", clearPrintSelection);
+    return () => window.removeEventListener("afterprint", clearPrintSelection);
+  }, [printRoomId]);
+  return <div className="qr-management">
+    <section className="surface qr-workflows" aria-label="Tipos de utilização dos códigos QR">
+      <article className="qr-workflow qr-workflow-attendance">
+        <span className="qr-workflow-icon" aria-hidden="true">✓</span>
+        <div><h2>Presenças</h2><p>O QR da chamada é temporário e deve ser criado para cada aula. Não uses nem imprimas o QR fixo da sala para marcar presenças.</p></div>
+        <Link className="button button-primary" href="/presencas/chamada">Abrir chamada</Link>
+      </article>
+      <article className="qr-workflow qr-workflow-computers">
+        <span className="qr-workflow-icon" aria-hidden="true">▣</span>
+        <div><h2>Acesso ao computador</h2><p>O QR permanente identifica o posto. Depois de o ler, o utilizador confirma o acesso com o código temporário gerado no processo de entrada.</p></div>
+        <Link className="button button-secondary" href="/computadores">Ver computadores</Link>
+      </article>
+    </section>
+    {groups.length === 0 ? <section className="surface empty-state"><strong>Não há etiquetas QR para apresentar</strong><p>Os QR de acesso aos computadores e o inventário aparecem aqui para os perfis de gestão.</p></section> : (
+      <div className="qr-room-list" aria-label="Códigos QR organizados por sala">
+        {groups.map((group) => {
+          const roomQr = group.records.filter((record) => record.código?.startsWith("SALA-"));
+          const computerQrs = group.records.filter((record) => record.código?.startsWith("COMPUTADOR-"));
+          const equipmentQrs = group.records.filter((record) => record.código?.startsWith("EQUIPAMENTO-"));
+          const printing = printRoomId === group.id;
+          return <section className="surface qr-room-card" data-print-target={printing ? "true" : "false"} key={group.id}>
+            <header className="qr-room-heading">
+              <div><span className="eyebrow">SALA</span><h2>{group.name}</h2><p>{group.records.length} {group.records.length === 1 ? "etiqueta" : "etiquetas"} nesta sala</p></div>
+              <button type="button" className="button button-secondary qr-print-button" onClick={() => printRoom(group.id)}>Imprimir etiquetas desta sala</button>
+            </header>
+            {roomQr.length > 0 && <QrLabelGroup title="Identificação da sala" hint="Etiqueta fixa para identificar este espaço." records={roomQr} />}
+            {computerQrs.length > 0 && <QrLabelGroup title="Acesso aos computadores" hint="QR permanente do posto; o acesso continua a exigir o código temporário." records={computerQrs} />}
+            {equipmentQrs.length > 0 && <QrLabelGroup title="Equipamentos" hint="Etiqueta para identificar equipamentos registados nesta sala." records={equipmentQrs} />}
+          </section>;
+        })}
+      </div>
+    )}
+  </div>;
+}
+function QrLabelGroup({ title, hint, records }: { title: string; hint: string; records: RecordItem[] }) {
+  return <section className="qr-label-group" aria-label={title}>
+    <div className="qr-label-group-heading"><div><h3>{title}</h3><p>{hint}</p></div><span>{records.length}</span></div>
+    <div className="qr-label-grid">
+      {records.map((record) => <article className="qr-label-card" key={record.id || record.código}>
+        <QrImage value={record.__qr_value || record.código || ""} />
+        <div className="qr-label-copy"><strong>{record.destino || record.tipo}</strong><span>{record.tipo === "Computador" ? "Acesso ao PC" : record.tipo || "QR"}</span><code>{record.código}</code></div>
+      </article>)}
+    </div>
+  </section>;
 }
 
 function formatAcademicDate(value: string) {
