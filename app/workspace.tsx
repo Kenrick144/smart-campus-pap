@@ -76,7 +76,7 @@ const navigation = [
   { label: "Salas", icon: "⌂", href: "/salas", roles: ["Administrador", "Administrador Adjunto", "Funcionário"] },
   { label: "Computadores", icon: "▣", href: "/computadores", roles: ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"] },
   { label: "Equipamentos", icon: "▧", href: "/equipamentos", roles: ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"] },
-  { label: "Códigos QR", icon: "▦", href: "/qr-code", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
+  { label: "Códigos QR", icon: "▦", href: "/qr-code", roles: ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"] },
   { label: "Relatórios", icon: "▥", href: "/relatorios", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
   { label: "Registos de atividade", icon: "≡", href: "/logs", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Configurações", icon: "⚙", href: "/configuracoes", roles: ["Administrador"] },
@@ -1607,7 +1607,7 @@ function DataPage({
     <PageHeading
       eyebrow={pathname === "/alunos" ? "GESTÃO ACADÉMICA" : "GESTÃO DO CAMPUS"}
       title={title}
-      description={descriptionFor(pathname)}
+      description={descriptionFor(pathname, role)}
       action={
         pathname === "/alunos" && canManageStudents
           ? <Link className="button button-primary" href="/utilizadores?novo=aluno"><span>＋</span>Criar aluno</Link>
@@ -1891,7 +1891,10 @@ function formatAcademicDate(value: string) {
   }).format(parsed);
 }
 
-function descriptionFor(pathname: string) {
+function descriptionFor(pathname: string, role?: Role) {
+  if (pathname === "/qr-code" && role === "Professor") {
+    return "Consulta os QR das salas atribuídas às tuas aulas. As presenças são iniciadas na chamada da turma.";
+  }
   const descriptions: Record<string, string> = {
     "/utilizadores": "Gira contas, perfis e permissões de acesso à plataforma.",
     "/alunos": "Consulte e atualize os dados dos alunos inscritos no campus.",
