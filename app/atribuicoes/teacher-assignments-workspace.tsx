@@ -39,7 +39,10 @@ export default function TeacherAssignmentsWorkspace() {
     setLoading(false);
   }
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void load(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const yearClasses = useMemo(() => data.classes.filter((item) => item.ano_letivo_id === yearId), [data.classes, yearId]);
   const classRelations = useMemo(() => data.relations.filter((item) => item.turma_id === classId), [data.relations, classId]);

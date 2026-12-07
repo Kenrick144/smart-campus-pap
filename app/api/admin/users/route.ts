@@ -59,7 +59,7 @@ type CreateUserBody = {
 const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 async function generateUserIdentifier(admin: ReturnType<typeof createAdminClient>, role: UserRole) {
-  const { data, error } = await (admin as any).rpc("generate_user_identifier", { p_role: role });
+  const { data, error } = await admin.rpc("generate_user_identifier", { p_role: role });
   if (error || typeof data !== "string" || !data.trim()) {
     throw new Error("Não foi possível gerar o número automático do utilizador.");
   }
@@ -104,7 +104,7 @@ export async function GET() {
       .from("users")
       .select((currentProfile.role === "Administrador"
         ? "id, name, email, role, status, username, created_at, birth_date, phone, nif, document_type, document_number, niss, health_number, address, department, employee_position, hiring_date, contract_type, professional_status, sex, nationality, postal_code, locality, administrator_number, academic_degree, disciplinary_area, professional_category"
-        : "id, name, email, role, status, username, created_at, sex, nationality, postal_code, locality, administrator_number, academic_degree, disciplinary_area, professional_category, department, employee_position, hiring_date, contract_type, professional_status") as any);
+        : "id, name, email, role, status, username, created_at, sex, nationality, postal_code, locality, administrator_number, academic_degree, disciplinary_area, professional_category, department, employee_position, hiring_date, contract_type, professional_status"));
 
     // O Administrador Adjunto não pode sequer descobrir a existência ou os dados
     // das contas de administração. A restrição é aplicada na consulta do servidor.
@@ -146,9 +146,9 @@ export async function GET() {
     const ids = userRows.map((user) => user.id);
     const [studentsResult, teachersResult, employeesResult] = ids.length
       ? await Promise.all([
-          admin.from("alunos").select((currentProfile.role === "Administrador" ? "*" : "id, school_year, student_number, course, enrollment_date") as any).in("id", ids),
-          admin.from("professores").select((currentProfile.role === "Administrador" ? "*" : "id, professional_number, department, hiring_date, contract_type, professional_status") as any).in("id", ids),
-          admin.from("funcionarios").select((currentProfile.role === "Administrador" ? "*" : "id, employee_number, department, employee_position, hiring_date, contract_type, professional_status") as any).in("id", ids),
+          admin.from("alunos").select(currentProfile.role === "Administrador" ? "*" : "id, school_year, student_number, course, enrollment_date").in("id", ids),
+          admin.from("professores").select(currentProfile.role === "Administrador" ? "*" : "id, professional_number, department, hiring_date, contract_type, professional_status").in("id", ids),
+          admin.from("funcionarios").select(currentProfile.role === "Administrador" ? "*" : "id, employee_number, department, employee_position, hiring_date, contract_type, professional_status").in("id", ids),
         ])
       : [
           { data: [], error: null },
@@ -282,11 +282,12 @@ export async function PATCH(request: Request) {
     }
 
     const admin = createAdminClient();
+    const targetUserColumns: string = currentProfile.role === "Administrador"
+      ? "id, name, email, role, status, username, birth_date, phone, nif, document_type, document_number, niss, health_number, address, department, employee_position, hiring_date, contract_type, professional_status, sex, nationality, postal_code, locality, administrator_number, academic_degree, disciplinary_area, professional_category"
+      : "id, name, email, role, status, username, department, employee_position, hiring_date, contract_type, professional_status, sex, nationality, postal_code, locality, administrator_number, academic_degree, disciplinary_area, professional_category";
     const { data: targetData, error: targetError } = await admin
       .from("users")
-      .select((currentProfile.role === "Administrador"
-        ? "id, name, email, role, status, username, birth_date, phone, nif, document_type, document_number, niss, health_number, address, department, employee_position, hiring_date, contract_type, professional_status, sex, nationality, postal_code, locality, administrator_number, academic_degree, disciplinary_area, professional_category"
-        : "id, name, email, role, status, username, department, employee_position, hiring_date, contract_type, professional_status, sex, nationality, postal_code, locality, administrator_number, academic_degree, disciplinary_area, professional_category") as any)
+      .select(targetUserColumns)
       .eq("id", id)
       .maybeSingle();
 

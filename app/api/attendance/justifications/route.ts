@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-type Row = Record<string, any>;
+type Row = Record<string, unknown>;
 const fail = (message: string, status = 400) => NextResponse.json({ error: message }, { status });
 const str = (value: unknown) => value == null ? "" : String(value);
 
@@ -68,12 +68,12 @@ export async function GET() {
   const scheduleById = new Map(allSchedules.map(row => [str(row.id), row]));
   const studentProjection = role === "Funcionário" ? "id,name" : "id,name,email";
   const { data: studentUsers } = await admin.from("users").select(studentProjection).in("id", studentIds);
-  const studentById = new Map(((studentUsers ?? []) as Row[]).map(row => [str(row.id), row]));
+  const studentById = new Map(((studentUsers ?? []) as unknown as Row[]).map(row => [str(row.id), row]));
   const justificationProjection = role === "Funcionário" ? "id,presenca_id,estado" : "*";
   const { data: justifications, error: justificationError } = await admin
     .from("justificacoes_faltas").select(justificationProjection).in("presenca_id", attendanceIds);
   if (justificationError) return fail("Não foi possível carregar as justificações.", 500);
-  const justificationRows = (justifications ?? []) as Row[];
+  const justificationRows = (justifications ?? []) as unknown as Row[];
   const justificationIds = justificationRows.map(row => str(row.id));
   const { data: history } = role !== "Funcionário" && justificationIds.length
     ? await admin.from("justificacoes_faltas_historico").select("*").in("justificacao_id", justificationIds).order("created_at", { ascending: true })
