@@ -1846,18 +1846,6 @@ function QrOrganizationView({ records }: { records: RecordItem[] }) {
     return () => window.removeEventListener("afterprint", clearPrintSelection);
   }, [printRoomId]);
   return <div className="qr-management">
-    <section className="surface qr-workflows" aria-label="Tipos de utilização dos códigos QR">
-      <article className="qr-workflow qr-workflow-attendance">
-        <span className="qr-workflow-icon" aria-hidden="true">✓</span>
-        <div><h2>Presenças</h2><p>O QR da chamada é temporário e deve ser criado para cada aula. Não uses nem imprimas o QR fixo da sala para marcar presenças.</p></div>
-        <Link className="button button-primary" href="/presencas/chamada">Abrir chamada</Link>
-      </article>
-      <article className="qr-workflow qr-workflow-computers">
-        <span className="qr-workflow-icon" aria-hidden="true">▣</span>
-        <div><h2>Acesso ao computador</h2><p>O QR permanente identifica o posto. Depois de o ler, o utilizador confirma o acesso com o código temporário gerado no processo de entrada.</p></div>
-        <Link className="button button-secondary" href="/computadores">Ver computadores</Link>
-      </article>
-    </section>
     {groups.length === 0 ? <section className="surface empty-state"><strong>Não há etiquetas QR para apresentar</strong><p>Os QR de acesso aos computadores e o inventário aparecem aqui para os perfis de gestão.</p></section> : (
       <div className="qr-room-list" aria-label="Códigos QR organizados por sala">
         {groups.map((group) => {
