@@ -1156,6 +1156,29 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
       if (!qualification) return NextResponse.json({ error: "O professor não está habilitado para lecionar esta disciplina. Regista primeiro a habilitação." }, { status: 400 });
     }
 
+    if (resource === "/atribuicoes" && (method === "PATCH" || method === "DELETE") && recordId) {
+      const { data: currentAssignment, error: currentAssignmentError } = await admin
+        .from("professores_disciplinas_turmas")
+        .select("professor_id, disciplina_turma_id")
+        .eq("id", recordId)
+        .maybeSingle();
+      if (currentAssignmentError || !currentAssignment) {
+        return NextResponse.json({ error: "A atribuição selecionada já não existe. Atualiza a página." }, { status: 404 });
+      }
+      const replacingTeacher = method === "DELETE" || text(currentAssignment as Row, "professor_id") !== text(row, "professor_id");
+      if (replacingTeacher) {
+        const { data: dependentSchedules, error: scheduleError } = await admin
+          .from("horarios")
+          .select("id")
+          .eq("disciplina_turma_id", text(currentAssignment as Row, "disciplina_turma_id"))
+          .limit(1);
+        if (scheduleError) return NextResponse.json({ error: "Não foi possível verificar os horários associados." }, { status: 500 });
+        if (dependentSchedules?.length) {
+          return NextResponse.json({ error: "Esta atribuição já está associada a horários. Atualiza primeiro os horários antes de substituir ou remover o docente." }, { status: 409 });
+        }
+      }
+    }
+
     if (resource === "/equipamentos" && method !== "DELETE" && row) {
       const roomId = text(row, "sala_id").trim();
       const name = text(row, "nome").trim().replace(/\s+/g, " ");
