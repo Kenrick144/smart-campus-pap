@@ -1698,6 +1698,8 @@ function RecordModal({ title, resource, fields, initialValues, onClose, onSubmit
           ? ({ nome: "Nome do equipamento", sala_id: "Sala", tipo: "Tipo de equipamento", numero_inventario: "Número de inventário", marca: "Marca", modelo: "Modelo", numero_serie: "Número de série", estado: "Estado", observacoes: "Observações" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
           : resource === "/atribuicoes"
         ? ({ professor_id: "Professor", disciplina_turma_id: "Disciplina e turma" } as Record<string, string>)[field] ?? field
+        : resource === "/habilitacoes-docentes"
+          ? ({ professor_id: "Professor", disciplina_id: "Disciplina", estado: "Estado da habilitação" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
           : resource === "/horarios"
         ? ({ turma_id: "Turma", disciplina_turma_id: "Disciplina da turma", professor_id: "Professor", sala_id: "Sala", dia_semana: "Dia da semana", hora_inicio: "Hora de início", hora_fim: "Hora de fim", observacoes: "Observações" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
       : resource === "/turmas"
@@ -1811,7 +1813,11 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
     }
     const renderedOptions = resource === "/turmas" && field === "professor_coordenador_id" && !initialValue
       ? options.filter((option) => !option.label.includes("(inativo)"))
-      : options;
+      : resource === "/habilitacoes-docentes" && field === "professor_id"
+        ? options.filter((option) => !option.label.includes("(inativo)"))
+        : resource === "/habilitacoes-docentes" && field === "disciplina_id"
+          ? options.filter((option) => !option.label.includes("(inativa)"))
+          : options;
     return <select {...common}>
       <option value="">Selecionar...</option>
       {renderedOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
