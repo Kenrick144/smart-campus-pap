@@ -226,7 +226,10 @@ export default function AttendanceWorkspace() {
   <main className="page-content">
     <div className="page-heading">
       <div><div className="eyebrow">GESTÃO ESCOLAR</div><h1>Presenças e faltas</h1><p>Registos por aula, justificações e histórico de decisões.</p></div>
-      <button className="button button-secondary" onClick={() => void load()} disabled={loading}>↻ Atualizar</button>
+      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+        {role !== "Aluno" && <a className="button button-primary" href="/presencas/chamada">▦ Iniciar chamada QR</a>}
+        <button className="button button-secondary" onClick={() => void load()} disabled={loading}>↻ Atualizar</button>
+      </div>
     </div>
     {notice && <div className="notice"><span>✓</span>{notice}<button onClick={()=>setNotice("")}>×</button></div>}
     {error && <div className="notice" style={{background:"#fff3f3",borderColor:"#f1caca",color:"#a53c45"}}>{error}<button onClick={()=>setError("")}>×</button></div>}

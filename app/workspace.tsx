@@ -2220,12 +2220,12 @@ function StudentPage({
         <div className="qr-visual" aria-hidden="true"><span>▦</span><i>✦</i></div>
         <div className="eyebrow">ASSIDUIDADE</div>
         <h2>Regista a tua presença</h2>
-        <p>Lê o código QR da sala durante uma aula que esteja no teu horário.</p>
+        <p>Digitaliza o QR temporário projetado pelo professor durante uma aula do teu horário.</p>
         <label className="input-label" htmlFor="qr-input">Código da sala</label>
-        <input id="qr-input" className="field-control" value={qrCode} onChange={(event) => setQrCode(event.target.value)} placeholder="Ler ou introduzir o código da sala" />
+        <input id="qr-input" className="field-control" value={qrCode} onChange={(event) => setQrCode(event.target.value)} placeholder="Ler o QR temporário apresentado na sala" />
         <button className="button button-primary button-full" onClick={() => onScan()}>▦ Registar presença</button>
         <QrScanner onDetected={onScan} />
-        <small className="privacy-note">A presença só é aceite para uma sala e horário válidos para a tua conta.</small>
+        <small className="privacy-note">O código muda regularmente e só é válido para a chamada ativa da tua aula. Se não tens telemóvel, o professor regista a tua presença.</small>
       </article>
 
       <div className="student-side">
