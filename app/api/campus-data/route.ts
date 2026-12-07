@@ -953,6 +953,14 @@ export async function GET(request: Request) {
     }
 
     if (resource === "/qr-code") {
+      // O aluno só precisa da interface de leitura para a chamada.
+      // Nunca devolver inventário nem a lista de QR de salas/equipamentos/computadores.
+      if (role === "Aluno") {
+        return NextResponse.json({ records: [] }, {
+          headers: { "Cache-Control": "no-store, private" },
+        });
+      }
+
       const [rooms, computers, equipment] = await Promise.all([
         readTable(admin, "salas"),
         readTable(admin, "computadores"),
