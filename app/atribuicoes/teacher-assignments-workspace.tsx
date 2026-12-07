@@ -43,14 +43,15 @@ export default function TeacherAssignmentsWorkspace() {
 
   const yearClasses = useMemo(() => data.classes.filter((item) => item.ano_letivo_id === yearId), [data.classes, yearId]);
   const classRelations = useMemo(() => data.relations.filter((item) => item.turma_id === classId), [data.relations, classId]);
-  const assignedCount = data.assignments.filter((item) => yearClasses.some((cls) => cls.id === item.turma_id)).length;
-  const totalCount = data.relations.filter((item) => item.ano_letivo_id === yearId).length;
+  const activeRelationIds = new Set(data.relations.filter((item) => item.ano_letivo_id === yearId).map((item) => item.id));
+  const assignedCount = data.assignments.filter((item) => activeRelationIds.has(item.disciplina_turma_id)).length;
+  const totalCount = activeRelationIds.size;
   const pendingCount = Math.max(0, totalCount - assignedCount);
   const completion = totalCount ? Math.round((assignedCount / totalCount) * 100) : 0;
 
   function qualifiedTeachers(disciplineId: string) {
     const allowed = new Set(data.qualifications.filter((item) => item.disciplina_id === disciplineId && item.estado === "Ativo").map((item) => item.professor_id));
-    return data.teachers.filter((teacher) => allowed.has(teacher.id));
+    return data.teachers.filter((teacher) => allowed.has(teacher.id) && !teacher.label.includes("(inativo)"));
   }
 
   async function saveOne(relation: Item, teacherId: string) {
@@ -89,7 +90,7 @@ export default function TeacherAssignmentsWorkspace() {
       const existing = data.assignments.find((item) => item.disciplina_turma_id === relation.id);
       const result = await saveSupabaseRecord("/atribuicoes", { professor_id: bulkTeacherId, disciplina_turma_id: relation.id }, existing?.id);
       if (!result.ok) {
-        setNotice("A operação foi interrompida: " + (result.error || "erro ao guardar uma das turmas."));
+        setNotice("Atribuição em massa parcialmente executada. Algumas turmas podem já ter sido atualizadas. Erro: " + (result.error || "não foi possível guardar uma das turmas."));
         setBusy(false);
         await load();
         return;
