@@ -98,10 +98,10 @@ export async function POST(request: Request) {
       return fail("Seleciona uma aula, uma data e pelo menos um aluno.");
     }
     const { data: schedule } = await admin.from("horarios")
-      .select("id,turma_id,professor_id").eq("id", horarioId).maybeSingle();
+      .select("id,turma_id,professor_id,disciplina_turma_id").eq("id", horarioId).maybeSingle();
     if (!schedule) return fail("A aula selecionada não existe.", 404);
     const { data: assignment, error: assignmentError } = await admin.from("professores_disciplinas_turmas")
-      .select("id").eq("professor_id", schedule.professor_id).eq("disciplina_turma_id", (await admin.from("horarios").select("disciplina_turma_id").eq("id", horarioId).single()).data?.disciplina_turma_id ?? "").maybeSingle();
+      .select("id").eq("professor_id", schedule.professor_id).eq("disciplina_turma_id", schedule.disciplina_turma_id).maybeSingle();
     if (assignmentError || !assignment) return fail("O docente indicado no horário não está atribuído a esta disciplina e turma.", 409);
     if (profile.role === "Professor" && String(schedule.professor_id) !== user.id) {
       const { data: turma } = await admin.from("turmas").select("professor_coordenador_id")
@@ -151,6 +151,9 @@ export async function POST(request: Request) {
   const { data: schedule } = await admin.from("horarios")
     .select("id,turma_id,professor_id").eq("id", horarioId).maybeSingle();
   if (!schedule) return fail("A aula selecionada não existe.", 404);
+  const { data: assignment, error: assignmentError } = await admin.from("professores_disciplinas_turmas")
+    .select("id").eq("professor_id", schedule.professor_id).eq("disciplina_turma_id", schedule.disciplina_turma_id).maybeSingle();
+  if (assignmentError || !assignment) return fail("O docente indicado no horário não está atribuído a esta disciplina e turma.", 409);
   if (profile.role === "Professor" && String(schedule.professor_id) !== user.id) {
     const { data: turma } = await admin.from("turmas").select("professor_coordenador_id")
       .eq("id", schedule.turma_id).maybeSingle();
