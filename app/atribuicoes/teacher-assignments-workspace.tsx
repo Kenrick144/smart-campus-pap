@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { readLookupRecords, readSupabaseRecordsWithStatus, saveSupabaseRecord } from "@/app/lib/supabase-data";
+import { readLookupRecords, readSupabaseRecordsWithStatus, saveSupabaseRecord } from "../lib/supabase-data";
 
 type Item = Record<string, string>;
 type LoadState = { years: Item[]; classes: Item[]; relations: Item[]; assignments: Item[]; qualifications: Item[]; teachers: Item[] };
