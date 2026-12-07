@@ -10,6 +10,7 @@ import { QrImage, QrScanner } from "./qr-tools";
 import CampusShell from "./campus-shell";
 import RoomsFloorPlan from "./salas/rooms-floor-plan";
 import PcEnrollmentPanel from "./computadores/pc-enrollment-panel";
+import TeacherAssignmentsWorkspace from "./atribuicoes/teacher-assignments-workspace";
 
 type Role = "Aluno" | "Professor" | "Funcionário" | "Administrador Adjunto" | "Administrador";
 type RecordItem = Record<string, string>;
@@ -57,6 +58,7 @@ const navigation = [
   { label: "Alunos", icon: "◎", href: "/alunos", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
   { label: "Professores", icon: "♧", href: "/professor", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Turmas", icon: "▤", href: "/turmas", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
+  { label: "Habilitações docentes", icon: "✓", href: "/habilitacoes-docentes", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Atribuições docentes", icon: "♧", href: "/atribuicoes", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Cursos", icon: "▦", href: "/cursos", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Anos letivos", icon: "▣", href: "/anos-letivos", roles: ["Administrador", "Administrador Adjunto"] },
@@ -79,6 +81,7 @@ const pageNames: Record<string, string> = {
   "/professor": "Professores",
   "/turmas": "Turmas",
   "/atribuicoes": "Atribuições docentes",
+  "/habilitacoes-docentes": "Habilitações docentes",
   "/cursos": "Cursos",
   "/anos-letivos": "Anos letivos",
   "/disciplinas": "Disciplinas",
@@ -112,6 +115,7 @@ const formFields: Record<string, string[]> = {
   "/cursos": ["nome", "descricao", "estado"],
   "/turmas": ["nome", "ano_letivo_id", "ano_escolar", "curso_id", "capacidade", "professor_coordenador_id", "disciplina_ids", "estado"],
   "/atribuicoes": ["professor_id", "disciplina_turma_id"],
+  "/habilitacoes-docentes": ["professor_id", "disciplina_id", "estado"],
   "/disciplinas": ["nome", "codigo", "descricao", "estado"],
   "/presencas": ["aluno_id", "horario_id", "data", "estado", "observacoes"],
   "/horarios": ["turma_id", "disciplina_turma_id", "professor_id", "sala_id", "dia_semana", "hora_inicio", "hora_fim", "observacoes"],
@@ -125,6 +129,7 @@ const primaryActions: Record<string, string> = {
   "/cursos": "Criar curso",
   "/turmas": "Criar turma",
   "/atribuicoes": "Nova atribuição",
+  "/habilitacoes-docentes": "Registar habilitação",
   "/disciplinas": "Nova disciplina",
   "/presencas": "Registar presença",
   "/horarios": "Novo horário",
@@ -188,7 +193,7 @@ export default function Workspace() {
     ["true", "ativo", "sim"].includes((year.ativo ?? "").toLocaleLowerCase("pt-PT"))
   );
   const dataRoutes = [
-    "/alunos", "/professor", "/turmas", "/atribuicoes", "/cursos", "/anos-letivos", "/disciplinas",
+    "/alunos", "/professor", "/turmas", "/atribuicoes", "/habilitacoes-docentes", "/cursos", "/anos-letivos", "/disciplinas",
     "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/qr-code", "/logs",
   ];
 
@@ -662,6 +667,8 @@ export default function Workspace() {
             <PcPage />
           ) : pathname === "/relatorios" ? (
             <ReportsPage period={period} setPeriod={setPeriod} attendance={campusData.attendance} computers={pcRecords} logs={campusData.logs} />
+          ) : pathname === "/atribuicoes" ? (
+            <TeacherAssignmentsWorkspace />
           ) : pathname === "/configuracoes" ? (
             <SettingsPage />
           ) : (
@@ -1694,6 +1701,8 @@ function RecordModal({ title, resource, fields, initialValues, onClose, onSubmit
           ? ({ nome: "Nome do equipamento", sala_id: "Sala", tipo: "Tipo de equipamento", numero_inventario: "Número de inventário", marca: "Marca", modelo: "Modelo", numero_serie: "Número de série", estado: "Estado", observacoes: "Observações" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
           : resource === "/atribuicoes"
         ? ({ professor_id: "Professor", disciplina_turma_id: "Disciplina e turma" } as Record<string, string>)[field] ?? field
+        : resource === "/habilitacoes-docentes"
+          ? ({ professor_id: "Professor", disciplina_id: "Disciplina", estado: "Estado da habilitação" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
           : resource === "/horarios"
         ? ({ turma_id: "Turma", disciplina_turma_id: "Disciplina da turma", professor_id: "Professor", sala_id: "Sala", dia_semana: "Dia da semana", hora_inicio: "Hora de início", hora_fim: "Hora de fim", observacoes: "Observações" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
       : resource === "/turmas"
@@ -1712,6 +1721,7 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
     turma_id: "turmas",
     disciplina_turma_id: "disciplinas_turmas",
     professor_id: "professores",
+    disciplina_id: "disciplinas",
     aluno_id: "alunos",
     horario_id: "horarios",
   };
@@ -1748,7 +1758,7 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
     className: "field-control",
     required: !optionalFields.includes(field),
     name: field,
-    defaultValue: initialValue ?? (resource === "/disciplinas" && field === "estado" ? "Ativa" : resource === "/cursos" && field === "estado" ? "Ativo" : resource === "/turmas" && field === "estado" ? "Ativa" : resource === "/turmas" && field === "capacidade" ? "30" : ""),
+    defaultValue: initialValue ?? (resource === "/disciplinas" && field === "estado" ? "Ativa" : resource === "/cursos" && field === "estado" ? "Ativo" : resource === "/turmas" && field === "estado" ? "Ativa" : resource === "/habilitacoes-docentes" && field === "estado" ? "Ativo" : resource === "/turmas" && field === "capacidade" ? "30" : ""),
   };
 
   if (lookupKey) {
@@ -1806,7 +1816,11 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
     }
     const renderedOptions = resource === "/turmas" && field === "professor_coordenador_id" && !initialValue
       ? options.filter((option) => !option.label.includes("(inativo)"))
-      : options;
+      : resource === "/habilitacoes-docentes" && field === "professor_id"
+        ? options.filter((option) => !option.label.includes("(inativo)"))
+        : resource === "/habilitacoes-docentes" && field === "disciplina_id"
+          ? options.filter((option) => !option.label.includes("(inativa)"))
+          : options;
     return <select {...common}>
       <option value="">Selecionar...</option>
       {renderedOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
