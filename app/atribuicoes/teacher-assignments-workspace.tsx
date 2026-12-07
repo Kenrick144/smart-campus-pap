@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { readLookupRecords, readSupabaseRecordsWithStatus, saveSupabaseRecord } from "../lib/supabase-data";
+import { deleteSupabaseRecord, readLookupRecords, readSupabaseRecordsWithStatus, saveSupabaseRecord } from "../lib/supabase-data";
 
 type Item = Record<string, string>;
 type LoadState = { years: Item[]; classes: Item[]; relations: Item[]; assignments: Item[]; qualifications: Item[]; teachers: Item[] };
@@ -65,6 +65,16 @@ export default function TeacherAssignmentsWorkspace() {
     await load();
   }
 
+  async function removeAssignment(assignmentId: string) {
+    if (!window.confirm("Queres remover esta atribuição? A disciplina ficará pendente.")) return;
+    setBusy(true);
+    const result = await deleteSupabaseRecord("/atribuicoes", assignmentId);
+    setBusy(false);
+    if (!result.ok) { setNotice(result.error || "Não foi possível remover a atribuição."); return; }
+    setNotice("Atribuição removida. A disciplina ficou pendente.");
+    await load();
+  }
+
   async function saveBulk() {
     if (!bulkSubjectId || !bulkTeacherId || !bulkClasses.length) {
       setNotice("Seleciona a disciplina, o docente e pelo menos uma turma.");
@@ -120,10 +130,13 @@ export default function TeacherAssignmentsWorkspace() {
                 <option value="">Selecionar docente habilitado</option>
                 {teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.label}</option>)}
               </select>
-              <button className="button button-primary" disabled={busy || teachers.length === 0} onClick={() => {
-                const select = document.getElementById("teacher-" + relation.id) as HTMLSelectElement | null;
-                if (select) void saveOne(relation, select.value);
-              }}>Guardar</button>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button className="button button-primary" disabled={busy || teachers.length === 0} onClick={() => {
+                  const select = document.getElementById("teacher-" + relation.id) as HTMLSelectElement | null;
+                  if (select) void saveOne(relation, select.value);
+                }}>Guardar</button>
+                {assignment && <button className="button button-secondary" disabled={busy} onClick={() => void removeAssignment(assignment.id)}>Remover</button>}
+              </div>
               {!teachers.length && <small style={{ gridColumn: "1 / -1" }}>Não existem docentes com habilitação ativa para esta disciplina.</small>}
             </div>;
           })}
