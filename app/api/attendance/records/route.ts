@@ -94,7 +94,7 @@ export async function POST(request: Request) {
   if (Array.isArray(body?.registos)) {
     const horarioId = String(body?.horario_id ?? "");
     const date = String(body?.data ?? "");
-    if (!horarioId || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !body.registos.length || body.registos.length > 200) {
+    if (!horarioId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !body.registos.length || body.registos.length > 200) {
       return fail("Seleciona uma aula, uma data e pelo menos um aluno.");
     }
     const { data: schedule } = await admin.from("horarios")
