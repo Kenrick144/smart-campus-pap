@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 export type CampusRole =
   | "Aluno"
@@ -88,6 +88,7 @@ export default function CampusShell({
   onSignOut,
   children,
 }: CampusShellProps) {
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const isCampusAdministrator =
     role === "Administrador" || role === "Administrador Adjunto";
   const hasUnreadNotifications = notifications.some((item) => !item.read);
@@ -101,6 +102,28 @@ export default function CampusShell({
       .toUpperCase() ||
     userEmail.charAt(0).toUpperCase() ||
     "SC";
+  const allNavigationItems = [...navigationItems, ...extraNavigationItems];
+  const mobilePriority = ["/dashboard", "/alunos", "/presencas", "/horarios", "/salas", "/computadores"];
+  const mobilePrimaryItems = [
+    ...mobilePriority.flatMap((href) => {
+      const item = allNavigationItems.find((candidate) => candidate.href === href);
+      return item ? [item] : [];
+    }),
+  ].slice(0, 4);
+  if (mobilePrimaryItems.length < 4) {
+    for (const item of allNavigationItems) {
+      if (!mobilePrimaryItems.some((primary) => primary.href === item.href)) mobilePrimaryItems.push(item);
+      if (mobilePrimaryItems.length === 4) break;
+    }
+  }
+  const mobilePrimaryHrefs = new Set(mobilePrimaryItems.map((item) => item.href));
+  const mobileMoreItems = allNavigationItems.filter((item) => !mobilePrimaryHrefs.has(item.href));
+  const mobileLabels: Record<string, string> = {
+    "/dashboard": "Início",
+    "/presencas": "Presenças",
+    "/horarios": "Horários",
+    "/computadores": "PCs",
+  };
 
   return (
     <main className={("workspace " + className).trim()}>
@@ -168,6 +191,50 @@ export default function CampusShell({
             </Link>
           ))}
         </nav>
+
+        <nav className="mobile-bottom-nav" aria-label="Navegação móvel">
+          {mobilePrimaryItems.map((item) => (
+            <Link
+              key={item.href}
+              className={"mobile-nav-item " + (pathname === item.href ? "selected" : "")}
+              href={item.href}
+              aria-label={item.label}
+              aria-current={pathname === item.href ? "page" : undefined}
+              onClick={() => setMobileMoreOpen(false)}
+            >
+              <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+              <span>{mobileLabels[item.href] ?? item.label}</span>
+            </Link>
+          ))}
+          {mobileMoreItems.length > 0 && (
+            <button
+              className={"mobile-nav-item mobile-nav-more " + (mobileMoreOpen || mobileMoreItems.some((item) => item.href === pathname) ? "selected" : "")}
+              type="button"
+              aria-expanded={mobileMoreOpen}
+              aria-controls="mobile-more-navigation"
+              onClick={() => setMobileMoreOpen((open) => !open)}
+            >
+              <span className="nav-icon" aria-hidden="true">···</span>
+              <span>Mais</span>
+            </button>
+          )}
+        </nav>
+        {mobileMoreItems.length > 0 && (
+          <nav className="mobile-more-navigation" id="mobile-more-navigation" aria-label="Mais opções" hidden={!mobileMoreOpen}>
+            {mobileMoreItems.map((item) => (
+              <Link
+                key={item.href}
+                className={"mobile-more-item " + (pathname === item.href ? "selected" : "")}
+                href={item.href}
+                aria-current={pathname === item.href ? "page" : undefined}
+                onClick={() => setMobileMoreOpen(false)}
+              >
+                <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+                <span>{item.label}</span>
+              </Link>
+            ))}
+          </nav>
+        )}
 
         <div className="sidebar-bottom">
           <Link className="help-card" href="/configuracoes">
