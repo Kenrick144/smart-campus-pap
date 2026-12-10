@@ -2483,3 +2483,32 @@ html[data-theme="dark"] .admin-quick-action-icon.violet { background: #16395d; c
     box-shadow: 0 7px 18px rgba(17, 24, 39, .07);
   }
 }
+
+/* Keep the blue campus palette consistent across older module components. */
+:root {
+  --accent: #007aff;
+  --accent-strong: #0064d2;
+  --accent-soft: #eaf3ff;
+}
+.brand-light,
+.school-avatar,
+.help-icon { color: var(--accent); }
+.school-avatar,
+.help-icon { background: var(--accent-soft); }
+html[data-theme="dark"] .school-avatar,
+html[data-theme="dark"] .help-icon { background: #16395d; color: #9acaff; }
+html[data-theme="dark"] .settings-switch input:checked + i { background-color: var(--accent); }
+html[data-theme="dark"] .settings-preference-icon { background: #16395d; color: #9acaff; }
+
+/* Bring dense mobile labels back into the shared readable type scale. */
+.table-footer,
+.table-footer button,
+.admin-dashboard-hero-meta,
+.admin-quick-action strong,
+.qr-label-copy > span,
+.qr-label-copy code { font-size: 14px; }
+.admin-quick-action small { font-size: 13px; }
+.activity-log-table tbody td::before { font-size: 13px; }
+.table-footer button { min-height: 44px; }
+.qr-workflow,
+.qr-label-card { border-radius: 16px; }
