@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+
+const INTERFACE_SETTINGS_KEY = "smart-campus-interface-settings";
 
 export type CampusRole =
   | "Aluno"
@@ -89,6 +91,26 @@ export default function CampusShell({
   children,
 }: CampusShellProps) {
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    let theme: "system" | "light" | "dark" = "system";
+    try {
+      const saved = window.localStorage.getItem(INTERFACE_SETTINGS_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as { theme?: string };
+        if (parsed.theme === "light" || parsed.theme === "dark") theme = parsed.theme;
+      }
+    } catch {
+      // Keep the system theme if saved preferences are unavailable.
+    }
+    const applyTheme = () => {
+      if (active) document.documentElement.dataset.theme = theme === "system" ? (media.matches ? "dark" : "light") : theme;
+    };
+    applyTheme();
+    if (theme === "system") media.addEventListener("change", applyTheme);
+    return () => { active = false; media.removeEventListener("change", applyTheme); };
+  }, []);
   const isCampusAdministrator =
     role === "Administrador" || role === "Administrador Adjunto";
   const hasUnreadNotifications = notifications.some((item) => !item.read);

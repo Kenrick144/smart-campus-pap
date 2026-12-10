@@ -2612,3 +2612,15 @@ html[data-theme="dark"] .rooms-v1-detail-title > b.is-maintenance { background: 
 .rooms-v1-map-note,
 .rooms-v1-floor-list > strong,
 .rooms-v1-detail-title > b { font-size: 12px; }
+
+/* Attendance and account pages share the saved appearance preference via CampusShell. */
+html[data-theme="dark"] .empty-state { color: var(--muted); }
+html[data-theme="dark"] .empty-state strong { color: var(--ink); }
+html[data-theme="dark"] .attendance-filter,
+html[data-theme="dark"] .attendance-field { color: var(--muted); }
+html[data-theme="dark"] .attendance-field small { color: var(--muted); }
+html[data-theme="dark"] .attendance-reason,
+html[data-theme="dark"] .attendance-history { border-color: var(--line); background: #202a39; color: var(--ink); }
+html[data-theme="dark"] .attendance-history p { color: var(--muted); }
+html[data-theme="dark"] .notice-success { border-color: #285b42; background: #173526; color: #a4d5b7; }
+html[data-theme="dark"] .notice-error { border-color: #70413b; background: #3b2827; color: #ffd2cc; }
