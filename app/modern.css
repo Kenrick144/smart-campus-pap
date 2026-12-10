@@ -2512,6 +2512,10 @@ html[data-theme="dark"] .settings-preference-icon { background: #16395d; color: 
 .table-footer button { min-height: 44px; }
 .qr-workflow,
 .qr-label-card { border-radius: 16px; }
+.qr-label-card { background: #fff; color: #111827; }
+.qr-label-card .qr-label-copy strong { color: #1f2937; }
+.qr-label-card .qr-label-copy > span,
+.qr-label-card .qr-label-copy code { color: #667085; }
 .main-nav { overflow-x: hidden; }
 html[data-theme="dark"] .eyebrow { color: var(--muted); }
 html[data-theme="dark"] .admin-dashboard-hero-copy .eyebrow { color: #60a5fa; }
