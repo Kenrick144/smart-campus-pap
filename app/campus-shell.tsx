@@ -94,15 +94,15 @@ export default function CampusShell({
   useEffect(() => {
     let active = true;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    let theme: "system" | "light" | "dark" = "system";
+    let theme: "system" | "light" | "dark" = "light";
     try {
       const saved = window.localStorage.getItem(INTERFACE_SETTINGS_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as { theme?: string };
-        if (parsed.theme === "light" || parsed.theme === "dark") theme = parsed.theme;
+        if (parsed.theme === "system" || parsed.theme === "light" || parsed.theme === "dark") theme = parsed.theme;
       }
     } catch {
-      // Keep the system theme if saved preferences are unavailable.
+      // Keep the light theme if saved preferences are unavailable.
     }
     const applyTheme = () => {
       if (active) document.documentElement.dataset.theme = theme === "system" ? (media.matches ? "dark" : "light") : theme;

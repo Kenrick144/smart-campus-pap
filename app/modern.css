@@ -2625,9 +2625,31 @@ html[data-theme="dark"] .attendance-history p { color: var(--muted); }
 html[data-theme="dark"] .notice-success { border-color: #285b42; background: #173526; color: #a4d5b7; }
 html[data-theme="dark"] .notice-error { border-color: #70413b; background: #3b2827; color: #ffd2cc; }
 @media (max-width: 600px) {
-  .users-workspace .users-stat-grid .stat-meta { font-size: 13px; }
-  .users-workspace .users-stat-grid .stat-card > small { font-size: 12px; }
+  .users-workspace .users-stat-grid .stat-meta { font-size: 14px; }
+  .users-workspace .users-stat-grid .stat-card > small { font-size: 14px; }
 }
 html[data-theme="dark"] .classes-table th:last-child { background: #202a39; box-shadow: -8px 0 12px -12px rgba(0, 0, 0, .8); }
 html[data-theme="dark"] .classes-table td:last-child { background: #1b2230; box-shadow: -8px 0 12px -12px rgba(0, 0, 0, .8); }
 html[data-theme="dark"] .classes-table tbody tr:hover td:last-child { background: #202a39; }
+
+/* Keep the sign-in flow and compact user forms on the shared readable type scale. */
+.login-form > p,
+.login-form > label,
+.login-meta,
+.login-divider,
+.demo-note,
+.login-error,
+.login-footer,
+.showcase-copy p,
+.showcase-points { font-size: 14px; }
+.login-form .field-control { min-height: 44px; font-size: 16px; }
+.login-form .button { min-height: 44px; font-size: 15px; }
+.user-form-header p,
+.user-form-step-copy strong,
+.user-form-step-copy span,
+.user-form-intro p,
+.user-form-section-heading,
+.user-form-grid .form-field,
+.user-form-grid .form-field label,
+.user-form-actions .button { font-size: 14px; }
+.user-form-grid .field-control { min-height: 44px; font-size: 16px; }
