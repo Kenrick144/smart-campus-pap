@@ -2523,3 +2523,92 @@ html[data-theme="dark"] .qr-room-heading h2 { color: var(--ink); }
 html[data-theme="dark"] .form-grid label,
 html[data-theme="dark"] .report-filters label,
 html[data-theme="dark"] .input-label { color: var(--ink); }
+
+/* Bring the timetable browser and weekly grid into the shared visual system. */
+.schedule-browser { border-color: var(--line); border-radius: 20px; background: var(--paper); color: var(--ink); box-shadow: 0 2px 12px rgba(17, 24, 39, .045); }
+.schedule-browser-heading strong { color: var(--ink); font-size: 16px; }
+.schedule-browser-heading span { color: var(--muted); font-size: 14px; }
+.schedule-browser-tab { min-height: 44px; border-color: var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 14px; }
+.schedule-browser-tab:hover { border-color: #93c5fd; color: var(--accent-strong); }
+.schedule-browser-tab.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.schedule-browser-filter { border-color: var(--line); }
+.schedule-browser-filter label { color: var(--muted); font-size: 14px; }
+html[data-theme="dark"] .schedule-browser-tab.active { border-color: #3478c8; background: #16395d; color: #9acaff; }
+html[data-theme="dark"] .timetable-week-table th,
+html[data-theme="dark"] .timetable-week-table td { border-color: var(--line); }
+html[data-theme="dark"] .timetable-week-table thead th { background: #202a39; color: var(--ink); }
+html[data-theme="dark"] .timetable-week-table thead th small,
+html[data-theme="dark"] .timetable-time-cell span { color: var(--muted); }
+html[data-theme="dark"] .timetable-week-table tbody th { background: #151c28; color: var(--ink); }
+html[data-theme="dark"] .timetable-week-table td { background: var(--paper); }
+html[data-theme="dark"] .timetable-week-table thead th.timetable-today-heading { background: #16395d; color: #9acaff; }
+html[data-theme="dark"] .timetable-week-table tbody tr:not(.timetable-break-row):hover td { background: #202a39; }
+html[data-theme="dark"] .timetable-lesson-card { border-color: #295b43; background: #173526; color: #c5f3d7; }
+html[data-theme="dark"] .timetable-lesson-card > strong,
+html[data-theme="dark"] .timetable-lesson-card .timetable-lesson-time { color: #c5f3d7; }
+html[data-theme="dark"] .timetable-lesson-card .timetable-lesson-room,
+html[data-theme="dark"] .timetable-lesson-card small { color: #a4d5b7; }
+html[data-theme="dark"] .timetable-break-row th,
+html[data-theme="dark"] .timetable-break-row td { background: #202a39 !important; color: var(--muted) !important; }
+
+/* Room-map cards use state colors while following the active theme. */
+html[data-theme="dark"] .rooms-v1-heading h2,
+html[data-theme="dark"] .rooms-v1-metrics article strong,
+html[data-theme="dark"] .rooms-v1-toolbar-title strong,
+html[data-theme="dark"] .rooms-v1-location-heading,
+html[data-theme="dark"] .rooms-v1-floor-list button.is-current,
+html[data-theme="dark"] .rooms-v1-state-summary b,
+html[data-theme="dark"] .rooms-v1-map-title strong,
+html[data-theme="dark"] .rooms-v1-room strong,
+html[data-theme="dark"] .rooms-v1-detail-title h3,
+html[data-theme="dark"] .rooms-v1-detail-facts strong,
+html[data-theme="dark"] .rooms-v1-detail-equipment strong { color: var(--ink); }
+html[data-theme="dark"] .rooms-v1-heading p,
+html[data-theme="dark"] .rooms-v1-metrics article small,
+html[data-theme="dark"] .rooms-v1-toolbar-title small,
+html[data-theme="dark"] .rooms-v1-legend span,
+html[data-theme="dark"] .rooms-v1-state-summary span,
+html[data-theme="dark"] .rooms-v1-location label,
+html[data-theme="dark"] .rooms-v1-floor-list button,
+html[data-theme="dark"] .rooms-v1-floor-list button small,
+html[data-theme="dark"] .rooms-v1-map-title > small,
+html[data-theme="dark"] .rooms-v1-map-note,
+html[data-theme="dark"] .rooms-v1-room small,
+html[data-theme="dark"] .rooms-v1-room-capacity,
+html[data-theme="dark"] .rooms-v1-detail-title p,
+html[data-theme="dark"] .rooms-v1-detail-facts small,
+html[data-theme="dark"] .rooms-v1-detail-equipment small,
+html[data-theme="dark"] .rooms-v1-detail-observations { color: var(--muted); }
+html[data-theme="dark"] .rooms-v1-metrics article,
+html[data-theme="dark"] .rooms-v1-toolbar,
+html[data-theme="dark"] .rooms-v1-location,
+html[data-theme="dark"] .rooms-v1-detail { border-color: var(--line); background: var(--paper); color: var(--ink); }
+html[data-theme="dark"] .rooms-v1-map-panel { border-color: var(--line); background: #151c28; }
+html[data-theme="dark"] .rooms-v1-metric-icon.is-violet { background: #16395d; color: #9acaff; }
+html[data-theme="dark"] .rooms-v1-location select,
+html[data-theme="dark"] .rooms-v1-floor-list button { border-color: var(--line); background: #202a39; color: var(--ink); }
+html[data-theme="dark"] .rooms-v1-floor-list button.is-current { border-color: #3478c8; background: #16395d; }
+html[data-theme="dark"] .rooms-v1-state-summary,
+html[data-theme="dark"] .rooms-v1-detail-title,
+html[data-theme="dark"] .rooms-v1-detail-equipment { border-color: var(--line); }
+html[data-theme="dark"] .rooms-v1-room { border-color: #295b43; background: #173526; color: #c5f3d7; }
+html[data-theme="dark"] .rooms-v1-room-icon { color: #78d6a0; }
+html[data-theme="dark"] .rooms-v1-room > b { background: #214a33; color: #c5f3d7; }
+html[data-theme="dark"] .rooms-v1-room.is-inactive { border-color: #3a465b; background: #202a39; color: var(--ink); }
+html[data-theme="dark"] .rooms-v1-room.is-inactive > b { background: #303b4e; color: #d3d9e5; }
+html[data-theme="dark"] .rooms-v1-room.is-maintenance { border-color: #70413b; background: #3b2827; color: #ffd2cc; }
+html[data-theme="dark"] .rooms-v1-room.is-maintenance .rooms-v1-room-icon { color: #ff9a8f; }
+html[data-theme="dark"] .rooms-v1-room.is-maintenance > b { background: #59332f; color: #ffd2cc; }
+html[data-theme="dark"] .rooms-v1-detail-cover { background: linear-gradient(135deg, #173153, #1d3d60); color: #9acaff; }
+html[data-theme="dark"] .rooms-v1-detail-title > b { background: #214a33; color: #c5f3d7; }
+html[data-theme="dark"] .rooms-v1-detail-title > b.is-inactive { background: #303b4e; color: #d3d9e5; }
+html[data-theme="dark"] .rooms-v1-detail-title > b.is-maintenance { background: #59332f; color: #ffd2cc; }
+.rooms-v1-legend span,
+.rooms-v1-state-summary span,
+.rooms-v1-toolbar-title strong,
+.rooms-v1-detail-facts strong,
+.rooms-v1-detail-equipment strong { font-size: 14px; }
+.rooms-v1-room-capacity,
+.rooms-v1-map-note,
+.rooms-v1-floor-list > strong,
+.rooms-v1-detail-title > b { font-size: 12px; }
