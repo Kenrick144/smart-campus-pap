@@ -2628,3 +2628,6 @@ html[data-theme="dark"] .notice-error { border-color: #70413b; background: #3b28
   .users-workspace .users-stat-grid .stat-meta { font-size: 13px; }
   .users-workspace .users-stat-grid .stat-card > small { font-size: 12px; }
 }
+html[data-theme="dark"] .classes-table th:last-child { background: #202a39; box-shadow: -8px 0 12px -12px rgba(0, 0, 0, .8); }
+html[data-theme="dark"] .classes-table td:last-child { background: #1b2230; box-shadow: -8px 0 12px -12px rgba(0, 0, 0, .8); }
+html[data-theme="dark"] .classes-table tbody tr:hover td:last-child { background: #202a39; }
