@@ -10,14 +10,14 @@ type Role =
 
 const roleRoutes: Record<Role, string[]> = {
   Administrador: [
-    "/dashboard", "/utilizadores", "/alunos", "/professor", "/turmas", "/atribuicoes", "/cursos", "/anos-letivos",
+    "/dashboard", "/utilizadores", "/alunos", "/professor", "/turmas", "/atribuicoes", "/habilitacoes-docentes", "/cursos", "/anos-letivos",
     "/disciplinas", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos",
     "/qr-code", "/relatorios", "/logs", "/configuracoes", "/avisos",
     "/avaliacoes", "/notas", "/aluno", "/funcionario", "/pc", "/perfil",
   ],
   "Administrador Adjunto": [
-    "/dashboard", "/utilizadores", "/alunos", "/professor", "/turmas", "/atribuicoes", "/cursos", "/anos-letivos",
-    "/disciplinas", "/presencas", "/horarios", "/salas", "/computadores",
+    "/dashboard", "/utilizadores", "/alunos", "/professor", "/turmas", "/atribuicoes", "/habilitacoes-docentes", "/cursos", "/anos-letivos",
+    "/disciplinas", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos",
     "/qr-code", "/relatorios", "/logs", "/configuracoes", "/avisos",
     "/avaliacoes", "/notas", "/aluno", "/funcionario", "/pc", "/perfil",
   ],
@@ -30,7 +30,7 @@ const roleRoutes: Record<Role, string[]> = {
     "/dashboard", "/funcionario", "/horarios", "/salas", "/computadores", "/equipamentos",
     "/avisos", "/pc", "/perfil",
   ],
-  Aluno: ["/aluno", "/horarios", "/presencas", "/qr-code", "/notas", "/avaliacoes", "/avisos", "/pc", "/perfil"],
+  Aluno: ["/aluno", "/horarios", "/presencas", "/notas", "/avaliacoes", "/avisos", "/pc", "/perfil"],
 };
 
 const roleHome: Record<Role, string> = {

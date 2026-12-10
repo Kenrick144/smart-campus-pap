@@ -2,17 +2,26 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { downloadCsv, readDemoValue, writeDemoValue } from "./lib/demo-data";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { downloadCsv } from "./lib/demo-data";
 import { readSupabaseRecordsWithStatus, readLookupRecords, saveSupabaseRecord, deleteSupabaseRecord, updateSupabaseRecord, type SupabaseReadResult } from "./lib/supabase-data";
 import { createClient } from "@/lib/supabase/client";
 import { QrImage, QrScanner } from "./qr-tools";
 import CampusShell from "./campus-shell";
 import RoomsFloorPlan from "./salas/rooms-floor-plan";
 import PcEnrollmentPanel from "./computadores/pc-enrollment-panel";
+import TeacherAssignmentsWorkspace from "./atribuicoes/teacher-assignments-workspace";
 
 type Role = "Aluno" | "Professor" | "Funcionário" | "Administrador Adjunto" | "Administrador";
 type RecordItem = Record<string, string>;
+type InterfaceSettings = {
+  theme: "system" | "light" | "dark";
+  reduceMotion: boolean;
+  largeTouchTargets: boolean;
+};
+const DEFAULT_INTERFACE_SETTINGS: InterfaceSettings = { theme: "light", reduceMotion: false, largeTouchTargets: false };
+const INTERFACE_SETTINGS_KEY = "smart-campus-interface-settings";
+
 type StudentClassOption = {
   id: string;
   nome: string;
@@ -57,6 +66,7 @@ const navigation = [
   { label: "Alunos", icon: "◎", href: "/alunos", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
   { label: "Professores", icon: "♧", href: "/professor", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Turmas", icon: "▤", href: "/turmas", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
+  { label: "Habilitações docentes", icon: "✓", href: "/habilitacoes-docentes", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Atribuições docentes", icon: "♧", href: "/atribuicoes", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Cursos", icon: "▦", href: "/cursos", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Anos letivos", icon: "▣", href: "/anos-letivos", roles: ["Administrador", "Administrador Adjunto"] },
@@ -66,7 +76,7 @@ const navigation = [
   { label: "Salas", icon: "⌂", href: "/salas", roles: ["Administrador", "Administrador Adjunto", "Funcionário"] },
   { label: "Computadores", icon: "▣", href: "/computadores", roles: ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"] },
   { label: "Equipamentos", icon: "▧", href: "/equipamentos", roles: ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"] },
-  { label: "Códigos QR", icon: "▦", href: "/qr-code", roles: ["Administrador", "Administrador Adjunto", "Professor", "Aluno"] },
+  { label: "Códigos QR", icon: "▦", href: "/qr-code", roles: ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"] },
   { label: "Relatórios", icon: "▥", href: "/relatorios", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
   { label: "Registos de atividade", icon: "≡", href: "/logs", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Configurações", icon: "⚙", href: "/configuracoes", roles: ["Administrador"] },
@@ -79,6 +89,7 @@ const pageNames: Record<string, string> = {
   "/professor": "Professores",
   "/turmas": "Turmas",
   "/atribuicoes": "Atribuições docentes",
+  "/habilitacoes-docentes": "Habilitações docentes",
   "/cursos": "Cursos",
   "/anos-letivos": "Anos letivos",
   "/disciplinas": "Disciplinas",
@@ -101,7 +112,7 @@ const roleRoutes: Record<Role, string[]> = {
   Administrador: Object.keys(pageNames),
   "Administrador Adjunto": Object.keys(pageNames).filter((route) => route !== "/configuracoes"),
   Professor: ["/dashboard", "/alunos", "/professor", "/turmas", "/disciplinas", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/qr-code", "/relatorios", "/avaliacoes", "/notas", "/avisos", "/pc", "/perfil"],
-  Aluno: ["/aluno", "/horarios", "/presencas", "/qr-code", "/notas", "/avaliacoes", "/avisos", "/pc", "/perfil"],
+  Aluno: ["/aluno", "/horarios", "/presencas", "/notas", "/avaliacoes", "/avisos", "/pc", "/perfil"],
   "Funcionário": ["/dashboard", "/funcionario", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/avisos", "/pc", "/perfil"],
 };
 
@@ -112,6 +123,7 @@ const formFields: Record<string, string[]> = {
   "/cursos": ["nome", "descricao", "estado"],
   "/turmas": ["nome", "ano_letivo_id", "ano_escolar", "curso_id", "capacidade", "professor_coordenador_id", "disciplina_ids", "estado"],
   "/atribuicoes": ["professor_id", "disciplina_turma_id"],
+  "/habilitacoes-docentes": ["professor_id", "disciplina_id", "estado"],
   "/disciplinas": ["nome", "codigo", "descricao", "estado"],
   "/presencas": ["aluno_id", "horario_id", "data", "estado", "observacoes"],
   "/horarios": ["turma_id", "disciplina_turma_id", "professor_id", "sala_id", "dia_semana", "hora_inicio", "hora_fim", "observacoes"],
@@ -125,6 +137,7 @@ const primaryActions: Record<string, string> = {
   "/cursos": "Criar curso",
   "/turmas": "Criar turma",
   "/atribuicoes": "Nova atribuição",
+  "/habilitacoes-docentes": "Registar habilitação",
   "/disciplinas": "Nova disciplina",
   "/presencas": "Registar presença",
   "/horarios": "Novo horário",
@@ -168,6 +181,8 @@ export default function Workspace() {
   const [qrCode, setQrCode] = useState("");
   const [pcRecords, setPcRecords] = useState<RecordItem[]>([]);
   const [period, setPeriod] = useState("Esta semana");
+  const [interfaceSettings, setInterfaceSettings] = useState<InterfaceSettings>(DEFAULT_INTERFACE_SETTINGS);
+  const [interfaceSettingsReady, setInterfaceSettingsReady] = useState(false);
   const [campusData, setCampusData] = useState<CampusData>({
     academicYears: [],
     students: [],
@@ -183,12 +198,54 @@ export default function Workspace() {
 
   const [dashboardStatus, setDashboardStatus] = useState<DashboardStatus>({ loading: false, source: "error", error: "", updatedAt: null });
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = window.localStorage.getItem(INTERFACE_SETTINGS_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved) as Partial<InterfaceSettings>;
+          setInterfaceSettings({
+            theme: parsed.theme === "system" || parsed.theme === "light" || parsed.theme === "dark" ? parsed.theme : "light",
+            reduceMotion: parsed.reduceMotion === true,
+            largeTouchTargets: parsed.largeTouchTargets === true,
+          });
+        }
+      } catch (error) {
+        console.warn("Não foi possível carregar as preferências de interface.", error);
+      } finally {
+        setInterfaceSettingsReady(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!interfaceSettingsReady) return;
+    const root = document.documentElement;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const applyTheme = () => {
+      root.dataset.theme = interfaceSettings.theme === "system"
+        ? media.matches ? "dark" : "light"
+        : interfaceSettings.theme;
+    };
+    applyTheme();
+    root.dataset.reduceMotion = interfaceSettings.reduceMotion ? "true" : "false";
+    root.dataset.touchTargets = interfaceSettings.largeTouchTargets ? "large" : "normal";
+    if (interfaceSettings.theme === "system") media.addEventListener("change", applyTheme);
+    try {
+      window.localStorage.setItem(INTERFACE_SETTINGS_KEY, JSON.stringify(interfaceSettings));
+    } catch (error) {
+      console.warn("Não foi possível guardar as preferências de interface.", error);
+    }
+    return () => media.removeEventListener("change", applyTheme);
+  }, [interfaceSettings, interfaceSettingsReady]);
+
   const title = pageNames[pathname] ?? "Painel principal";
   const activeAcademicYear = campusData.academicYears.find((year) =>
     ["true", "ativo", "sim"].includes((year.ativo ?? "").toLocaleLowerCase("pt-PT"))
   );
   const dataRoutes = [
-    "/alunos", "/professor", "/turmas", "/atribuicoes", "/cursos", "/anos-letivos", "/disciplinas",
+    "/alunos", "/professor", "/turmas", "/atribuicoes", "/habilitacoes-docentes", "/cursos", "/anos-letivos", "/disciplinas",
     "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/qr-code", "/logs",
   ];
 
@@ -200,7 +257,7 @@ export default function Workspace() {
         "/anos-letivos", "/alunos", "/professor", "/turmas", "/disciplinas", "/presencas",
         "/horarios", "/salas", "/computadores", "/equipamentos", "/qr-code",
       ],
-      Aluno: ["/anos-letivos", "/alunos", "/presencas", "/horarios", "/computadores", "/qr-code"],
+      Aluno: ["/anos-letivos", "/alunos", "/presencas", "/horarios", "/qr-code"],
       "Funcionário": ["/anos-letivos", "/horarios", "/salas", "/computadores", "/equipamentos"],
     };
 
@@ -505,11 +562,36 @@ export default function Workspace() {
   async function markPresence(scannedCode?: string) {
     const code = (scannedCode ?? qrCode).trim();
     if (!code) {
-      setNotice("Introduza ou leia o código QR da sala.");
+      setNotice("Introduza ou leia uma etiqueta QR.");
+      return;
+    }
+
+    if (/^SALA-/i.test(code)) {
+      try {
+        const response = await fetch("/api/qr/lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          setNotice(result.error ?? "Não foi possível identificar a sala.");
+          return;
+        }
+        const room = result.room;
+        setQrCode("");
+        setNotice(`Sala identificada: ${room.nome}${room.edificio ? ` · ${room.edificio}` : ""}${room.piso ? ` · Piso ${room.piso}` : ""} · ${room.estado}.`);
+      } catch {
+        setNotice("Não foi possível comunicar com o servidor para identificar a sala.");
+      }
       return;
     }
 
     if (/^EQUIPAMENTO-/i.test(code)) {
+      if (role === "Professor") {
+        setNotice("Os QR de equipamentos são consultados pela gestão do campus.");
+        return;
+      }
       try {
         const response = await fetch("/api/qr/lookup", {
           method: "POST",
@@ -545,6 +627,11 @@ export default function Workspace() {
 
     if (/^COMPUTADOR-/i.test(code)) {
       setNotice("Este é um QR antigo de computador. Usa o QR permanente atualizado no inventário.");
+      return;
+    }
+
+    if (role !== "Aluno" && /^SC-ATTENDANCE\|/i.test(code)) {
+      setNotice("Este QR temporário é para o aluno registar a presença durante a chamada. Para isso, o aluno deve lê-lo na sua área pessoal.");
       return;
     }
 
@@ -632,7 +719,7 @@ export default function Workspace() {
             : []
       }
       searchValue={search}
-      searchPlaceholder="Pesquisar..."
+      searchPlaceholder={pathname === "/logs" ? "Pesquisar atividade, utilizador ou detalhe..." : "Pesquisar..."}
       onSearchChange={setSearch}
       showCampusInfo={showCampusInfo}
       onToggleCampusInfo={() => setShowCampusInfo((open) => !open)}
@@ -650,7 +737,16 @@ export default function Workspace() {
     >
       <div className="page-content">
           {notice && <div className={"notice " + (/não é possível|não foi possível|já tem .* associados|não pode ser eliminado/i.test(notice) ? "notice-error" : "notice-success")} role="alert"><span>{/não é possível|não foi possível|já tem .* associados|não pode ser eliminado/i.test(notice) ? "!" : "✓"}</span>{notice}<button onClick={() => setNotice("")} aria-label="Fechar">×</button></div>}
-          {pathname === "/dashboard" ? (
+          {pathname === "/logs" ? (
+            <ActivityLogsPage
+              records={campusData.logs}
+              academicYear={activeAcademicYear?.nome ?? ""}
+              search={search}
+              onClearSearch={() => setSearch("")}
+              onExport={() => downloadCsv("registos-de-atividade.csv", campusData.logs)}
+              onRefresh={() => refreshWorkspaceData(role, pathname)}
+            />
+          ) : pathname === "/dashboard" ? (
             <Dashboard role={role} profileName={profileName} period={period} setPeriod={setPeriod} campusData={campusData} status={dashboardStatus} onRefresh={() => refreshWorkspaceData(role, pathname)} />
           ) : pathname === "/perfil" ? (
             <ProfilePage profile={profileDetails} role={role} />
@@ -661,9 +757,11 @@ export default function Workspace() {
           ) : pathname === "/pc" ? (
             <PcPage />
           ) : pathname === "/relatorios" ? (
-            <ReportsPage period={period} setPeriod={setPeriod} attendance={campusData.attendance} computers={pcRecords} logs={campusData.logs} />
+            <ReportsPage period={period} setPeriod={setPeriod} attendance={campusData.attendance} computers={pcRecords} logs={campusData.logs} academicYear={activeAcademicYear ?? null} />
+          ) : pathname === "/atribuicoes" ? (
+            <TeacherAssignmentsWorkspace />
           ) : pathname === "/configuracoes" ? (
-            <SettingsPage />
+            <SettingsPage settings={interfaceSettings} onChange={setInterfaceSettings} />
           ) : (
             <>
             <DataPage
@@ -717,6 +815,94 @@ export default function Workspace() {
 
 function PageHeading({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description: string; action?: React.ReactNode }) {
   return <div className="page-heading"><div>{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1><p>{description}</p></div>{action}</div>;
+}
+
+function activityDateKey(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+function formatActivityDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value || "Data indisponível";
+  return new Intl.DateTimeFormat("pt-PT", { timeZone: "Europe/Lisbon", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+}
+
+function ActivityLogsPage({ records, academicYear, search, onClearSearch, onExport, onRefresh }: {
+  records: RecordItem[]; academicYear: string; search: string; onClearSearch: () => void; onExport: () => void; onRefresh: () => void;
+}) {
+  const [moduleFilter, setModuleFilter] = useState("Todos os módulos");
+  const [activityFilter, setActivityFilter] = useState("Todas as atividades");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [selected, setSelected] = useState<RecordItem | null>(null);
+  const todayKey = activityDateKey(new Date().toISOString());
+  const modules = [...new Set(records.map((record) => record.modulo).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-PT"));
+  const activities = [...new Set(records.map((record) => record.atividade).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-PT"));
+  const todayCount = records.filter((record) => activityDateKey(record.data) === todayKey).length;
+  const filtered = records.filter((record) => {
+    const query = search.toLocaleLowerCase("pt-PT").trim();
+    const dateKey = activityDateKey(record.data);
+    const textMatches = !query || Object.values(record).some((value) => String(value).toLocaleLowerCase("pt-PT").includes(query));
+    return textMatches && (moduleFilter === "Todos os módulos" || record.modulo === moduleFilter) &&
+      (activityFilter === "Todas as atividades" || record.atividade === activityFilter) &&
+      (!fromDate || (dateKey && dateKey >= fromDate)) && (!toDate || (dateKey && dateKey <= toDate));
+  });
+
+  useEffect(() => {
+    if (!selected) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setSelected(null); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [selected]);
+
+  const details: [string, string][] = selected ? [
+    ["Atividade", selected.atividade], ["Utilizador", selected.utilizador || "Sistema"],
+    ["Módulo", selected.modulo], ["Destino / entidade", selected.destino],
+    ["Descrição", selected.descricao], ["Data e hora (Lisboa)", formatActivityDate(selected.data)],
+    ["ID do registo", selected.id], ["ID do utilizador", selected.utilizadorId],
+  ].filter((item): item is [string, string] => Boolean(item[1])) : [];
+
+  return <>
+    <PageHeading eyebrow="AUDITORIA DO CAMPUS" title="Registos de atividade" description="Pesquise e consulte o histórico de ações registadas no sistema." action={<div className="page-heading-actions"><button type="button" className="button button-secondary" onClick={onRefresh}>↻ Atualizar</button><button type="button" className="button button-primary" onClick={onExport}>↓ Exportar CSV</button></div>} />
+    <section className="stat-grid stat-grid-three activity-log-stats" aria-label="Resumo dos registos">
+      <article className="stat-card"><div className="stat-icon violet">≡</div><div className="stat-meta">Total de registos</div><strong>{records.length}</strong><small>Histórico disponível</small></article>
+      <article className="stat-card"><div className="stat-icon green">◷</div><div className="stat-meta">Atividades hoje</div><strong>{todayCount}</strong><small>Data local · Lisboa</small></article>
+      <article className="stat-card"><div className="stat-icon amber">▣</div><div className="stat-meta">Ano letivo ativo</div><strong className="activity-year-value">{academicYear || "—"}</strong><small>{academicYear ? "Contexto do campus" : "Sem ano letivo ativo"}</small></article>
+    </section>
+    <section className="surface activity-log-filters" aria-label="Filtros dos registos">
+      <label>Módulo<select className="select-control" value={moduleFilter} onChange={(event) => setModuleFilter(event.target.value)}><option>Todos os módulos</option>{modules.map((item) => <option key={item}>{item}</option>)}</select></label>
+      <label>Atividade<select className="select-control" value={activityFilter} onChange={(event) => setActivityFilter(event.target.value)}><option>Todas as atividades</option>{activities.map((item) => <option key={item}>{item}</option>)}</select></label>
+      <label>De<input className="field-control" type="date" value={fromDate} max={toDate || undefined} onChange={(event) => setFromDate(event.target.value)} /></label>
+      <label>Até<input className="field-control" type="date" value={toDate} min={fromDate || undefined} onChange={(event) => setToDate(event.target.value)} /></label>
+      {(moduleFilter !== "Todos os módulos" || activityFilter !== "Todas as atividades" || fromDate || toDate || search) && <button type="button" className="button button-secondary activity-log-clear" onClick={() => { setModuleFilter("Todos os módulos"); setActivityFilter("Todas as atividades"); setFromDate(""); setToDate(""); onClearSearch(); }}>Limpar filtros</button>}
+    </section>
+    <section className="surface table-surface activity-log-table-surface">
+      <div className="activity-log-table-heading"><div><h2>Histórico</h2><p>{filtered.length} de {records.length} registos</p></div><span className="activity-log-live"><i /> Mais recentes primeiro</span></div>
+      <div className="table-wrap activity-log-table-wrap"><table className="data-table activity-log-table"><thead><tr><th>Atividade</th><th>Utilizador</th><th>Módulo</th><th>Data e hora</th><th><span className="sr-only">Detalhes</span></th></tr></thead><tbody>
+        {filtered.map((record, index) => <tr key={record.id || `${record.data}-${index}`}>
+          <td data-label="Atividade"><strong className="activity-log-action">{record.atividade || "Atividade sem nome"}</strong>{record.descricao && <span className="activity-log-description">{record.descricao}</span>}</td>
+          <td data-label="Utilizador">{record.utilizador || <span className="muted">Sistema</span>}</td>
+          <td data-label="Módulo"><span className="activity-log-module">{record.modulo || "Sistema"}</span></td>
+          <td data-label="Data e hora"><time dateTime={record.data}>{formatActivityDate(record.data)}</time></td>
+          <td data-label="Detalhes"><button type="button" className="activity-log-details-button" onClick={() => setSelected(record)} aria-label={`Ver detalhes: ${record.atividade || "atividade"}`}>Ver detalhes <span aria-hidden="true">↗</span></button></td>
+        </tr>)}
+      </tbody></table>
+      {filtered.length === 0 && <div className="empty-state"><span>⌕</span><strong>{records.length ? "Não encontrámos resultados" : "Ainda não existem registos"}</strong><p>{records.length ? "Altere a pesquisa ou os filtros e tente novamente." : "Quando houver atividade registada, o histórico aparecerá aqui."}</p></div>}
+      </div>
+      {filtered.length > 0 && <div className="table-footer"><span>A mostrar <strong>{filtered.length}</strong> de <strong>{records.length}</strong> registos</span></div>}
+    </section>
+    {selected && <div className="modal-backdrop activity-log-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
+      <section className="modal-card activity-log-modal" role="dialog" aria-modal="true" aria-labelledby="activity-log-modal-title">
+        <div className="modal-heading"><div><div className="eyebrow">DETALHES DO REGISTO</div><h2 id="activity-log-modal-title">{selected.atividade || "Atividade"}</h2></div><button type="button" className="icon-button close-button" onClick={() => setSelected(null)} aria-label="Fechar detalhes">×</button></div>
+        <dl className="activity-log-detail-list">{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <div className="modal-footer"><button type="button" className="button button-primary" onClick={() => setSelected(null)}>Fechar</button></div>
+      </section>
+    </div>}
+  </>;
 }
 
 
@@ -1137,7 +1323,7 @@ function AdminDashboard({ period, setPeriod, campusData, status, onRefresh }: {
         <div className="pc-footnote"><span className="live-pulse" /> Estado consultado no Supabase</div>
       </article>
       <article className="surface activity-card"><div className="surface-heading"><div><h2>Atividade recente</h2><p>Últimas ações registadas no sistema</p></div><Link className="text-link" href="/logs">Ver atividade ↗</Link></div>
-        <div className="activity-list">{campusData.logs.slice(0, 4).map((item, index) => <Activity key={item.id ?? (item.data + "-" + index)} icon={item.atividade.toLocaleLowerCase().includes("presença") ? "✓" : item.atividade.toLocaleLowerCase().includes("pc") ? "▣" : "▦"} tone={index === 0 ? "green" : "violet"} title={item.atividade} detail={(item.utilizador || "Sistema") + " · " + item.destino} time={new Date(item.data).toLocaleString("pt-PT")} />)}</div>
+        <div className="activity-list">{campusData.logs.slice(0, 4).map((item, index) => <Activity key={item.id ?? (item.data + "-" + index)} icon={item.atividade.toLocaleLowerCase().includes("presença") ? "✓" : item.atividade.toLocaleLowerCase().includes("pc") ? "▣" : "▦"} tone={index === 0 ? "green" : "violet"} title={item.atividade} detail={(item.utilizador || "Sistema") + " · " + (item.modulo || item.destino) + (item.descricao ? " · " + item.descricao : "")} time={formatActivityDate(item.data)} />)}</div>
         {campusData.logs.length === 0 && <p className="muted">Ainda não existem registos de atividade.</p>}
       </article>
       <article className="surface schedule-card"><div className="surface-heading"><div><h2>Próximas aulas</h2><p>Horários registados no campus</p></div><Link className="text-link" href="/horarios">Ver horário ↗</Link></div>
@@ -1425,7 +1611,7 @@ function DataPage({
     <PageHeading
       eyebrow={pathname === "/alunos" ? "GESTÃO ACADÉMICA" : "GESTÃO DO CAMPUS"}
       title={title}
-      description={descriptionFor(pathname)}
+      description={descriptionFor(pathname, role)}
       action={
         pathname === "/alunos" && canManageStudents
           ? <Link className="button button-primary" href="/utilizadores?novo=aluno"><span>＋</span>Criar aluno</Link>
@@ -1511,7 +1697,7 @@ function DataPage({
       </section>
     )}
     <div className="toolbar"><div className="result-count"><strong>{pathname === "/horarios" ? visibleRecords.length : allRecords.length}</strong> registos <span>·</span> {pathname === "/anos-letivos" ? (activeAcademicYearName ? "ano letivo " + activeAcademicYearName : "sem ano letivo ativo") : activeAcademicYearName ? "ano letivo " + activeAcademicYearName : "gestão do campus"}</div><div className="toolbar-actions">{statuses.length > 0 && <select className="select-control" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filtrar por estado"><option>Todos os estados</option>{statuses.map((status) => <option key={status}>{status}</option>)}</select>}<button className="button button-secondary" onClick={() => downloadCsv(`${pathname.slice(1)}.csv`, allRecords)}>↓ Exportar CSV</button></div></div>
-    {pathname === "/horarios" ? (
+    {pathname === "/qr-code" ? <QrOrganizationView records={records} /> : pathname === "/horarios" ? (
       <section className="surface timetable-week-surface" aria-label="Horário semanal">
         <div className="timetable-calendar-toolbar">
           <div><strong>Semana de aulas</strong><span>{timetableWeekLabel}</span></div>
@@ -1638,8 +1824,63 @@ function DataPage({
       {(role === "Administrador" || role === "Administrador Adjunto") && <PcDeviceManager computers={allRecords} />}
     </>}
     {pathname === "/equipamentos" && <section className="surface lower-panel"><div className="surface-heading"><div><h2>Estado dos equipamentos</h2><p>Inventário separado dos computadores</p></div></div><div className="pc-state-grid">{["Operacional", "Em manutenção", "Avariado", "Inativo"].map((state) => <span className={`pc-state ${statusTone(state)}`} key={state}><i />{state}<strong>{allRecords.filter((record) => (record.__estado_db || record.estado) === state).length}</strong></span>)}</div></section>}
-    {pathname === "/qr-code" && <section className="surface lower-panel"><div className="surface-heading"><div><h2>Leitura rápida</h2><p>Introduza ou leia um código de sala ativo para registar a presença do utilizador atual.</p></div></div><form className="scan-row" onSubmit={(event) => { event.preventDefault(); onScan(); }}><input className="field-control" value={qrCode} onChange={(event) => setQrCode(event.target.value)} placeholder="Código do QR da sala" aria-label="Código QR da sala" /><button className="button button-primary">▦ Ler código</button><QrScanner onDetected={onScan} /></form></section>}
+    {pathname === "/qr-code" && <section className="surface lower-panel"><div className="surface-heading"><div><h2>Leitura rápida</h2><p>{role === "Professor" ? "Lê aqui os QR das salas atribuídas às tuas aulas. Para marcar presença, usa o QR temporário da chamada na área de presenças." : "Lê um QR de sala ou equipamento para consultar o respetivo registo. O QR permanente de um PC abre o fluxo de acesso ao posto."}</p></div></div><form className="scan-row" onSubmit={(event) => { event.preventDefault(); onScan(); }}><input className="field-control" value={qrCode} onChange={(event) => setQrCode(event.target.value)} placeholder={role === "Professor" ? "Código QR de uma sala das tuas aulas" : "Código QR de sala ou equipamento"} aria-label={role === "Professor" ? "Código QR de uma sala das tuas aulas" : "Código QR de sala ou equipamento"} /><button className="button button-primary">▦ Identificar QR</button><QrScanner onDetected={onScan} /></form></section>}
   </>;
+}
+
+function QrOrganizationView({ records }: { records: RecordItem[] }) {
+  const [printRoomId, setPrintRoomId] = useState("");
+  const roomGroups = new Map<string, { id: string; name: string; records: RecordItem[] }>();
+  for (const record of records) {
+    const roomId = record.sala_id || record.sala || "unassigned";
+    const roomName = record.sala || "Sala não atribuída";
+    const group = roomGroups.get(roomId) ?? { id: roomId, name: roomName, records: [] };
+    group.records.push(record);
+    roomGroups.set(roomId, group);
+  }
+  const groups = [...roomGroups.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-PT"));
+  function printRoom(id: string) {
+    setPrintRoomId(id);
+    window.setTimeout(() => window.print(), 100);
+  }
+  useEffect(() => {
+    if (!printRoomId) return;
+    const clearPrintSelection = () => setPrintRoomId("");
+    window.addEventListener("afterprint", clearPrintSelection);
+    return () => window.removeEventListener("afterprint", clearPrintSelection);
+  }, [printRoomId]);
+  return <div className="qr-management">
+    {groups.length === 0 ? <section className="surface empty-state"><strong>Não há etiquetas QR para apresentar</strong><p>Os QR de acesso aos computadores e o inventário aparecem aqui para os perfis de gestão.</p></section> : (
+      <div className="qr-room-list" aria-label="Códigos QR organizados por sala">
+        {groups.map((group) => {
+          const roomQr = group.records.filter((record) => record.código?.startsWith("SALA-"));
+          const computerQrs = group.records.filter((record) => record.código?.startsWith("COMPUTADOR-"));
+          const equipmentQrs = group.records.filter((record) => record.código?.startsWith("EQUIPAMENTO-"));
+          const printing = printRoomId === group.id;
+          return <section className="surface qr-room-card" data-print-target={printing ? "true" : "false"} key={group.id}>
+            <header className="qr-room-heading">
+              <div><span className="eyebrow">SALA</span><h2>{group.name}</h2><p>{group.records.length} {group.records.length === 1 ? "etiqueta" : "etiquetas"} nesta sala</p></div>
+              <button type="button" className="button button-secondary qr-print-button" onClick={() => printRoom(group.id)}>Imprimir etiquetas desta sala</button>
+            </header>
+            {roomQr.length > 0 && <QrLabelGroup title="Identificação da sala" hint="Etiqueta fixa para identificar este espaço." records={roomQr} />}
+            {computerQrs.length > 0 && <QrLabelGroup title="Acesso aos computadores" hint="QR permanente do posto; o acesso continua a exigir o código temporário." records={computerQrs} />}
+            {equipmentQrs.length > 0 && <QrLabelGroup title="Equipamentos" hint="Etiqueta para identificar equipamentos registados nesta sala." records={equipmentQrs} />}
+          </section>;
+        })}
+      </div>
+    )}
+  </div>;
+}
+function QrLabelGroup({ title, hint, records }: { title: string; hint: string; records: RecordItem[] }) {
+  return <section className="qr-label-group" aria-label={title}>
+    <div className="qr-label-group-heading"><div><h3>{title}</h3><p>{hint}</p></div><span>{records.length}</span></div>
+    <div className="qr-label-grid">
+      {records.map((record) => <article className="qr-label-card" key={record.id || record.código}>
+        <QrImage value={record.__qr_value || record.código || ""} />
+        <div className="qr-label-copy"><strong>{record.destino || record.tipo}</strong><span>{record.tipo === "Computador" ? "Acesso ao PC" : record.tipo || "QR"}</span><code>{record.código}</code></div>
+      </article>)}
+    </div>
+  </section>;
 }
 
 function formatAcademicDate(value: string) {
@@ -1654,7 +1895,10 @@ function formatAcademicDate(value: string) {
   }).format(parsed);
 }
 
-function descriptionFor(pathname: string) {
+function descriptionFor(pathname: string, role?: Role) {
+  if (pathname === "/qr-code" && role === "Professor") {
+    return "Consulta os QR das salas atribuídas às tuas aulas. As presenças são iniciadas na chamada da turma.";
+  }
   const descriptions: Record<string, string> = {
     "/utilizadores": "Gira contas, perfis e permissões de acesso à plataforma.",
     "/alunos": "Consulte e atualize os dados dos alunos inscritos no campus.",
@@ -1668,7 +1912,7 @@ function descriptionFor(pathname: string) {
     "/salas": "Gira os espaços, a capacidade e os equipamentos disponíveis.",
     "/computadores": "Gira o inventário dos computadores, o número de série, a sala e o estado de funcionamento.",
     "/equipamentos": "Gira os projetores, monitores, impressoras, quadros interativos e outros equipamentos do campus, num inventário separado dos computadores.",
-    "/qr-code": "Crie e gira os códigos QR para salas e computadores.",
+    "/qr-code": "Consulte e leia os códigos QR das salas, computadores e equipamentos.",
     "/logs": "Histórico de ações e eventos registados na plataforma.",
   };
   return descriptions[pathname] ?? "Consulte e gira a informação do seu campus.";
@@ -1694,6 +1938,8 @@ function RecordModal({ title, resource, fields, initialValues, onClose, onSubmit
           ? ({ nome: "Nome do equipamento", sala_id: "Sala", tipo: "Tipo de equipamento", numero_inventario: "Número de inventário", marca: "Marca", modelo: "Modelo", numero_serie: "Número de série", estado: "Estado", observacoes: "Observações" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
           : resource === "/atribuicoes"
         ? ({ professor_id: "Professor", disciplina_turma_id: "Disciplina e turma" } as Record<string, string>)[field] ?? field
+        : resource === "/habilitacoes-docentes"
+          ? ({ professor_id: "Professor", disciplina_id: "Disciplina", estado: "Estado da habilitação" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
           : resource === "/horarios"
         ? ({ turma_id: "Turma", disciplina_turma_id: "Disciplina da turma", professor_id: "Professor", sala_id: "Sala", dia_semana: "Dia da semana", hora_inicio: "Hora de início", hora_fim: "Hora de fim", observacoes: "Observações" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
       : resource === "/turmas"
@@ -1712,6 +1958,7 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
     turma_id: "turmas",
     disciplina_turma_id: "disciplinas_turmas",
     professor_id: "professores",
+    disciplina_id: "disciplinas",
     aluno_id: "alunos",
     horario_id: "horarios",
   };
@@ -1723,7 +1970,6 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
   useEffect(() => {
     let active = true;
     if (!lookupKey) {
-      setOptions([]);
       return () => { active = false; };
     }
     void readLookupRecords(lookupKey).then((loaded) => {
@@ -1735,7 +1981,7 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
       }
     });
     return () => { active = false; };
-  }, [lookupKey]);
+  }, [lookupKey, resource, field]);
 
   const optionalFields = [
     "observacoes", "equipamentos", "encarregado de educação",
@@ -1748,7 +1994,7 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
     className: "field-control",
     required: !optionalFields.includes(field),
     name: field,
-    defaultValue: initialValue ?? (resource === "/disciplinas" && field === "estado" ? "Ativa" : resource === "/cursos" && field === "estado" ? "Ativo" : resource === "/turmas" && field === "estado" ? "Ativa" : resource === "/turmas" && field === "capacidade" ? "30" : ""),
+    defaultValue: initialValue ?? (resource === "/disciplinas" && field === "estado" ? "Ativa" : resource === "/cursos" && field === "estado" ? "Ativo" : resource === "/turmas" && field === "estado" ? "Ativa" : resource === "/habilitacoes-docentes" && field === "estado" ? "Ativo" : resource === "/turmas" && field === "capacidade" ? "30" : ""),
   };
 
   if (lookupKey) {
@@ -1806,7 +2052,11 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
     }
     const renderedOptions = resource === "/turmas" && field === "professor_coordenador_id" && !initialValue
       ? options.filter((option) => !option.label.includes("(inativo)"))
-      : options;
+      : resource === "/habilitacoes-docentes" && field === "professor_id"
+        ? options.filter((option) => !option.label.includes("(inativo)"))
+        : resource === "/habilitacoes-docentes" && field === "disciplina_id"
+          ? options.filter((option) => !option.label.includes("(inativa)"))
+          : options;
     return <select {...common}>
       <option value="">Selecionar...</option>
       {renderedOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
@@ -1903,9 +2153,9 @@ function ComputerSessionOverview({ role }: { role: Role }) {
   }
 
   useEffect(() => {
-    void loadOverview();
+    const initialLoad = window.setTimeout(() => { void loadOverview(); }, 0);
     const interval = window.setInterval(() => void loadOverview(), 30000);
-    return () => window.clearInterval(interval);
+    return () => { window.clearTimeout(initialLoad); window.clearInterval(interval); };
   }, []);
 
   return (
@@ -1961,7 +2211,8 @@ function PcDeviceManager({ computers }: { computers: RecordItem[] }) {
   }
 
   useEffect(() => {
-    void loadDevices();
+    const timer = window.setTimeout(() => { void loadDevices(); }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   async function prepareDevice() {
@@ -2107,7 +2358,8 @@ function StudentPcAccess() {
   }
 
   useEffect(() => {
-    void refreshCodes();
+    const timer = window.setTimeout(() => { void refreshCodes(); }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   async function cancelCode() {
@@ -2133,7 +2385,12 @@ function StudentPcAccess() {
     }
   }
 
-  const hasActiveCode = Boolean(activeCode && new Date(activeCode.expiresAt).getTime() > Date.now());
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, []);
+  const hasActiveCode = Boolean(activeCode && new Date(activeCode.expiresAt).getTime() > now);
 
   return (
     <article className="surface student-pc-access">
@@ -2206,12 +2463,12 @@ function StudentPage({
         <div className="qr-visual" aria-hidden="true"><span>▦</span><i>✦</i></div>
         <div className="eyebrow">ASSIDUIDADE</div>
         <h2>Regista a tua presença</h2>
-        <p>Lê o código QR da sala durante uma aula que esteja no teu horário.</p>
+        <p>Digitaliza o QR temporário projetado pelo professor durante uma aula do teu horário.</p>
         <label className="input-label" htmlFor="qr-input">Código da sala</label>
-        <input id="qr-input" className="field-control" value={qrCode} onChange={(event) => setQrCode(event.target.value)} placeholder="Ler ou introduzir o código da sala" />
+        <input id="qr-input" className="field-control" value={qrCode} onChange={(event) => setQrCode(event.target.value)} placeholder="Ler o QR temporário apresentado na sala" />
         <button className="button button-primary button-full" onClick={() => onScan()}>▦ Registar presença</button>
         <QrScanner onDetected={onScan} />
-        <small className="privacy-note">A presença só é aceite para uma sala e horário válidos para a tua conta.</small>
+        <small className="privacy-note">O código muda regularmente e só é válido para a chamada ativa da tua aula. Se não tens telemóvel, o professor regista a tua presença.</small>
       </article>
 
       <div className="student-side">
@@ -2300,35 +2557,38 @@ function PcPage() {
   </>;
 }
 
-function dateIsInPeriod(value: string, period: string) {
+function parseReportDate(value: string) {
   const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
   const ptMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
-  let date: Date;
   if (isoMatch) {
-    date = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
-  } else if (ptMatch) {
-    date = new Date(Number(ptMatch[3]), Number(ptMatch[2]) - 1, Number(ptMatch[1]));
-  } else {
-    return false;
+    return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
   }
+  if (ptMatch) return new Date(Number(ptMatch[3]), Number(ptMatch[2]) - 1, Number(ptMatch[1]));
+  return null;
+}
 
+function dateIsInPeriod(value: string, period: string, academicYear: RecordItem | null) {
+  const date = parseReportDate(value);
+  if (!date) return false;
   const today = new Date();
-  if (period === "Este período letivo") return date.getFullYear() === today.getFullYear();
+  if (period === "Este período letivo") {
+    const start = academicYear?.data_inicio ? parseReportDate(academicYear.data_inicio) : null;
+    const end = academicYear?.data_fim ? parseReportDate(academicYear.data_fim) : null;
+    return Boolean(start && end && date >= start && date <= end);
+  }
   if (period === "Este mês") return date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth();
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
   const finish = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
   return date >= start && date < finish;
 }
 
-function ReportsPage({ period, setPeriod, attendance, computers, logs }: { period: string; setPeriod: (value: string) => void; attendance: RecordItem[]; computers: RecordItem[]; logs: RecordItem[] }) {
+function ReportsPage({ period, setPeriod, attendance, computers, logs, academicYear }: { period: string; setPeriod: (value: string) => void; attendance: RecordItem[]; computers: RecordItem[]; logs: RecordItem[]; academicYear: RecordItem | null }) {
   const [selectedClass, setSelectedClass] = useState("Todas as turmas");
   const [reportType, setReportType] = useState("Resumo geral");
   const reportAttendance = attendance.filter((item) =>
-    dateIsInPeriod(item.data, period) && (selectedClass === "Todas as turmas" || item.turma === selectedClass),
+    dateIsInPeriod(item.data, period, academicYear) && (selectedClass === "Todas as turmas" || item.turma === selectedClass),
   );
-  const periodLogs = logs.filter((item) => dateIsInPeriod(item.data, period));
-  const pcLogs = periodLogs.filter((item) => item.atividade.toLocaleLowerCase().includes("pc") || item.atividade.toLocaleLowerCase().includes("equipamento"));
-  const qrLogs = periodLogs.filter((item) => item.atividade.toLocaleLowerCase().includes("qr") || item.atividade.toLocaleLowerCase().includes("presença"));
+  const periodLogs = logs.filter((item) => dateIsInPeriod(item.data, period, academicYear));
   const classes = [...new Set(attendance.map((item) => item.turma).filter(Boolean))];
   const grouped = reportAttendance.reduce<Record<string, { present: number; total: number }>>((result, item) => {
     const group = result[item.turma] ?? { present: 0, total: 0 };
@@ -2337,42 +2597,56 @@ function ReportsPage({ period, setPeriod, attendance, computers, logs }: { perio
     result[item.turma] = group;
     return result;
   }, {});
-  const exportRows = reportType === "Presenças" ? reportAttendance : reportType === "Utilização de PCs" ? pcLogs : reportType === "Scans QR" ? qrLogs : periodLogs;
+  const reportNeedsUnavailableHistory = reportType === "Utilização de PCs" || reportType === "Scans QR";
+  const exportRows = reportNeedsUnavailableHistory ? [] : reportType === "Presenças" ? reportAttendance : periodLogs;
 
   return <>
-    <PageHeading eyebrow="ANÁLISE E DESEMPENHO" title="Relatórios" description="Resumo calculado a partir dos registos existentes no Supabase." action={<button className="button button-primary" onClick={() => downloadCsv("relatorio-smart-campus.csv", exportRows)}>↓ Exportar CSV</button>} />
+    <PageHeading eyebrow="ANÁLISE E DESEMPENHO" title="Relatórios" description="Resumo calculado a partir dos registos existentes no Supabase." action={<button className="button button-primary" disabled={reportNeedsUnavailableHistory} onClick={() => downloadCsv("relatorio-smart-campus.csv", exportRows)}>↓ Exportar CSV</button>} />
     <section className="report-filters surface">
       <label>Período<select className="select-control" value={period} onChange={(event) => setPeriod(event.target.value)}><option>Esta semana</option><option>Este mês</option><option>Este período letivo</option></select></label>
-      <label>Turma<select className="select-control" value={selectedClass} onChange={(event) => setSelectedClass(event.target.value)}><option>Todas as turmas</option>{classes.map((className) => <option key={className}>{className}</option>)}</select></label>
+      <label>Turma<select className="select-control" disabled={reportNeedsUnavailableHistory} value={selectedClass} onChange={(event) => setSelectedClass(event.target.value)}><option>Todas as turmas</option>{classes.map((className) => <option key={className}>{className}</option>)}</select></label>
       <label>Tipo de relatório<select className="select-control" value={reportType} onChange={(event) => setReportType(event.target.value)}><option>Resumo geral</option><option>Presenças</option><option>Utilização de PCs</option><option>Scans QR</option></select></label>
     </section>
-    <section className="stat-grid stat-grid-three">
+    {!reportNeedsUnavailableHistory && <section className="stat-grid stat-grid-three">
       <article className="stat-card"><div className="stat-icon violet">✓</div><div className="stat-meta">Presenças no período</div><strong>{reportAttendance.length}</strong><small>Registos de presenças</small></article>
-      <article className="stat-card"><div className="stat-icon blue">▣</div><div className="stat-meta">Equipamentos monitorizados</div><strong>{computers.length}</strong><small>Registos no inventário</small></article>
+      <article className="stat-card"><div className="stat-icon blue">▣</div><div className="stat-meta">Equipamentos no inventário</div><strong>{computers.length}</strong><small>Registos no inventário</small></article>
       <article className="stat-card"><div className="stat-icon amber">▦</div><div className="stat-meta">Atividades no período</div><strong>{periodLogs.length}</strong><small>Registos de atividade reais</small></article>
-    </section>
-    <section className="surface lower-panel">
+    </section>}
+    {reportNeedsUnavailableHistory ? <section className="surface lower-panel" role="status">
+      <div className="surface-heading"><div><h2>{reportType}</h2><p>Esta informação ainda não é recolhida pelo sistema.</p></div></div>
+      <div className="empty-state"><strong>Sem histórico disponível</strong><p>{reportType === "Utilização de PCs" ? "O sistema apresenta o estado atual dos computadores, mas ainda não guarda o histórico de sessões necessário para este relatório." : "As presenças são guardadas sem a origem do registo; por isso, ainda não é possível distinguir scans QR de outros registos."}</p></div>
+    </section> : <section className="surface lower-panel">
       <div className="surface-heading"><div><h2>Resumo de assiduidade por turma</h2><p>Dados agregados · {period.toLocaleLowerCase("pt-PT")}</p></div><button className="button button-secondary" onClick={() => downloadCsv("presencas-smart-campus.csv", reportAttendance)}>↓ Descarregar CSV</button></div>
       {Object.keys(grouped).length ? <div className="report-bars">{Object.entries(grouped).map(([name, value]) => { const percentage = Math.round((value.present / value.total) * 100); return <div key={name}><span>{name}</span><i><b style={{ width: percentage + "%" }} /></i><strong>{percentage}%</strong></div>; })}</div> : <div className="empty-state"><strong>Sem dados para este período</strong><p>As presenças serão apresentadas aqui quando forem registadas.</p></div>}
-    </section>
+    </section>}
   </>;
 }
 
 
-function SettingsPage() {
-  const [saved, setSaved] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    const form = formRef.current;
-    if (!form) return;
-    const settings = readDemoValue("smartcampus_settings", { institution: "Escola Profissional do Infante", year: "2026/2027", email: "secretaria@escola.pt", notifications: true });
-    for (const [name, value] of Object.entries(settings)) {
-      const field = form.elements.namedItem(name);
-      if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) {
-        if (field instanceof HTMLInputElement && field.type === "checkbox") field.checked = Boolean(value);
-        else field.value = String(value);
-      }
-    }
-  }, []);
-  return <><PageHeading eyebrow="PREFERÊNCIAS" title="Configurações" description="Personalize a experiência do Smart Campus." /><section className="surface settings-panel"><div className="surface-heading"><div><h2>Dados da escola</h2><p>Informação geral apresentada aos utilizadores</p></div></div><form ref={formRef} onSubmit={(event) => {event.preventDefault(); const values = new FormData(event.currentTarget); writeDemoValue("smartcampus_settings", { institution: String(values.get("institution") ?? ""), year: String(values.get("year") ?? ""), email: String(values.get("email") ?? ""), notifications: values.has("notifications") }); setSaved(true); window.setTimeout(() => setSaved(false), 3000);}}><div className="form-grid"><label>Nome da instituição<input className="field-control" name="institution" defaultValue="Escola Profissional do Infante" required /></label><label>Ano letivo<select className="field-control" name="year" defaultValue="2026/2027"><option>2026/2027</option><option>2027/2028</option></select></label><label>Email de contacto<input className="field-control" name="email" type="email" defaultValue="secretaria@escola.pt" /></label><label>Fuso horário<select className="field-control" defaultValue="Europe/Lisbon"><option value="Europe/Lisbon">Lisboa (GMT+00:00)</option></select></label></div><div className="settings-toggle"><div><strong>Notificações de atividade</strong><small>Receber alertas de assiduidade e computadores.</small></div><input name="notifications" aria-label="Ativar notificações" type="checkbox" defaultChecked /></div><div className="settings-footer">{saved && <span className="success-text">✓ Alterações guardadas</span>}<button className="button button-primary">Guardar alterações</button></div></form></section></>;
+function SettingsPage({ settings, onChange }: { settings: InterfaceSettings; onChange: (value: InterfaceSettings) => void }) {
+  const update = (patch: Partial<InterfaceSettings>) => onChange({ ...settings, ...patch });
+
+  return <>
+    <PageHeading eyebrow="PREFERÊNCIAS DA INTERFACE" title="Configurações" description="Personaliza o aspeto e os controlos do Smart Campus. As alterações aplicam-se de imediato." />
+    <section className="settings-preferences" aria-label="Preferências da interface">
+      <article className="surface settings-preference-card">
+        <div className="settings-preference-icon" aria-hidden="true">◐</div>
+        <div className="settings-preference-copy"><h2>Tema</h2><p>Escolhe como a aplicação aparece neste dispositivo.</p></div>
+        <label className="settings-choice"><span className="sr-only">Tema da aplicação</span><select className="field-control" value={settings.theme} onChange={(event) => update({ theme: event.target.value as InterfaceSettings["theme"] })}><option value="system">Igual ao dispositivo</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
+      </article>
+      <article className="surface settings-preference-card">
+        <div className="settings-preference-icon" aria-hidden="true">✦</div>
+        <div className="settings-preference-copy"><h2>Efeitos e movimento</h2><p>Reduz animações e transições em toda a aplicação.</p></div>
+        <label className="settings-switch"><span className="sr-only">Reduzir animações</span><input type="checkbox" role="switch" checked={settings.reduceMotion} onChange={(event) => update({ reduceMotion: event.target.checked })} /><i aria-hidden="true" /></label>
+      </article>
+      <article className="surface settings-preference-card">
+        <div className="settings-preference-icon" aria-hidden="true">▣</div>
+        <div className="settings-preference-copy"><h2>Controlos para telemóvel</h2><p>Aumenta a área de toque de botões e campos em ecrãs pequenos.</p></div>
+        <label className="settings-switch"><span className="sr-only">Aumentar controlos táteis</span><input type="checkbox" role="switch" checked={settings.largeTouchTargets} onChange={(event) => update({ largeTouchTargets: event.target.checked })} /><i aria-hidden="true" /></label>
+      </article>
+    </section>
+    <div className="settings-preferences-footer" role="status">✓ Preferências guardadas neste dispositivo</div>
+    <button className="button button-secondary settings-reset" type="button" onClick={() => onChange(DEFAULT_INTERFACE_SETTINGS)}>Restaurar predefinições</button>
+  </>;
 }
+
