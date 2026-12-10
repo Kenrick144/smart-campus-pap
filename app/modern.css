@@ -2512,3 +2512,10 @@ html[data-theme="dark"] .settings-preference-icon { background: #16395d; color: 
 .table-footer button { min-height: 44px; }
 .qr-workflow,
 .qr-label-card { border-radius: 16px; }
+.main-nav { overflow-x: hidden; }
+html[data-theme="dark"] .eyebrow { color: var(--muted); }
+html[data-theme="dark"] .admin-dashboard-hero-copy .eyebrow { color: #60a5fa; }
+html[data-theme="dark"] .qr-room-heading h2 { color: var(--ink); }
+html[data-theme="dark"] .form-grid label,
+html[data-theme="dark"] .report-filters label,
+html[data-theme="dark"] .input-label { color: var(--ink); }
