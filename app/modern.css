@@ -2624,3 +2624,7 @@ html[data-theme="dark"] .attendance-history { border-color: var(--line); backgro
 html[data-theme="dark"] .attendance-history p { color: var(--muted); }
 html[data-theme="dark"] .notice-success { border-color: #285b42; background: #173526; color: #a4d5b7; }
 html[data-theme="dark"] .notice-error { border-color: #70413b; background: #3b2827; color: #ffd2cc; }
+@media (max-width: 600px) {
+  .users-workspace .users-stat-grid .stat-meta { font-size: 13px; }
+  .users-workspace .users-stat-grid .stat-card > small { font-size: 12px; }
+}
