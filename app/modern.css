@@ -2653,3 +2653,8 @@ html[data-theme="dark"] .classes-table tbody tr:hover td:last-child { background
 .user-form-grid .form-field label,
 .user-form-actions .button { font-size: 14px; }
 .user-form-grid .field-control { min-height: 44px; font-size: 16px; }
+@media (max-width: 760px) {
+  .login-screen { display: flex; flex-direction: column; min-height: 100vh; }
+  .login-showcase { display: none; }
+  .login-panel { flex: 1; padding: 85px 24px 32px; }
+}
