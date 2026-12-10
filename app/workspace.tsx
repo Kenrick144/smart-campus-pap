@@ -19,7 +19,7 @@ type InterfaceSettings = {
   reduceMotion: boolean;
   largeTouchTargets: boolean;
 };
-const DEFAULT_INTERFACE_SETTINGS: InterfaceSettings = { theme: "system", reduceMotion: false, largeTouchTargets: false };
+const DEFAULT_INTERFACE_SETTINGS: InterfaceSettings = { theme: "light", reduceMotion: false, largeTouchTargets: false };
 const INTERFACE_SETTINGS_KEY = "smart-campus-interface-settings";
 
 type StudentClassOption = {
@@ -205,7 +205,7 @@ export default function Workspace() {
         if (saved) {
           const parsed = JSON.parse(saved) as Partial<InterfaceSettings>;
           setInterfaceSettings({
-            theme: parsed.theme === "light" || parsed.theme === "dark" ? parsed.theme : "system",
+            theme: parsed.theme === "system" || parsed.theme === "light" || parsed.theme === "dark" ? parsed.theme : "light",
             reduceMotion: parsed.reduceMotion === true,
             largeTouchTargets: parsed.largeTouchTargets === true,
           });
