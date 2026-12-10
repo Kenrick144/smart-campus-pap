@@ -6,9 +6,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-// Códigos temporários permitem iniciar sessões e são uma operação de escrita.
-// Funcionário tem todos_leitura e não pode gerar, consultar ou cancelar códigos.
-const ALLOWED_ROLES = new Set(["Aluno", "Professor"]);
+// QR access codes are exclusively for students. Staff use their institutional
+// Windows account and must never enter the student kiosk flow.
 
 function schemaNotReady() {
   return NextResponse.json(
@@ -26,8 +25,8 @@ function statusOf(row: { used_at: string | null; revoked_at: string | null; expi
 export async function GET() {
   const { context, response } = await getPcAuthContext();
   if (!context) return response ?? NextResponse.json({ error: "Não autenticado." }, { status: 401 });
-  if (!ALLOWED_ROLES.has(context.role)) {
-    return NextResponse.json({ error: "Este perfil não pode gerir códigos de acesso aos computadores." }, { status: 403 });
+  if (context.role !== "Aluno") {
+    return NextResponse.json({ canGenerateCode: false, activeCode: null, history: [] }, { headers: { "Cache-Control": "no-store" } });
   }
 
   const { data, error } = await context.admin
@@ -54,14 +53,14 @@ export async function GET() {
   }));
   const activeCode = history.find((item) => item.status === "Ativo") ?? null;
 
-  return NextResponse.json({ activeCode, history }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ canGenerateCode: true, activeCode, history }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
   const { context, response } = await getPcAuthContext();
   if (!context) return response ?? NextResponse.json({ error: "Não autenticado." }, { status: 401 });
-  if (!ALLOWED_ROLES.has(context.role)) {
-    return NextResponse.json({ error: "Apenas Alunos e Professores podem gerar códigos." }, { status: 403 });
+  if (context.role !== "Aluno") {
+    return NextResponse.json({ error: "O código QR de acesso ao PC é exclusivo para alunos. Professores e funcionários usam a entrada normal do Windows." }, { status: 403 });
   }
 
   try {
@@ -151,8 +150,8 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const { context, response } = await getPcAuthContext();
   if (!context) return response ?? NextResponse.json({ error: "Não autenticado." }, { status: 401 });
-  if (!ALLOWED_ROLES.has(context.role)) {
-    return NextResponse.json({ error: "Este perfil não pode cancelar códigos temporários." }, { status: 403 });
+  if (context.role !== "Aluno") {
+    return NextResponse.json({ error: "Os códigos QR de acesso ao PC são exclusivos para alunos." }, { status: 403 });
   }
 
   const body = await request.json().catch(() => ({})) as { id?: string };

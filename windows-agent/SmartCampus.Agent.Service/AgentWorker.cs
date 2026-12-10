@@ -107,6 +107,13 @@ public sealed class AgentWorker(
             if (!string.Equals(identity.Domain, allowedDomain, StringComparison.OrdinalIgnoreCase))
                 return new PipeResponse(false, "Inicia sessão no Windows com a tua conta institucional.");
 
+            if (string.Equals(command.Action, "status", StringComparison.OrdinalIgnoreCase))
+            {
+                var authorized = _activeSession is not null &&
+                    string.Equals(identity.QualifiedName, _windowsUser, StringComparison.OrdinalIgnoreCase);
+                return new PipeResponse(true, authorized ? "Sessão Smart Campus ativa." : "Sem sessão Smart Campus ativa.", authorized);
+            }
+
             if (string.Equals(command.Action, "start", StringComparison.OrdinalIgnoreCase))
             {
                 if (_activeSession is not null && !string.Equals(identity.QualifiedName, _windowsUser, StringComparison.OrdinalIgnoreCase))
@@ -133,7 +140,7 @@ public sealed class AgentWorker(
                 _activeSession = session;
                 _windowsUser = identity.QualifiedName;
                 logger.LogInformation("Smart Campus session started for role {Role}.", session.UserRole);
-                return new PipeResponse(true, "Sessão autorizada. Acesso ao computador disponível.");
+                return new PipeResponse(true, "Sessão autorizada. Acesso às aplicações escolares disponível.", true);
             }
 
             if (string.Equals(command.Action, "logout", StringComparison.OrdinalIgnoreCase))
@@ -218,5 +225,5 @@ public sealed class AgentWorker(
     }
 
     private sealed record PipeCommand(string Action, string? Code);
-    private sealed record PipeResponse(bool Ok, string Message);
+    private sealed record PipeResponse(bool Ok, string Message, bool Authorized = false);
 }

@@ -20,6 +20,11 @@
 # production
 /build
 
+# Windows PC Agent build output
+/windows-agent/**/bin/
+/windows-agent/**/obj/
+/windows-agent/artifacts/
+
 # misc
 .DS_Store
 *.pem

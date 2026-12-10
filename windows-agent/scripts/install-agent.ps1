@@ -37,14 +37,12 @@ $shortcut.WorkingDirectory = $launcherDirectory
 $shortcut.Description = "Autorizar utilização deste computador no Smart Campus"
 $shortcut.Save()
 
-# Start the launcher automatically after an interactive Windows sign-in.
+# Remove the legacy all-users startup link. The student launcher must be
+# started only from a student profile or a school policy scoped to students.
 $startupDirectory = [Environment]::GetFolderPath("CommonStartup")
 $startupShortcutPath = Join-Path $startupDirectory "Smart Campus Agent.lnk"
-$startupShortcut = $shell.CreateShortcut($startupShortcutPath)
-$startupShortcut.TargetPath = Join-Path $launcherDirectory "SmartCampus.Agent.Launcher.exe"
-$startupShortcut.WorkingDirectory = $launcherDirectory
-$startupShortcut.Description = "Abrir o acesso Smart Campus no início da sessão Windows"
-$startupShortcut.Save()
+Remove-Item -LiteralPath $startupShortcutPath -Force -ErrorAction SilentlyContinue
 
-Write-Host "Smart Campus PC Agent instalado. O serviço inicia com o Windows e o painel abre após o início de sessão Windows."
+Write-Host "Smart Campus PC Agent instalado. O serviço inicia com o Windows."
+Write-Host "O atalho Smart Campus está no ambiente de trabalho; configura arranque automático apenas para perfis de aluno, se necessário."
 Write-Host "As sessões Smart Campus anteriores são encerradas após reiniciar o serviço/computador."

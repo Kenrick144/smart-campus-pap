@@ -10,6 +10,8 @@ if (Get-Service -Name "SmartCampusPCAgent" -ErrorAction SilentlyContinue) {
 }
 $shortcutPath = Join-Path ([Environment]::GetFolderPath("CommonDesktopDirectory")) "Smart Campus.lnk"
 Remove-Item $shortcutPath -Force -ErrorAction SilentlyContinue
+$startupShortcutPath = Join-Path ([Environment]::GetFolderPath("CommonStartup")) "Smart Campus Agent.lnk"
+Remove-Item -LiteralPath $startupShortcutPath -Force -ErrorAction SilentlyContinue
 Remove-Item $InstallDirectory -Recurse -Force -ErrorAction SilentlyContinue
 
 if ($RemoveDeviceSecrets) {

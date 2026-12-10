@@ -22,7 +22,7 @@ O utilizador autentica-se primeiro no Smart Campus com Supabase Auth. O cliente 
 
 O servidor:
 1. valida o token com `auth.getUser`;
-2. consulta `public.users` e confirma estado Ativo e perfil Aluno ou Professor. O perfil Funcionário mantém leitura do inventário, mas não emite códigos nem inicia sessões;
+2. consulta `public.users` e confirma estado Ativo e perfil Aluno. Professores e funcionários não emitem códigos: usam a entrada Windows institucional normal;
 3. resolve o QR para o registo `computadores` e exige estado Operacional;
 4. gera código aleatório de seis dígitos e guarda apenas SHA-256;
 5. chama `issue_pc_temporary_code`, que faz rate limit (5 por 15 minutos), valida a elegibilidade e grava o código associado ao `computador_id`, com validade de 600 segundos.
@@ -34,9 +34,10 @@ O código é apresentado uma única vez. Nunca é escrito em logs. Funcionário 
 `POST /api/pc/agent/start` recebe `computer_id` e código, mais a credencial do agente em `x-pc-agent-key`. O servidor envia apenas hashes para `pc_agent_start_session_guarded`. A função protegida:
 - valida a credencial ativa de `pc_device_credentials` para aquele computador;
 - valida código não usado, não revogado, não expirado e associado ao mesmo computador;
-- revalida o perfil e o estado escolar (Aluno com matrícula ativa; Professor com registo profissional ativo);
+- revalida o estado da conta e a elegibilidade escolar antes de consumir o código;
 - impede sessão ativa duplicada por utilizador e por computador;
-- aplica bloqueio do dispositivo após cinco tentativas inválidas durante dez minutos;\n- cria a sessão e consome o código na mesma transação.
+- aplica bloqueio do dispositivo após cinco tentativas inválidas durante dez minutos;
+- cria a sessão e consome o código na mesma transação.
 
 ## Fim da sessão
 
@@ -44,7 +45,9 @@ O código é apresentado uma única vez. Nunca é escrito em logs. Funcionário 
 
 ## Migração e rollout
 
-As migrações `20261111120000_pc_qr_user_code.sql` e `20261111130000_guard_pc_agent_qr_sessions.sql` são aditivas e dirigidas ao schema real auditado. Estão na `main`, mas **não foram aplicadas** ao Supabase. Antes de aplicar:
+Na base Supabase consultada em 2026-12-10, a integração QR e a função protegida do agente já aparecem aplicadas sob as versões `20261202203626` e `20261202203638`. A migração `20261210120000_pc_qr_student_only.sql` desta alteração ainda está pendente. Ela revoga códigos não utilizados de perfis que não sejam alunos e impede que novas linhas de código sejam criadas para esses perfis. Aplicar a migração de política somente depois de revisão e no procedimento habitual de deploy.
+
+Para a migração QR inicial (em ambientes onde ainda não esteja instalada):
 1. backup;
 2. confirmar zero registos órfãos ao preencher `user_id`;
 3. rever SQL e RLS/grants;
@@ -53,8 +56,8 @@ As migrações `20261111120000_pc_qr_user_code.sql` e `20261111130000_guard_pc_a
 
 ## Limitações atuais
 
-- A página visual `/pc/[qrPublicId]`, o painel de enrollment e a impressão do QR já estão na branch feature.
-- Existe uma primeira solução Windows .NET 8 com serviço, launcher, provisioning DPAPI e endpoints start/end/heartbeat; ainda não foi compilada/testada num PC Windows real.
+- A página visual `/pc/[qrPublicId]`, o painel de enrollment e a impressão do QR já estão integrados. A API web permite gerar, consultar e cancelar códigos apenas a perfis Aluno.
+- Existe uma solução Windows .NET 10 com serviço, launcher, provisioning DPAPI e endpoints start/end/heartbeat. A alteração atual precisa de build com SDK .NET 10 e teste num PC Windows real.
 - A ligação inequívoca entre a identidade Windows/Entra ID e a conta Smart Campus ainda não está implementada. O agente valida apenas o domínio Windows permitido, pelo que não deve ser usado em produção até esta associação ser resolvida.
 - O agente não apaga ficheiros OneDrive, mas o comportamento de sincronização pendente e logout ainda precisa de teste no PC piloto.
 - O fluxo existente de demonstração em localStorage não deve ser usado como prova de integração real.
@@ -66,6 +69,6 @@ O painel `/computadores` inclui o registo administrativo inicial:
 - Cada PC recebe um segredo aleatório individual; o servidor persiste apenas o hash SHA-256.
 - O segredo bruto é apresentado uma única vez e não faz parte do QR.
 - O QR contém apenas o URL público `/pc/{qr_public_id}` e pode ser impresso como etiqueta.
-- A operação depende da migração que cria `computadores.qr_public_id`; enquanto esta não estiver aplicada, a API devolve HTTP 503. Não aplicar a migração sem revisão e autorização.
+- A operação requer `computadores.qr_public_id`. Na base consultada em 2026-12-10, o schema QR inicial já está aplicado; a nova migração que restringe códigos a Alunos continua pendente.
 
-A instalação e armazenamento DPAPI da credencial estão implementados como base técnica em `windows-agent/`; faltam CI verde, validação do domínio com IT, associação Windows/Entra ID ao utilizador Smart Campus e testes no PC piloto.
+A instalação assistida e armazenamento DPAPI da credencial estão implementados em `windows-agent/`; falta confirmação CI no target .NET 10, validação do domínio com IT, associação Windows/Entra ID aos grupos da escola e testes no PC piloto.

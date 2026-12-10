@@ -27,6 +27,7 @@ export default function PcQrAuthorization({ qrPublicId }: { qrPublicId: string }
   const [computer, setComputer] = useState<ComputerInfo | null>(null);
   const [code, setCode] = useState<IssuedCode | null>(null);
   const [loading, setLoading] = useState(true);
+  const [canGenerateCode, setCanGenerateCode] = useState<boolean | null>(null);
   const [issuing, setIssuing] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -47,6 +48,18 @@ export default function PcQrAuthorization({ qrPublicId }: { qrPublicId: string }
       });
     return () => { active = false; };
   }, [qrPublicId]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/pc/codes", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const payload = await response.json();
+        if (active && typeof payload.canGenerateCode === "boolean") setCanGenerateCode(payload.canGenerateCode);
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   async function requestCode() {
     setError("");
@@ -116,17 +129,25 @@ export default function PcQrAuthorization({ qrPublicId }: { qrPublicId: string }
 
               {computer.available_for_use ? (
                 <div className="mt-6">
-                  <p className="text-sm leading-6 text-slate-600">
-                    Inicia sessão com a tua conta institucional do Smart Campus. O código será válido apenas para este computador, durante 10 minutos e uma única utilização.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={requestCode}
-                    disabled={issuing}
-                    className="mt-5 w-full rounded-xl bg-blue-950 px-5 py-3.5 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {issuing ? "A gerar código…" : "Gerar código de acesso"}
-                  </button>
+                  {canGenerateCode === false ? (
+                    <p className="rounded-lg bg-blue-50 p-4 text-sm leading-6 text-blue-900">
+                      O acesso por QR é exclusivo para alunos. Professores e funcionários entram com a sua conta institucional do Windows.
+                    </p>
+                  ) : (
+                    <>
+                      <p className="text-sm leading-6 text-slate-600">
+                        Inicia sessão com a tua conta institucional do Smart Campus. O código será válido apenas para este computador, durante 10 minutos e uma única utilização.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={requestCode}
+                        disabled={issuing}
+                        className="mt-5 w-full rounded-xl bg-blue-950 px-5 py-3.5 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {issuing ? "A gerar código…" : "Gerar código de acesso"}
+                      </button>
+                    </>
+                  )}
                 </div>
               ) : (
                 <p className="mt-6 rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
