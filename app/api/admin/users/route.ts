@@ -903,6 +903,46 @@ export async function DELETE(request: Request) {
       if ((count ?? 0) <= 1) return NextResponse.json({ error: "Não podes eliminar o último Administrador ativo." }, { status: 400 });
     }
 
+    // Keep decision authorship and academic audit history immutable.
+    // Accounts referenced by decided justifications must be deactivated, not hard-deleted.
+    const { count: decisionCount, error: decisionCheckError } = await admin
+      .from("justificacoes_faltas")
+      .select("id", { count: "exact", head: true })
+      .eq("decidido_por", id);
+
+    if (decisionCheckError) {
+      console.error("Não foi possível verificar decisões associadas ao utilizador:", decisionCheckError);
+      return NextResponse.json(
+        { error: "Não foi possível verificar o histórico académico desta conta. Tenta novamente." },
+        { status: 500 },
+      );
+    }
+
+    if ((decisionCount ?? 0) > 0) {
+      const { error: deactivateError } = await admin
+        .from("users")
+        .update({ status: "Inativo" })
+        .eq("id", id);
+
+      if (deactivateError) {
+        console.error("Não foi possível desativar a conta com histórico:", deactivateError);
+        return NextResponse.json(
+          { error: "Não foi possível desativar esta conta sem afetar o histórico académico." },
+          { status: 500 },
+        );
+      }
+
+      await admin.from("logs").insert({
+        user_id: currentUser.id,
+        acao: "Desativar utilizador",
+        entidade: "users",
+        entidade_id: id,
+        descricao: "Conta desativada em vez de eliminada para preservar decisões de justificações e respetivo histórico.",
+      });
+
+      return NextResponse.json({ ok: true, deactivated: true });
+    }
+
     const { error: authDeleteError } = await admin.auth.admin.deleteUser(id);
     if (authDeleteError) {
       return NextResponse.json({ error: "Não foi possível remover o acesso de autenticação: " + authDeleteError.message }, { status: 400 });
