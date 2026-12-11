@@ -903,22 +903,56 @@ export async function DELETE(request: Request) {
       if ((count ?? 0) <= 1) return NextResponse.json({ error: "Não podes eliminar o último Administrador ativo." }, { status: 400 });
     }
 
-    // Keep decision authorship and academic audit history immutable.
-    // Accounts referenced by decided justifications must be deactivated, not hard-deleted.
-    const { count: decisionCount, error: decisionCheckError } = await admin
-      .from("justificacoes_faltas")
-      .select("id", { count: "exact", head: true })
-      .eq("decidido_por", id);
+    // Never hard-delete an account while it is referenced by academic history.
+    // The student profile is deleted through users -> alunos (ON DELETE CASCADE),
+    // so RESTRICT references such as justificacoes_faltas.aluno_id must be checked first.
+    const historyChecks: Array<Promise<{ count: number | null; error: unknown }>> = [];
 
-    if (decisionCheckError) {
-      console.error("Não foi possível verificar decisões associadas ao utilizador:", decisionCheckError);
+    historyChecks.push(
+      admin.from("justificacoes_faltas")
+        .select("id", { count: "exact", head: true })
+        .eq("decidido_por", id),
+    );
+
+    if (target.role === "Aluno") {
+      historyChecks.push(
+        admin.from("justificacoes_faltas")
+          .select("id", { count: "exact", head: true })
+          .eq("aluno_id", id),
+        admin.from("sessoes_computador")
+          .select("id", { count: "exact", head: true })
+          .eq("aluno_id", id),
+      );
+    }
+
+    if (target.role === "Professor") {
+      historyChecks.push(
+        admin.from("avaliacoes")
+          .select("id", { count: "exact", head: true })
+          .eq("professor_id", id),
+        admin.from("horarios")
+          .select("id", { count: "exact", head: true })
+          .eq("professor_id", id),
+        admin.from("notas")
+          .select("id", { count: "exact", head: true })
+          .eq("professor_id", id),
+        admin.from("presencas_qr_sessoes")
+          .select("id", { count: "exact", head: true })
+          .eq("professor_id", id),
+      );
+    }
+
+    const historyResults = await Promise.all(historyChecks);
+    if (historyResults.some((result) => result.error)) {
+      console.error("Não foi possível verificar o histórico académico:", historyResults.map((result) => result.error));
       return NextResponse.json(
         { error: "Não foi possível verificar o histórico académico desta conta. Tenta novamente." },
         { status: 500 },
       );
     }
 
-    if ((decisionCount ?? 0) > 0) {
+    const hasAcademicHistory = historyResults.some((result) => (result.count ?? 0) > 0);
+    if (hasAcademicHistory) {
       const { error: deactivateError } = await admin
         .from("users")
         .update({ status: "Inativo" })
@@ -937,7 +971,7 @@ export async function DELETE(request: Request) {
         acao: "Desativar utilizador",
         entidade: "users",
         entidade_id: id,
-        descricao: "Conta desativada em vez de eliminada para preservar decisões de justificações e respetivo histórico.",
+        descricao: "Conta desativada em vez de eliminada para preservar o histórico académico associado.",
       });
 
       return NextResponse.json({ ok: true, deactivated: true });
