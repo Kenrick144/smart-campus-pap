@@ -906,7 +906,7 @@ export async function DELETE(request: Request) {
     // Never hard-delete an account while it is referenced by academic history.
     // The student profile is deleted through users -> alunos (ON DELETE CASCADE),
     // so RESTRICT references such as justificacoes_faltas.aluno_id must be checked first.
-    const historyChecks: Array<Promise<{ count: number | null; error: unknown }>> = [];
+    const historyChecks: Array<PromiseLike<{ count: number | null; error: unknown }>> = [];
 
     historyChecks.push(
       admin.from("justificacoes_faltas")
