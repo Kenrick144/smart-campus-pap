@@ -20,4 +20,4 @@ export const campusNavigation: CampusNavigationItem[] = [
   { label: "Relatórios", icon: "▥", href: "/relatorios", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
   { label: "Registos de atividade", icon: "≡", href: "/logs", roles: ["Administrador", "Administrador Adjunto"] },
   { label: "Configurações", icon: "⚙", href: "/configuracoes", roles: ["Administrador"] },
-];;
+];
