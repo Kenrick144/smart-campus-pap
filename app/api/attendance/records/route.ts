@@ -94,12 +94,16 @@ export async function POST(request: Request) {
   if (Array.isArray(body?.registos)) {
     const horarioId = String(body?.horario_id ?? "");
     const date = String(body?.data ?? "");
-    if (!horarioId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !body.registos.length || body.registos.length > 200) {
+    const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + "T12:00:00Z") : null;
+    const validDate = Boolean(parsedDate && !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === date);
+    if (!horarioId || !validDate || !body.registos.length || body.registos.length > 200) {
       return fail("Seleciona uma aula, uma data e pelo menos um aluno.");
     }
     const { data: schedule } = await admin.from("horarios")
-      .select("id,turma_id,professor_id,disciplina_turma_id").eq("id", horarioId).maybeSingle();
+      .select("id,turma_id,professor_id,disciplina_turma_id,dia_semana").eq("id", horarioId).maybeSingle();
     if (!schedule) return fail("A aula selecionada não existe.", 404);
+    const lessonWeekday = parsedDate!.getUTCDay() === 0 ? 7 : parsedDate!.getUTCDay();
+    if (lessonWeekday !== Number(schedule.dia_semana)) return fail("A data selecionada não corresponde ao dia da semana desta aula.");
     const { data: assignment, error: assignmentError } = await admin.from("professores_disciplinas_turmas")
       .select("id").eq("professor_id", schedule.professor_id).eq("disciplina_turma_id", schedule.disciplina_turma_id).maybeSingle();
     if (assignmentError || !assignment) return fail("O docente indicado no horário não está atribuído a esta disciplina e turma.", 409);
@@ -144,13 +148,17 @@ export async function POST(request: Request) {
   const date = String(body?.data ?? "");
   const state = String(body?.estado ?? "");
   const notes = String(body?.observacoes ?? "").trim().slice(0, 1000);
-  if (!horarioId || !alunoId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !["Presente", "Falta", "Atraso"].includes(state)) {
+  const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + "T12:00:00Z") : null;
+  const validDate = Boolean(parsedDate && !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === date);
+  if (!horarioId || !alunoId || !validDate || !["Presente", "Falta", "Atraso"].includes(state)) {
     return fail("Seleciona a aula, o aluno, a data e um estado válido.");
   }
 
   const { data: schedule } = await admin.from("horarios")
-    .select("id,turma_id,professor_id,disciplina_turma_id").eq("id", horarioId).maybeSingle();
+    .select("id,turma_id,professor_id,disciplina_turma_id,dia_semana").eq("id", horarioId).maybeSingle();
   if (!schedule) return fail("A aula selecionada não existe.", 404);
+  const lessonWeekday = parsedDate!.getUTCDay() === 0 ? 7 : parsedDate!.getUTCDay();
+  if (lessonWeekday !== Number(schedule.dia_semana)) return fail("A data selecionada não corresponde ao dia da semana desta aula.");
   const { data: assignment, error: assignmentError } = await admin.from("professores_disciplinas_turmas")
     .select("id").eq("professor_id", schedule.professor_id).eq("disciplina_turma_id", schedule.disciplina_turma_id).maybeSingle();
   if (assignmentError || !assignment) return fail("O docente indicado no horário não está atribuído a esta disciplina e turma.", 409);
