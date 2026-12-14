@@ -101,8 +101,11 @@ export async function GET() {
     const schedule = scheduleById.get(str(row.horario_id));
     const turma = classById.get(str(schedule?.turma_id));
     const justification = justificationByPresence.get(str(row.id));
+    const canReviewJustification = ["Administrador", "Administrador Adjunto"].includes(role) ||
+      (role === "Professor" && str(turma?.professor_coordenador_id) === user.id);
+    const isOwnStudentJustification = role === "Aluno" && str(row.aluno_id) === user.id;
     let attachmentUrl = "";
-    if (role !== "Funcionário" && justification?.anexo_path) {
+    if ((canReviewJustification || isOwnStudentJustification) && justification?.anexo_path) {
       const { data } = await admin.storage.from("justificacoes-faltas").createSignedUrl(str(justification.anexo_path), 300);
       attachmentUrl = data?.signedUrl ?? "";
     }
@@ -120,7 +123,7 @@ export async function GET() {
     // Funcionário has transversal read access, but receives a deliberately
     // reduced projection: no student/contact identifiers, notes, justification
     // text, attachment URLs, or decision history.
-    if (role === "Funcionário") {
+    if (role === "Funcionário" || (role === "Professor" && !canReviewJustification)) {
       return {
         ...common,
         justificacao: justification ? { estado: str(justification.estado) } : null,
@@ -185,8 +188,9 @@ export async function PATCH(request: Request) {
   const session = await sessionProfile();
   if ("error" in session) return session.error;
   const { user, profile, admin } = session;
-  if (str(profile.role) !== "Professor") {
-    return fail("Só o Diretor de Turma pode aceitar ou rejeitar justificações.", 403);
+  const role = str(profile.role);
+  if (!["Professor", "Administrador", "Administrador Adjunto"].includes(role)) {
+    return fail("Só a Direção ou o Professor Coordenador pode aceitar ou rejeitar justificações.", 403);
   }
 
   const body = await request.json().catch(() => null) as { id?: string; estado?: string; decisao_motivo?: string } | null;
@@ -197,7 +201,7 @@ export async function PATCH(request: Request) {
   if (estado === "Rejeitada" && decisionReason.length < 5) return fail("Indica o motivo da rejeição (mínimo 5 caracteres).");
 
   const { data: justification, error } = await admin.from("justificacoes_faltas")
-    .select("id,presenca_id,estado").eq("id", id).maybeSingle();
+    .select("id,presenca_id,aluno_id,estado").eq("id", id).maybeSingle();
   if (error || !justification || justification.estado !== "Pendente") return fail("A justificação já foi decidida ou não existe.", 409);
 
   const { data: presence } = await admin.from("presencas")
@@ -209,25 +213,20 @@ export async function PATCH(request: Request) {
     ? await admin.from("turmas").select("professor_coordenador_id").eq("id", schedule.turma_id).maybeSingle()
     : { data: null };
 
-  if (!turma || str(turma.professor_coordenador_id) !== user.id) {
-    return fail("Só o Diretor de Turma responsável por esta turma pode decidir.", 403);
+  if (!turma || (role === "Professor" && str(turma.professor_coordenador_id) !== user.id)) {
+    return fail("Só a Direção ou o Professor Coordenador responsável por esta turma pode decidir.", 403);
+  }
+  if (estado === "Aceite" && (!presence || str(presence.estado) !== "Falta")) {
+    return fail("A falta original já não está pendente de justificação.", 409);
   }
 
-  const { error: updateError } = await admin.from("justificacoes_faltas").update({
-    estado, decisao_motivo: decisionReason || null, decidido_por: user.id, decidido_em: new Date().toISOString(),
-  }).eq("id", id).eq("estado", "Pendente");
+  const { data: updated, error: updateError } = await admin.from("justificacoes_faltas").update({
+    estado, decisao_motivo: decisionReason || null, decidido_por: user.id,
+    decidido_em: new Date().toISOString(), updated_at: new Date().toISOString(),
+  }).eq("id", id).eq("estado", "Pendente").select("id").maybeSingle();
   if (updateError) return fail("Não foi possível registar a decisão.", 400);
-
-  if (estado === "Aceite" && presence) {
-    const { error: presenceUpdateError } = await admin.from("presencas")
-      .update({ estado: "Falta justificada" }).eq("id", presence.id);
-    if (presenceUpdateError) return fail("A decisão foi guardada, mas não foi possível atualizar o estado da falta. Contacta o administrador.", 500);
-  }
-
-  const { error: historyError } = await admin.from("justificacoes_faltas_historico").insert({
-    justificacao_id: id, estado_anterior: "Pendente", estado_novo: estado,
-    motivo_decisao: decisionReason || null, alterado_por: user.id,
-  });
-  if (historyError) return fail("A decisão foi guardada, mas não foi possível registar o histórico.", 500);
+  if (!updated) return fail("A justificação já foi decidida ou alterada. Atualiza a página.", 409);
+  // O trigger AFTER INSERT/UPDATE já regista o histórico e, quando aceite,
+  // atualiza a falta original. Não repetir essas operações na API.
   return NextResponse.json({ ok: true });
 }
