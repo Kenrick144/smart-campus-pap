@@ -12,6 +12,7 @@ import { campusNavigation } from "./lib/campus-navigation";
 import RoomsFloorPlan from "./salas/rooms-floor-plan";
 import PcEnrollmentPanel from "./computadores/pc-enrollment-panel";
 import TeacherAssignmentsWorkspace from "./atribuicoes/teacher-assignments-workspace";
+import TimetableWorkspace from "./horarios/timetable-workspace";
 
 type Role = "Aluno" | "Professor" | "Funcionário" | "Administrador Adjunto" | "Administrador";
 type RecordItem = Record<string, string>;
@@ -741,6 +742,8 @@ export default function Workspace() {
             <ReportsPage period={period} setPeriod={setPeriod} attendance={campusData.attendance} computers={pcRecords} logs={campusData.logs} academicYear={activeAcademicYear ?? null} />
           ) : pathname === "/atribuicoes" ? (
             <TeacherAssignmentsWorkspace />
+          ) : pathname === "/horarios" ? (
+            <TimetableWorkspace role={role} />
           ) : pathname === "/configuracoes" ? (
             <SettingsPage settings={interfaceSettings} onChange={setInterfaceSettings} />
           ) : (
