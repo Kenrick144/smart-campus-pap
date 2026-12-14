@@ -173,14 +173,18 @@ export async function POST(request: Request) {
     .select("aluno_id").eq("aluno_id", alunoId).eq("turma_id", schedule.turma_id).is("data_fim", null).maybeSingle();
   if (!membership) return fail("O aluno não pertence a esta turma ativa.", 403);
 
-  const { data: existing } = await admin.from("presencas").select("id")
+  const { data: existing, error: existingError } = await admin.from("presencas").select("id")
     .eq("aluno_id", alunoId).eq("horario_id", horarioId).eq("data", date).maybeSingle();
+  if (existingError) return fail("Não foi possível verificar registos duplicados.", 500);
   if (existing) return fail("Já existe um registo para este aluno nesta aula e data.", 409);
 
   const { data: inserted, error } = await admin.from("presencas").insert({
     aluno_id: alunoId, horario_id: horarioId, data: date, estado: state, observacoes: notes || null,
   }).select("id").single();
-  if (error) return fail("Não foi possível guardar a presença: " + error.message, 400);
+  if (error) {
+    if (error.code === "23505") return fail("Já existe um registo para este aluno nesta aula e data.", 409);
+    return fail("Não foi possível guardar a presença.", 400);
+  }
   await admin.from("logs").insert({
     user_id: user.id, acao: "Registo de presença manual", entidade: "presencas",
     descricao: state + " registado para o aluno " + alunoId + " no horário " + horarioId + ".",
