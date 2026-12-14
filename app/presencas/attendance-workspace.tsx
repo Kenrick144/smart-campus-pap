@@ -2,7 +2,8 @@
 
 import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import CampusShell, { type CampusNavigationItem } from "../campus-shell";
+import CampusShell from "../campus-shell";
+import { campusNavigation } from "../lib/campus-navigation";
 
 type Justification = {
   id: string; motivo: string; estado: "Pendente" | "Aceite" | "Rejeitada";
@@ -20,12 +21,7 @@ type TeachingSchedule = { id: string; turma_id: string; turma_nome: string; disc
 const dateLabel = (value: string) => value ? new Date(value + "T12:00:00").toLocaleDateString("pt-PT") : "—";
 const stateLabel = (value: string) => value === "Falta" ? "Falta" : value === "Falta justificada" ? "Falta justificada" : value === "Atraso" ? "Atraso" : value;
 
-const attendanceNavigation: CampusNavigationItem[] = [
-  { label: "Presenças", icon: "✓", href: "/presencas", roles: ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"] },
-  { label: "Horários", icon: "◷", href: "/horarios", roles: ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"] },
-  { label: "Códigos QR", icon: "▦", href: "/qr-code", roles: ["Administrador", "Administrador Adjunto", "Professor", "Aluno"] },
-  { label: "A minha área", icon: "◎", href: "/aluno", roles: ["Aluno"] },
-];
+
 
 export default function AttendanceWorkspace() {
   const supabase = useMemo(() => createClient(), []);
@@ -211,7 +207,7 @@ export default function AttendanceWorkspace() {
     role={(role || "Aluno") as Role}
     userName={userName}
     userEmail={userEmail}
-    navigationItems={attendanceNavigation.filter(item => item.roles.includes(role || "Aluno"))}
+    navigationItems={campusNavigation.filter(item => item.roles.includes(role || "Aluno"))}
     searchValue={searchValue}
     onSearchChange={setSearchValue}
     showCampusInfo={false}
