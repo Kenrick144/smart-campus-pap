@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -73,6 +74,9 @@ export default function AttendanceQrProjector({schedules}:Props) {
   </section>;
 
   return <section className="surface" style={{padding:20}}>
+    <div style={{display:"flex",justifyContent:"flex-end",marginBottom:16}}>
+      <Link href="/horarios" className="button button-secondary">← Voltar aos horários</Link>
+    </div>
     <div className="surface-heading"><div><h2>Chamada por QR Code</h2><p>Apresenta um código temporário no projetor ou televisão da sala.</p></div></div>
     <label className="attendance-field">Aula
       <select value={scheduleId} onChange={e=>setScheduleId(e.target.value)}>
