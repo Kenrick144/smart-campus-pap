@@ -127,6 +127,20 @@ export default function Utilizadores() {
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [filterRole, setFilterRole] = useState<"Todos" | UserRole>("Todos");
+  const [hiddenUserIds, setHiddenUserIds] = useState<string[]>([]);
+  const [showHiddenUsers, setShowHiddenUsers] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("smartcampus_hidden_user_ids_v1");
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) setHiddenUserIds(parsed.filter((id): id is string => typeof id === "string"));
+      }
+    } catch {
+      // A preferência de ocultação é opcional; uma falha de leitura não bloqueia a lista.
+    }
+  }, []);
 
   const [currentRole, setCurrentRole] = useState<UserRole>("Administrador");
   const [currentName, setCurrentName] = useState("");
@@ -562,7 +576,33 @@ function openForm() {
     }
   }
 
+  function toggleUserVisibility(user: User) {
+    if (!user.id) return;
+    if (user.email.toLowerCase() === currentEmail.toLowerCase()) {
+      alert("Não podes ocultar a tua própria conta.");
+      return;
+    }
+    const isHidden = hiddenUserIds.includes(user.id);
+    const confirmed = window.confirm(isHidden
+      ? "Queres voltar a mostrar a conta de " + user.name + "?"
+      : "Queres ocultar a conta de " + user.name + "? A conta, o acesso e o histórico não serão alterados.");
+    if (!confirmed) return;
+    const next = isHidden
+      ? hiddenUserIds.filter((id) => id !== user.id)
+      : [...hiddenUserIds, user.id];
+    setHiddenUserIds(next);
+    try {
+      window.localStorage.setItem("smartcampus_hidden_user_ids_v1", JSON.stringify(next));
+    } catch {
+      alert("A preferência não pôde ser guardada neste navegador.");
+    }
+  }
+
+  const hiddenUsersCount = users.filter((user) => user.id && hiddenUserIds.includes(user.id)).length;
+
   const filteredUsers = users.filter((user) => {
+    const isHidden = Boolean(user.id && hiddenUserIds.includes(user.id));
+    if (showHiddenUsers !== isHidden) return false;
     const searchText = search.toLowerCase();
 
     const matchesSearch =
@@ -919,6 +959,7 @@ function openForm() {
             <div>
               <h2 id="users-list-title">Lista de utilizadores</h2>
               <p>{loadingUsers ? "A carregar contas do Smart Campus…" : "Contas e permissões registadas no Smart Campus."}</p>
+              <p className="muted" style={{ fontSize: 12 }}>{showHiddenUsers ? "A visualizar contas ocultas. Estas contas continuam registadas e não foram desativadas." : "Ocultar apenas retira a conta desta lista neste navegador; não elimina nem desativa o acesso."}</p>
             </div>
             <select
               className="select-control users-table-filter"
@@ -933,6 +974,9 @@ function openForm() {
               <option value="Administrador Adjunto" disabled={currentRole === "Administrador Adjunto"}>Administradores adjuntos</option>
               <option value="Administrador" disabled={currentRole === "Administrador Adjunto"}>Administradores</option>
             </select>
+            <button type="button" className="button button-secondary" onClick={() => setShowHiddenUsers((value) => !value)}>
+              {showHiddenUsers ? "← Voltar às contas visíveis" : `Mostrar ocultas (${hiddenUsersCount})`}
+            </button>
           </div>
 
           <div className="table-wrap">
@@ -958,6 +1002,11 @@ function openForm() {
                       <td>
                         <div className="row-actions">
                           <button type="button" className="button button-secondary" title="Editar utilizador" onClick={() => editUser(user)}>Editar</button>
+                          {user.id !== undefined && user.email.toLowerCase() !== currentEmail.toLowerCase() && (
+                            <button type="button" className="button button-secondary" title={showHiddenUsers ? "Voltar a mostrar conta" : "Ocultar conta"} onClick={() => toggleUserVisibility(user)}>
+                              {showHiddenUsers ? "Mostrar" : "Ocultar"}
+                            </button>
+                          )}
                           {(currentRole === "Administrador" || !["Administrador", "Administrador Adjunto"].includes(user.role)) && user.id !== undefined && (
                             <button type="button" className="button button-secondary" title="Eliminar utilizador" onClick={() => deleteUser(user)}>Eliminar</button>
                           )}
