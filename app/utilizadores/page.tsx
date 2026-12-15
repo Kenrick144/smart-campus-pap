@@ -959,7 +959,7 @@ function openForm() {
             <div>
               <h2 id="users-list-title">Lista de utilizadores</h2>
               <p>{loadingUsers ? "A carregar contas do Smart Campus…" : "Contas e permissões registadas no Smart Campus."}</p>
-              <p className="muted" style={{ fontSize: 12 }}>{showHiddenUsers ? "A visualizar contas ocultas. Estas contas continuam registadas e não foram desativadas." : "Ocultar apenas retira a conta desta lista neste navegador; não elimina nem desativa o acesso."}</p>
+              <p className="muted" style={{ fontSize: 12 }}>{showHiddenUsers ? "A visualizar contas ocultas. Estas contas continuam registadas e não foram desativadas." : "As contas ocultadas continuam ocultas depois de terminares sessão neste navegador; só voltam a aparecer quando escolheres Mostrar."}</p>
             </div>
             <select
               className="select-control users-table-filter"
