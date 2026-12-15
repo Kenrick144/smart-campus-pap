@@ -1434,6 +1434,9 @@ function DataPage({
   const [studentClassActiveYearConfigured, setStudentClassActiveYearConfigured] = useState(false);
   const [studentClassError, setStudentClassError] = useState("");
   const [studentClassFeedback, setStudentClassFeedback] = useState("");
+  const [hiddenClassIds, setHiddenClassIds] = useState<string[]>([]);
+  const [showHiddenClasses, setShowHiddenClasses] = useState(false);
+  const [hiddenClassesReady, setHiddenClassesReady] = useState(false);
   const [scheduleView, setScheduleView] = useState<"todos" | "turma" | "professor" | "disciplina" | "sala">("todos");
   const [scheduleEntity, setScheduleEntity] = useState("");
   const [scheduleWeekStart, setScheduleWeekStart] = useState(() => {
@@ -1443,6 +1446,23 @@ function DataPage({
     return monday;
   });
 
+
+  useEffect(() => {
+    if (pathname !== "/turmas") return;
+    try {
+      const saved = window.localStorage.getItem("smartcampus_hidden_class_ids_v1");
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setHiddenClassIds(parsed.filter((id): id is string => typeof id === "string"));
+        }
+      }
+    } catch {
+      // A preferência de ocultação não deve impedir a consulta das turmas.
+    } finally {
+      setHiddenClassesReady(true);
+    }
+  }, [pathname]);
 
   const isAttendance = pathname === "/presencas";
   const canManage = role === "Administrador" || role === "Administrador Adjunto" || (role === "Professor" && pathname === "/presencas");
@@ -1510,6 +1530,35 @@ function DataPage({
       const recordStart = String(record.hora_inicio ?? record.hora ?? "").trim().slice(0, 5);
       return timetableDayCode(record) === dayCode && recordStart === start;
     });
+
+  const visibleClassRecords = pathname === "/turmas"
+    ? records.filter((record) => {
+        if (!hiddenClassesReady) return true;
+        const isHidden = Boolean(record.id && hiddenClassIds.includes(record.id));
+        return showHiddenClasses ? isHidden : !isHidden;
+      })
+    : records;
+  const hiddenClassesCount = allRecords.filter((record) => record.id && hiddenClassIds.includes(record.id)).length;
+
+  function toggleClassVisibility(record: RecordItem) {
+    if (!record.id) return;
+    const currentlyHidden = hiddenClassIds.includes(record.id);
+    const confirmed = window.confirm(
+      currentlyHidden
+        ? `Queres voltar a mostrar a turma ${record.turma || record.nome || ""}?`
+        : `Queres ocultar a turma ${record.turma || record.nome || ""}? A turma, os alunos, os horários e o histórico não serão alterados.`
+    );
+    if (!confirmed) return;
+    const next = currentlyHidden
+      ? hiddenClassIds.filter((id) => id !== record.id)
+      : [...hiddenClassIds, record.id];
+    setHiddenClassIds(next);
+    try {
+      window.localStorage.setItem("smartcampus_hidden_class_ids_v1", JSON.stringify(next));
+    } catch {
+      setStudentClassError("Não foi possível guardar a preferência de ocultação neste navegador.");
+    }
+  }
 
   const selectedStudentClass = studentClassOptions.find((item) => item.id === studentClassSelectedId);
   const studentClassCanSave = Boolean(
@@ -1677,7 +1726,7 @@ function DataPage({
         )}
       </section>
     )}
-    <div className="toolbar"><div className="result-count"><strong>{pathname === "/horarios" ? visibleRecords.length : allRecords.length}</strong> registos <span>·</span> {pathname === "/anos-letivos" ? (activeAcademicYearName ? "ano letivo " + activeAcademicYearName : "sem ano letivo ativo") : activeAcademicYearName ? "ano letivo " + activeAcademicYearName : "gestão do campus"}</div><div className="toolbar-actions">{statuses.length > 0 && <select className="select-control" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filtrar por estado"><option>Todos os estados</option>{statuses.map((status) => <option key={status}>{status}</option>)}</select>}<button className="button button-secondary" onClick={() => downloadCsv(`${pathname.slice(1)}.csv`, allRecords)}>↓ Exportar CSV</button></div></div>
+    <div className="toolbar"><div className="result-count"><strong>{pathname === "/horarios" ? visibleRecords.length : pathname === "/turmas" ? visibleClassRecords.length : allRecords.length}</strong> registos <span>·</span> {pathname === "/anos-letivos" ? (activeAcademicYearName ? "ano letivo " + activeAcademicYearName : "sem ano letivo ativo") : activeAcademicYearName ? "ano letivo " + activeAcademicYearName : "gestão do campus"}</div><div className="toolbar-actions">{pathname === "/turmas" && canManage && <button type="button" className="button button-secondary" onClick={() => setShowHiddenClasses((value) => !value)}>{showHiddenClasses ? "← Voltar às turmas visíveis" : `Mostrar ocultas (${hiddenClassesCount})`}</button>}{statuses.length > 0 && <select className="select-control" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filtrar por estado"><option>Todos os estados</option>{statuses.map((status) => <option key={status}>{status}</option>)}</select>}<button className="button button-secondary" onClick={() => downloadCsv(`${pathname.slice(1)}.csv`, allRecords)}>↓ Exportar CSV</button></div></div>
     {pathname === "/qr-code" ? <QrOrganizationView records={records} /> : pathname === "/horarios" ? (
       <section className="surface timetable-week-surface" aria-label="Horário semanal">
         <div className="timetable-calendar-toolbar">
@@ -1726,7 +1775,7 @@ function DataPage({
         <div className="timetable-week-legend"><span><i /> Aula</span><span>Os intervalos seguem a grelha oficial. Em telemóveis, desliza horizontalmente para consultar todos os dias.</span></div>
       </section>
     ) : (
-    <section className="surface table-surface"><div className="table-wrap"><table className={`data-table ${pathname === "/turmas" ? "classes-table" : ""}`}><thead><tr>{columns.map((column) => <th key={column}>{pathname === "/anos-letivos" ? ({ nome: "Ano letivo", data_inicio: "Data de início", data_fim: "Data de fim", ativo: "Estado" } as Record<string, string>)[column] ?? column : pathname === "/cursos" ? ({ codigo: "Código", nome: "Curso", descricao: "Descrição", estado: "Estado" } as Record<string, string>)[column] ?? column : pathname === "/turmas" ? ({ turma: "Turma", "ano letivo": "Ano letivo", "ano escolar": "Ano escolar", curso: "Curso", disciplinas: "Disciplinas", capacidade: "Capacidade", "professor coordenador": "Professor coordenador", estado: "Estado" } as Record<string, string>)[column] ?? column : pathname === "/disciplinas" ? ({ nome: "Nome", codigo: "Código", descricao: "Descrição", estado: "Estado" } as Record<string, string>)[column] ?? column : pathname === "/computadores" || pathname === "/equipamentos" ? ({ nome: pathname === "/computadores" ? "Computador" : "Equipamento", sala: "Sala", tipo: "Tipo", numero_inventario: "N.º de inventário", numero_serie: "N.º de série", marca: "Marca", modelo: "Modelo", estado: "Estado", observacoes: "Observações" } as Record<string, string>)[column] ?? column : column}</th>)}{isAttendance && <th>Presença</th>}{(hasAction || showStudentManagementAction) && <th>Ações</th>}</tr></thead><tbody>{(pathname === "/horarios" ? visibleRecords : records).map((record) => { const index = allRecords.indexOf(record); return <tr key={`${Object.values(record).join("-")}-${index}`}>{columns.map((column) => <td key={column}>{pathname === "/anos-letivos" && column === "ativo" ? <span className={`pill ${record.ativo === "true" ? "pill-green" : "pill-slate"}`}>{record.ativo === "true" ? "Ativo" : "Inativo"}</span> : pathname === "/anos-letivos" && (column === "data_inicio" || column === "data_fim") ? formatAcademicDate(record[column]) : column === "código" && pathname === "/qr-code" ? <span className="qr-code-cell">{record[column]}<QrImage value={record.__qr_value || record[column]} /></span> : column === "estado" ? <span className={`pill ${statusTone(record[column])}`}>{record[column]}</span> : column === "email" ? <a className="email-link" href={`mailto:${record[column]}`}>{record[column]}</a> : column === "utilizador" && record[column] === "—" ? <span className="muted">Disponível</span> : record[column]}</td>)}{isAttendance && <td>{role === "Professor" || role === "Administrador" || role === "Administrador Adjunto" ? <select className="inline-select" aria-label={`Estado da presença de ${record.aluno}`} value={record.estado} onChange={(event) => onStatus(index, event.target.value)}><option>Presente</option><option>Atrasado</option><option>Ausente</option><option>Falta justificada</option></select> : <span className={`pill ${statusTone(record.estado)}`}>{record.estado}</span>}</td>}{(hasAction || showStudentManagementAction) && <td><div className="row-actions">{showStudentManagementAction ? <><button type="button" className="button button-secondary" disabled={studentClassLoading || (record.estado || "").toLocaleLowerCase("pt-PT") !== "ativo"} title={(record.estado || "").toLocaleLowerCase("pt-PT") !== "ativo" ? "Ativa a conta do aluno antes de associar uma turma." : "Associar ou transferir o aluno para uma turma"} onClick={() => void openStudentClassDialog(record)}>Associar turma</button><Link className="button button-secondary" href={`/utilizadores?editar=${encodeURIComponent(record.id)}`}>Editar ficha</Link></> : <><button className="button button-secondary" onClick={() => onEdit(index)}>Editar</button>{pathname === "/turmas" && canManage && <button className="button button-secondary" onClick={() => onReuse(record)}>Reutilizar</button>}{!(role === "Professor" && pathname === "/presencas") && <button className="button button-secondary" onClick={() => onDelete(index)}>Eliminar</button>}</>}</div></td>}</tr>; })}</tbody></table>{(pathname === "/horarios" ? visibleRecords.length : records.length) === 0 && <div className="empty-state"><span>⌕</span><strong>{search || statusFilter !== "Todos os estados" ? "Não encontrámos resultados" : pathname === "/alunos" ? "Ainda não existem alunos para apresentar" : "Ainda não existem registos"}</strong><p>{search || statusFilter !== "Todos os estados" ? "Altere os filtros e tente novamente." : pathname === "/alunos" ? role === "Professor" ? "Não existem alunos nas turmas atribuídas à tua conta." : "Crie uma conta com perfil Aluno para a respetiva ficha aparecer aqui." : "Adicione o primeiro registo para começar."}</p></div>}</div><div className="table-footer"><span>A mostrar <strong>{pathname === "/horarios" ? visibleRecords.length : records.length}</strong> de <strong>{pathname === "/horarios" ? allRecords.length : allRecords.length}</strong> registos</span><div><button disabled>← Anterior</button><button className="current-page">1</button><button disabled>Seguinte →</button></div></div></section>
+    <section className="surface table-surface"><div className="table-wrap"><table className={`data-table ${pathname === "/turmas" ? "classes-table" : ""}`}><thead><tr>{columns.map((column) => <th key={column}>{pathname === "/anos-letivos" ? ({ nome: "Ano letivo", data_inicio: "Data de início", data_fim: "Data de fim", ativo: "Estado" } as Record<string, string>)[column] ?? column : pathname === "/cursos" ? ({ codigo: "Código", nome: "Curso", descricao: "Descrição", estado: "Estado" } as Record<string, string>)[column] ?? column : pathname === "/turmas" ? ({ turma: "Turma", "ano letivo": "Ano letivo", "ano escolar": "Ano escolar", curso: "Curso", disciplinas: "Disciplinas", capacidade: "Capacidade", "professor coordenador": "Professor coordenador", estado: "Estado" } as Record<string, string>)[column] ?? column : pathname === "/disciplinas" ? ({ nome: "Nome", codigo: "Código", descricao: "Descrição", estado: "Estado" } as Record<string, string>)[column] ?? column : pathname === "/computadores" || pathname === "/equipamentos" ? ({ nome: pathname === "/computadores" ? "Computador" : "Equipamento", sala: "Sala", tipo: "Tipo", numero_inventario: "N.º de inventário", numero_serie: "N.º de série", marca: "Marca", modelo: "Modelo", estado: "Estado", observacoes: "Observações" } as Record<string, string>)[column] ?? column : column}</th>)}{isAttendance && <th>Presença</th>}{(hasAction || showStudentManagementAction) && <th>Ações</th>}</tr></thead><tbody>{(pathname === "/horarios" ? visibleRecords : pathname === "/turmas" ? visibleClassRecords : records).map((record) => { const index = allRecords.indexOf(record); return <tr key={`${Object.values(record).join("-")}-${index}`}>{columns.map((column) => <td key={column}>{pathname === "/anos-letivos" && column === "ativo" ? <span className={`pill ${record.ativo === "true" ? "pill-green" : "pill-slate"}`}>{record.ativo === "true" ? "Ativo" : "Inativo"}</span> : pathname === "/anos-letivos" && (column === "data_inicio" || column === "data_fim") ? formatAcademicDate(record[column]) : column === "código" && pathname === "/qr-code" ? <span className="qr-code-cell">{record[column]}<QrImage value={record.__qr_value || record[column]} /></span> : column === "estado" ? <span className={`pill ${statusTone(record[column])}`}>{record[column]}</span> : column === "email" ? <a className="email-link" href={`mailto:${record[column]}`}>{record[column]}</a> : column === "utilizador" && record[column] === "—" ? <span className="muted">Disponível</span> : record[column]}</td>)}{isAttendance && <td>{role === "Professor" || role === "Administrador" || role === "Administrador Adjunto" ? <select className="inline-select" aria-label={`Estado da presença de ${record.aluno}`} value={record.estado} onChange={(event) => onStatus(index, event.target.value)}><option>Presente</option><option>Atrasado</option><option>Ausente</option><option>Falta justificada</option></select> : <span className={`pill ${statusTone(record.estado)}`}>{record.estado}</span>}</td>}{(hasAction || showStudentManagementAction) && <td><div className="row-actions">{pathname === "/turmas" && canManage ? <><button className="button button-secondary" onClick={() => onEdit(index)}>Editar</button><button className="button button-secondary" onClick={() => onReuse(record)}>Reutilizar</button><button type="button" className="button button-secondary" title={showHiddenClasses ? "Voltar a mostrar turma" : "Ocultar turma"} onClick={() => toggleClassVisibility(record)}>{showHiddenClasses ? "Mostrar" : "Ocultar"}</button><button className="button button-secondary" onClick={() => onDelete(index)}>Eliminar</button></> : showStudentManagementAction ? <><button type="button" className="button button-secondary" disabled={studentClassLoading || (record.estado || "").toLocaleLowerCase("pt-PT") !== "ativo"} title={(record.estado || "").toLocaleLowerCase("pt-PT") !== "ativo" ? "Ativa a conta do aluno antes de associar uma turma." : "Associar ou transferir o aluno para uma turma"} onClick={() => void openStudentClassDialog(record)}>Associar turma</button><Link className="button button-secondary" href={`/utilizadores?editar=${encodeURIComponent(record.id)}`}>Editar ficha</Link></> : <><button className="button button-secondary" onClick={() => onEdit(index)}>Editar</button>{pathname === "/turmas" && canManage && <button className="button button-secondary" onClick={() => onReuse(record)}>Reutilizar</button>}{!(role === "Professor" && pathname === "/presencas") && <button className="button button-secondary" onClick={() => onDelete(index)}>Eliminar</button>}</>}</div></td>}</tr>; })}</tbody></table>{(pathname === "/horarios" ? visibleRecords.length : pathname === "/turmas" ? visibleClassRecords.length : records.length) === 0 && <div className="empty-state"><span>⌕</span><strong>{search || statusFilter !== "Todos os estados" ? "Não encontrámos resultados" : pathname === "/alunos" ? "Ainda não existem alunos para apresentar" : "Ainda não existem registos"}</strong><p>{search || statusFilter !== "Todos os estados" ? "Altere os filtros e tente novamente." : pathname === "/alunos" ? role === "Professor" ? "Não existem alunos nas turmas atribuídas à tua conta." : "Crie uma conta com perfil Aluno para a respetiva ficha aparecer aqui." : "Adicione o primeiro registo para começar."}</p></div>}</div><div className="table-footer"><span>A mostrar <strong>{pathname === "/horarios" ? visibleRecords.length : pathname === "/turmas" ? visibleClassRecords.length : records.length}</strong> de <strong>{allRecords.length}</strong> registos</span><div><button disabled>← Anterior</button><button className="current-page">1</button><button disabled>Seguinte →</button></div></div></section>
     )}
     {studentClassTarget && pathname === "/alunos" && (
       <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !studentClassSaving) setStudentClassTarget(null); }}>
