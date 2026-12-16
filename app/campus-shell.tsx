@@ -255,6 +255,14 @@ export default function CampusShell({
                 <span>{item.label}</span>
               </Link>
             ))}
+            <button
+              type="button"
+              className="mobile-more-item mobile-more-signout"
+              onClick={() => { setMobileMoreOpen(false); void onSignOut(); }}
+            >
+              <span className="nav-icon" aria-hidden="true">↪</span>
+              <span>Terminar sessão</span>
+            </button>
           </nav>
         )}
 
