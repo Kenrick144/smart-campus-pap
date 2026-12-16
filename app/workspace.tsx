@@ -2114,7 +2114,12 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
     return <select {...common}><option value="true">Ativo</option><option value="false">Inativo</option></select>;
   }
 
-  if (resource === "/horarios" && field === "semana_inicio") return <input {...common} type="date" required />;\n\n  if (field === "dia_semana") {
+  if (resource === "/horarios" && field === "semana_inicio") {
+    const monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    const defaultWeek = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, "0")}-${String(monday.getDate()).padStart(2, "0")}`;
+    return <input {...common} type="date" defaultValue={initialValue ?? defaultWeek} required />;
+  }
+
     return <select {...common}>
       <option value="">Selecionar dia...</option>
       {[
