@@ -135,7 +135,8 @@ export default function UntisImportPage() {
       const response=await fetch("/api/untis-import/commit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({academic_year_id:year,semana_inicio:weekStart,rows})});
       const result=await response.json();
       if(!response.ok) throw new Error(result.error||"A importação foi recusada.");
-      setMessage("Importação concluída: "+result.inserted+" horários novos; "+result.duplicates+" duplicados.");
+      setMessage("Importação concluída com sucesso! "+result.inserted+" horários novos; "+result.duplicates+" duplicados. A regressar ao módulo de horários…");
+      window.setTimeout(()=>{window.location.assign("/horarios");},2200);
     } catch(e) {setError(e instanceof Error?e.message:"Erro na importação.");}
     finally {setBusy(false);}
   }
