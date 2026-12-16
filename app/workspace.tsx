@@ -91,10 +91,10 @@ const pageNames: Record<string, string> = {
 
 const roleRoutes: Record<Role, string[]> = {
   Administrador: Object.keys(pageNames),
-  "Administrador Adjunto": Object.keys(pageNames).filter((route) => route !== "/configuracoes"),
-  Professor: ["/dashboard", "/alunos", "/professor", "/turmas", "/disciplinas", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/qr-code", "/relatorios", "/avaliacoes", "/notas", "/avisos", "/pc", "/perfil"],
-  Aluno: ["/aluno", "/horarios", "/presencas", "/notas", "/avaliacoes", "/avisos", "/pc", "/perfil"],
-  "Funcionário": ["/dashboard", "/funcionario", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/avisos", "/pc", "/perfil"],
+  "Administrador Adjunto": Object.keys(pageNames),
+  Professor: ["/dashboard", "/alunos", "/professor", "/turmas", "/disciplinas", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/qr-code", "/relatorios", "/avaliacoes", "/notas", "/avisos", "/pc", "/perfil", "/configuracoes"],
+  Aluno: ["/aluno", "/horarios", "/presencas", "/notas", "/avaliacoes", "/avisos", "/pc", "/perfil", "/configuracoes"],
+  "Funcionário": ["/dashboard", "/funcionario", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/avisos", "/pc", "/perfil", "/configuracoes"],
 };
 
 const roles: Role[] = ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"];
