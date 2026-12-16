@@ -1288,7 +1288,7 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
       const roomId = text(row, "sala_id");
       const day = Number(row.dia_semana);
       const weekStart = text(row, "semana_inicio");
-      const parsedWeekStart = /^\\d{4}-\\d{2}-\\d{2}$/.test(weekStart) ? new Date(weekStart + "T00:00:00.000Z") : null;
+      const parsedWeekStart = /^\d{4}-\d{2}-\d{2}$/.test(weekStart) ? new Date(weekStart + "T00:00:00.000Z") : null;
       if (!parsedWeekStart || Number.isNaN(parsedWeekStart.getTime()) || parsedWeekStart.toISOString().slice(0, 10) !== weekStart || parsedWeekStart.getUTCDay() !== 1) {
         return NextResponse.json({ error: "Seleciona uma segunda-feira válida para a semana do horário." }, { status: 400 });
       }
