@@ -2097,7 +2097,13 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
         : resource === "/habilitacoes-docentes" && field === "disciplina_id"
           ? options.filter((option) => !option.label.includes("(inativa)"))
           : options;
-    return <select {...common}>
+    return <select
+      className="field-control"
+      required={!optionalFields.includes(field)}
+      name={field}
+      value={selectedLookupId}
+      onChange={(event) => setSelectedLookupId(event.target.value)}
+    >
       <option value="">Selecionar...</option>
       {renderedOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
     </select>;
