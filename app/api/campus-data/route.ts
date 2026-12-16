@@ -1282,6 +1282,19 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
     }
 
     if (resource === "/horarios" && method !== "DELETE" && row) {
+      if (method === "PATCH" && recordId) {
+        const { data: currentSchedule, error: currentScheduleError } = await admin
+          .from("horarios").select("semana_inicio").eq("id", recordId).maybeSingle();
+        if (currentScheduleError || !currentSchedule) {
+          return NextResponse.json({ error: "O horário selecionado já não existe. Atualiza a página e tenta novamente." }, { status: 404 });
+        }
+        row.semana_inicio = text(currentSchedule as Row, "semana_inicio");
+      } else if (method === "POST" && !text(row, "semana_inicio")) {
+        const monday = new Date();
+        monday.setUTCHours(0, 0, 0, 0);
+        monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+        row.semana_inicio = monday.toISOString().slice(0, 10);
+      }
       const classId = text(row, "turma_id");
       const disciplineClassId = text(row, "disciplina_turma_id");
       const teacherId = text(row, "professor_id");
