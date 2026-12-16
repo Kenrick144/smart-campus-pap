@@ -166,7 +166,7 @@ export async function POST(request: Request) {
   }
 
   if (!toInsert.length) return NextResponse.json({ ok: true, inserted: 0, duplicates: duplicateCount, message: "Todos os horários já estavam importados." });
-  const payload = toInsert.map(row => ({ ...row, observacoes: row.observacoes || "Importado do Untis" }));
+  const payload = toInsert.map(row => ({ ...row, observacoes: row.observacoes?.trim() || null }));
   const { data: inserted, error: insertError } = await admin.from("horarios").insert(payload).select("id");
   if (insertError) return fail("A base de dados recusou a importação: " + insertError.message, 400);
 

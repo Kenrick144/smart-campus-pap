@@ -548,6 +548,7 @@ async function enrich(
         dia_semana: text(row, "dia_semana"),
         hora_inicio: text(row, "hora_inicio"),
         hora_fim: text(row, "hora_fim"),
+        observacoes: text(row, "observacoes"),
         observações: text(row, "observacoes"),
       };
     });
@@ -1304,8 +1305,24 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
       if (toMinutes(start) < 8 * 60 + 15 || toMinutes(end) > 17 * 60 + 45) {
         return NextResponse.json({ error: "As aulas devem decorrer entre as 08:15 e as 17:45." }, { status: 400 });
       }
-      if (toMinutes(end) - toMinutes(start) !== 50) {
-        return NextResponse.json({ error: "Cada bloco letivo deve ter exatamente 50 minutos." }, { status: 400 });
+      const requestedDuration = toMinutes(end) - toMinutes(start);
+      let existingDuration = 0;
+      if (method === "PATCH" && recordId) {
+        const { data: existingSchedule, error: existingScheduleError } = await admin
+          .from("horarios")
+          .select("hora_inicio, hora_fim")
+          .eq("id", recordId)
+          .maybeSingle();
+        if (existingScheduleError || !existingSchedule) {
+          return NextResponse.json({ error: "Não foi possível confirmar o horário que estás a editar. Atualiza a página." }, { status: 400 });
+        }
+        existingDuration = toMinutes(text(existingSchedule as Row, "hora_fim").slice(0, 5))
+          - toMinutes(text(existingSchedule as Row, "hora_inicio").slice(0, 5));
+      }
+      // Os horários importados do Untis podem ter blocos de 60 minutos.
+      // Ao editar, permite manter a duração original; novos blocos continuam a ter 50 minutos.
+      if (requestedDuration !== 50 && requestedDuration !== existingDuration) {
+        return NextResponse.json({ error: "Cada novo bloco letivo deve ter 50 minutos. Num horário importado, podes manter a duração original da aula." }, { status: 400 });
       }
 
       const [{ data: classRow, error: classError }, { data: relation, error: relationError },

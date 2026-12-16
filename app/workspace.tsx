@@ -1646,7 +1646,7 @@ function DataPage({
         pathname === "/alunos" && canManageStudents
           ? <Link className="button button-primary" href="/utilizadores?novo=aluno"><span>＋</span>Criar aluno</Link>
           : pathname === "/horarios" && (role === "Administrador" || role === "Administrador Adjunto")
-            ? <div className="page-heading-actions"><Link className="button button-secondary" href="/horarios/importar">Importar do Untis</Link></div>
+            ? <div className="page-heading-actions"><button type="button" className="button button-primary" onClick={onAdd}><span>＋</span>Novo horário</button><Link className="button button-secondary" href="/horarios/importar">Importar do Untis</Link></div>
             : hasAction
               ? <button className="button button-primary" onClick={onAdd}><span>＋</span>{primaryActions[pathname]}</button>
               : undefined
@@ -1746,16 +1746,26 @@ function DataPage({
                   <th className="timetable-time-cell"><strong>Período {period.number}</strong><span>{period.start} – {period.end}</span></th>
                   {timetableDays.map((day) => <td key={day.code}>
                     <div className="timetable-day-cell">
-                      {timetableRecordsAt(day.code, period.start).map((record, index) => (
-                        <article className="timetable-lesson-card" key={String(record.id ?? "") + "-" + day.code + "-" + period.number + "-" + index}>
-                          <strong>{record.disciplina || "Aula"}</strong>
-                          <span className="timetable-lesson-time">{String(record.hora_inicio || period.start)} – {String(record.hora_fim || period.end)}</span>
-                          <span className="timetable-lesson-class">{record.turma || "Turma por atribuir"}</span>
-                          <span>{record.professor || "Professor por atribuir"}</span>
-                          <span className="timetable-lesson-room">{record.sala || "Sala por atribuir"}</span>
-                          {record.observacoes && <small>{record.observacoes}</small>}
-                        </article>
-                      ))}
+                      {timetableRecordsAt(day.code, period.start).map((record, index) => {
+                        const recordIndex = records.indexOf(record);
+                        const canEditSchedule = role === "Administrador" || role === "Administrador Adjunto";
+                        return (
+                          <article className="timetable-lesson-card" key={String(record.id ?? "") + "-" + day.code + "-" + period.number + "-" + index}>
+                            <strong>{record.disciplina || "Aula"}</strong>
+                            <span className="timetable-lesson-time">{String(record.hora_inicio || period.start)} – {String(record.hora_fim || period.end)}</span>
+                            <span className="timetable-lesson-class">{record.turma || "Turma por atribuir"}</span>
+                            <span>{record.professor || "Professor por atribuir"}</span>
+                            <span className="timetable-lesson-room">{record.sala || "Sala por atribuir"}</span>
+                            {record.observacoes && <small>{record.observacoes}</small>}
+                            {canEditSchedule && recordIndex >= 0 && (
+                              <div className="timetable-lesson-actions">
+                                <button type="button" className="button button-secondary" onClick={() => onEdit(recordIndex)}>Editar aula</button>
+                                <button type="button" className="button button-secondary" onClick={() => onDelete(recordIndex)}>Eliminar</button>
+                              </div>
+                            )}
+                          </article>
+                        );
+                      })}
                     </div>
                   </td>)}
                 </tr>
@@ -2087,7 +2097,13 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
         : resource === "/habilitacoes-docentes" && field === "disciplina_id"
           ? options.filter((option) => !option.label.includes("(inativa)"))
           : options;
-    return <select {...common}>
+    return <select
+      className="field-control"
+      required={!optionalFields.includes(field)}
+      name={field}
+      value={selectedLookupId}
+      onChange={(event) => setSelectedLookupId(event.target.value)}
+    >
       <option value="">Selecionar...</option>
       {renderedOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
     </select>;

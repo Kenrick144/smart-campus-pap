@@ -129,7 +129,7 @@ export default function UntisImportPage() {
         const day=Number(x.day_code);
         if(!Number.isInteger(day)||!UNTIS_DAYS[day]) throw new Error("Código de dia inválido na linha "+x.line+".");
         const slot=periods[x.period_code];
-        return {turma_id,professor_id,disciplina_turma_id:link.id,sala_id:room_id,dia_semana:day,hora_inicio:slot.start,hora_fim:slot.end,observacoes:"Importado do Untis · linha "+x.line};
+        return {turma_id,professor_id,disciplina_turma_id:link.id,sala_id:room_id,dia_semana:day,hora_inicio:slot.start,hora_fim:slot.end};
       });
       const response=await fetch("/api/untis-import/commit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({academic_year_id:year,rows})});
       const result=await response.json();
