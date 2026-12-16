@@ -52,6 +52,7 @@ export default function UntisImportPage() {
   const [files,setFiles]=useState<Record<string,File>>({});
   const [catalog,setCatalog]=useState<Catalog|null>(null);
   const [year,setYear]=useState("");
+  const [weekStart,setWeekStart]=useState(()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;});
   const [lessons,setLessons]=useState<Lesson[]>([]);
   const [ignoredWithoutClass,setIgnoredWithoutClass]=useState(0);
   const [codes,setCodes]=useState<Record<string,string>>({});
@@ -109,7 +110,7 @@ export default function UntisImportPage() {
   function mappingOptions(kind:"class"|"teacher"|"subject"|"room") {
     if(!catalog) return [];
     if(kind==="class") return catalog.classes.filter(x=>x.ano_letivo_id===year).map(x=>({id:x.id,label:x.nome}));
-    if(kind==="teacher") return catalog.teachers.map(x=>({id:x.id,label:x.numero}));
+    if(kind==="teacher") return catalog.teachers.map(x=>({id:x.id,label:`${x.numero} · ${x.nome}`}));
     if(kind==="subject") return catalog.disciplines.map(x=>({id:x.id,label:(x.codigo||"")+" · "+x.nome}));
     return catalog.rooms.map(x=>({id:x.id,label:x.nome}));
   }
@@ -131,7 +132,7 @@ export default function UntisImportPage() {
         const slot=periods[x.period_code];
         return {turma_id,professor_id,disciplina_turma_id:link.id,sala_id:room_id,dia_semana:day,hora_inicio:slot.start,hora_fim:slot.end};
       });
-      const response=await fetch("/api/untis-import/commit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({academic_year_id:year,rows})});
+      const response=await fetch("/api/untis-import/commit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({academic_year_id:year,semana_inicio:weekStart,rows})});
       const result=await response.json();
       if(!response.ok) throw new Error(result.error||"A importação foi recusada.");
       setMessage("Importação concluída: "+result.inserted+" horários novos; "+result.duplicates+" duplicados.");
@@ -190,6 +191,7 @@ export default function UntisImportPage() {
             <div><span className="untis-step">PASSO 2</span><h2>Confirmar ano letivo e códigos</h2><p>Confirma as correspondências entre os códigos do Untis e os registos do Smart Campus.</p></div>
           </div>
           <label className="untis-year-field"><strong>Ano letivo de destino</strong><select value={year} onChange={e=>setYear(e.target.value)}>{catalog.academicYears.map(y=><option key={y.id} value={y.id}>{y.nome}</option>)}</select></label>
+          <label className="untis-year-field"><strong>Segunda-feira da semana</strong><input type="date" value={weekStart} onChange={e=>setWeekStart(e.target.value)} required /></label>
           <h3 className="untis-section-title">Mapeamento dos códigos</h3>
           {(["class","teacher","subject","room"] as const).map(kind=><section key={kind} className="untis-map-group"><h4>{({class:"Turmas",teacher:"Professores",subject:"Disciplinas",room:"Salas"})[kind]}</h4>
             <div className="untis-map-list">{codesNeeded[kind].map(code=><label key={code} className="untis-map-row"><span>{code}</span><select value={codes[kind+":"+code]??""} onChange={e=>setMap(kind,code,e.target.value)}><option value="">— Selecionar correspondência —</option>{mappingOptions(kind).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>)}</div>

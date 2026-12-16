@@ -142,7 +142,7 @@ async function readTable(admin: ReturnType<typeof createAdminClient>, table: str
     alunos_turmas: "id, aluno_id, turma_id, data_fim",
     professores_disciplinas_turmas: "id, professor_id, disciplina_turma_id",
     professores_disciplinas: "id, professor_id, disciplina_id, estado, created_by, created_at, updated_at",
-    horarios: "id, turma_id, disciplina_turma_id, professor_id, sala_id, dia_semana, hora_inicio, hora_fim, observacoes",
+    horarios: "id, turma_id, disciplina_turma_id, professor_id, sala_id, semana_inicio, dia_semana, hora_inicio, hora_fim, observacoes",
     salas: "id, nome, edificio, piso, capacidade, tipo, estado, observacoes",
     computadores: "id, sala_id, nome, numero_inventario, marca, modelo, numero_serie, estado, observacoes, created_at, qr_public_id",
     equipamentos: "id, sala_id, tipo, nome, numero_inventario, marca, modelo, numero_serie, estado, observacoes, created_at, updated_at",
@@ -545,6 +545,7 @@ async function enrich(
         disciplina_turma_id: text(row, "disciplina_turma_id"),
         professor_id: text(row, "professor_id"),
         sala_id: text(row, "sala_id"),
+        semana_inicio: text(row, "semana_inicio"),
         dia_semana: text(row, "dia_semana"),
         hora_inicio: text(row, "hora_inicio"),
         hora_fim: text(row, "hora_fim"),
@@ -811,6 +812,7 @@ function payloadToRow(resource: string, input: Row): Row | null {
       disciplina_turma_id: text(input, "disciplina_turma_id").trim(),
       professor_id: text(input, "professor_id").trim(),
       sala_id: text(input, "sala_id").trim(),
+      semana_inicio: text(input, "semana_inicio").trim(),
       dia_semana: Number(text(input, "dia_semana")),
       hora_inicio: text(input, "hora_inicio").trim(),
       hora_fim: text(input, "hora_fim").trim(),
@@ -1280,11 +1282,29 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
     }
 
     if (resource === "/horarios" && method !== "DELETE" && row) {
+      if (method === "PATCH" && recordId) {
+        const { data: currentSchedule, error: currentScheduleError } = await admin
+          .from("horarios").select("semana_inicio").eq("id", recordId).maybeSingle();
+        if (currentScheduleError || !currentSchedule) {
+          return NextResponse.json({ error: "O horário selecionado já não existe. Atualiza a página e tenta novamente." }, { status: 404 });
+        }
+        row.semana_inicio = text(currentSchedule as Row, "semana_inicio");
+      } else if (method === "POST" && !text(row, "semana_inicio")) {
+        const monday = new Date();
+        monday.setUTCHours(0, 0, 0, 0);
+        monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+        row.semana_inicio = monday.toISOString().slice(0, 10);
+      }
       const classId = text(row, "turma_id");
       const disciplineClassId = text(row, "disciplina_turma_id");
       const teacherId = text(row, "professor_id");
       const roomId = text(row, "sala_id");
       const day = Number(row.dia_semana);
+      const weekStart = text(row, "semana_inicio");
+      const parsedWeekStart = /^\d{4}-\d{2}-\d{2}$/.test(weekStart) ? new Date(weekStart + "T00:00:00.000Z") : null;
+      if (!parsedWeekStart || Number.isNaN(parsedWeekStart.getTime()) || parsedWeekStart.toISOString().slice(0, 10) !== weekStart || parsedWeekStart.getUTCDay() !== 1) {
+        return NextResponse.json({ error: "Seleciona uma segunda-feira válida para a semana do horário." }, { status: 400 });
+      }
       const start = text(row, "hora_inicio").slice(0, 5);
       const end = text(row, "hora_fim").slice(0, 5);
       const toMinutes = (value: string) => {
@@ -1363,11 +1383,11 @@ async function mutateRecord(request: Request, method: "POST" | "PATCH" | "DELETE
       }
 
       const conflictChecks = await Promise.all([
-        admin.from("horarios").select("id").eq("dia_semana", day).eq("professor_id", teacherId)
+        admin.from("horarios").select("id").eq("semana_inicio", weekStart).eq("dia_semana", day).eq("professor_id", teacherId)
           .lt("hora_inicio", end).gt("hora_fim", start),
-        admin.from("horarios").select("id").eq("dia_semana", day).eq("turma_id", classId)
+        admin.from("horarios").select("id").eq("semana_inicio", weekStart).eq("dia_semana", day).eq("turma_id", classId)
           .lt("hora_inicio", end).gt("hora_fim", start),
-        admin.from("horarios").select("id").eq("dia_semana", day).eq("sala_id", roomId)
+        admin.from("horarios").select("id").eq("semana_inicio", weekStart).eq("dia_semana", day).eq("sala_id", roomId)
           .lt("hora_inicio", end).gt("hora_fim", start),
       ]);
       const conflictLabels = ["O professor já tem uma aula neste intervalo.", "A turma já tem uma aula neste intervalo.", "A sala já está ocupada neste intervalo."];

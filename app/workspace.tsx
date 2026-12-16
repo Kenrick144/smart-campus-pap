@@ -2113,15 +2113,6 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
     return <select {...common}><option value="true">Ativo</option><option value="false">Inativo</option></select>;
   }
 
-  if (field === "dia_semana") {
-    return <select {...common}>
-      <option value="">Selecionar dia...</option>
-      {[
-        ["1", "Segunda-feira"], ["2", "Terça-feira"], ["3", "Quarta-feira"],
-        ["4", "Quinta-feira"], ["5", "Sexta-feira"], ["6", "Sábado"], ["7", "Domingo"],
-      ].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-    </select>;
-  }
 
   if (resource === "/horarios" && field === "dia_semana") {
     const days = [{ value: "1", label: "Segunda-feira" }, { value: "2", label: "Terça-feira" }, { value: "3", label: "Quarta-feira" }, { value: "4", label: "Quinta-feira" }, { value: "5", label: "Sexta-feira" }];

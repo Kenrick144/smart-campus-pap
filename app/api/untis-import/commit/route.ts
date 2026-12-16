@@ -8,6 +8,7 @@ type ImportRow = {
   professor_id: string;
   disciplina_turma_id: string;
   sala_id: string | null;
+  semana_inicio: string;
   dia_semana: number;
   hora_inicio: string;
   hora_fim: string;
@@ -24,7 +25,7 @@ function minutes(value: string) {
   return h * 60 + m;
 }
 function key(row: ImportRow) {
-  return [row.turma_id, row.professor_id, row.disciplina_turma_id, row.sala_id,
+  return [row.semana_inicio, row.turma_id, row.professor_id, row.disciplina_turma_id, row.sala_id,
     row.dia_semana, row.hora_inicio.slice(0, 5), row.hora_fim.slice(0, 5)].join("|");
 }
 
@@ -42,10 +43,13 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => null) as {
-    academic_year_id?: string; rows?: ImportRow[];
+    academic_year_id?: string; semana_inicio?: string; rows?: ImportRow[];
   } | null;
   const yearId = String(body?.academic_year_id ?? "");
   const rows = body?.rows;
+  const weekStart = String(body?.semana_inicio ?? "");
+  const parsedWeekStart = /^\d{4}-\d{2}-\d{2}$/.test(weekStart) ? new Date(weekStart + "T00:00:00.000Z") : null;
+  if (!parsedWeekStart || Number.isNaN(parsedWeekStart.getTime()) || parsedWeekStart.toISOString().slice(0, 10) !== weekStart || parsedWeekStart.getUTCDay() !== 1) return fail("Seleciona uma segunda-feira válida para a semana da importação.");
   if (!yearId || !Array.isArray(rows) || rows.length === 0 || rows.length > 2000) {
     return fail("Indica o ano letivo e uma lista de 1 a 2000 horários.");
   }
@@ -63,6 +67,7 @@ export async function POST(request: Request) {
       professor_id: String(row?.professor_id ?? ""),
       disciplina_turma_id: String(row?.disciplina_turma_id ?? ""),
       sala_id: row?.sala_id ? String(row.sala_id) : null,
+      semana_inicio: weekStart,
       dia_semana: Number(row?.dia_semana),
       hora_inicio: String(row?.hora_inicio ?? ""),
       hora_fim: String(row?.hora_fim ?? ""),
@@ -123,11 +128,11 @@ export async function POST(request: Request) {
   }
   if (invalid.length) return NextResponse.json({ error: "O ficheiro contém horários repetidos; nada foi importado.", invalid }, { status: 409 });
 
-  const selectExisting = "id,turma_id,professor_id,disciplina_turma_id,sala_id,dia_semana,hora_inicio,hora_fim";
+  const selectExisting = "id,turma_id,professor_id,disciplina_turma_id,sala_id,semana_inicio,dia_semana,hora_inicio,hora_fim";
   const [byClass, byTeacher, byRoom] = await Promise.all([
-    admin.from("horarios").select(selectExisting).in("turma_id", classIds),
-    admin.from("horarios").select(selectExisting).in("professor_id", teacherIds),
-    roomIds.length ? admin.from("horarios").select(selectExisting).in("sala_id", roomIds) : Promise.resolve({ data: [], error: null }),
+    admin.from("horarios").select(selectExisting).eq("semana_inicio", weekStart).in("turma_id", classIds),
+    admin.from("horarios").select(selectExisting).eq("semana_inicio", weekStart).in("professor_id", teacherIds),
+    roomIds.length ? admin.from("horarios").select(selectExisting).eq("semana_inicio", weekStart).in("sala_id", roomIds) : Promise.resolve({ data: [], error: null }),
   ]);
   if (byClass.error || byTeacher.error || byRoom.error) {
     return fail("Não foi possível verificar os horários já existentes.", 500);
@@ -140,6 +145,7 @@ export async function POST(request: Request) {
   const existingKeys = new Set(existing.map((r: Row) => key({
     turma_id: String(r.turma_id), professor_id: String(r.professor_id),
     disciplina_turma_id: String(r.disciplina_turma_id), sala_id: r.sala_id ? String(r.sala_id) : null,
+    semana_inicio: String(r.semana_inicio),
     dia_semana: Number(r.dia_semana), hora_inicio: String(r.hora_inicio),
     hora_fim: String(r.hora_fim),
   })));
@@ -148,11 +154,12 @@ export async function POST(request: Request) {
 
   // Compara apenas horários novos com existentes e entre si; conflitos antigos
   // não relacionados não podem bloquear uma importação válida.
-  const conflicts = (a: {turma_id:string;professor_id:string;sala_id:string;dia_semana:number;start:number;end:number},
-                    b: {turma_id:string;professor_id:string;sala_id:string;dia_semana:number;start:number;end:number}) =>
-    a.dia_semana === b.dia_semana && a.start < b.end && b.start < a.end &&
+  const conflicts = (a: {semana_inicio:string;turma_id:string;professor_id:string;sala_id:string;dia_semana:number;start:number;end:number},
+                    b: {semana_inicio:string;turma_id:string;professor_id:string;sala_id:string;dia_semana:number;start:number;end:number}) =>
+    a.semana_inicio === b.semana_inicio && a.dia_semana === b.dia_semana && a.start < b.end && b.start < a.end &&
     (a.turma_id === b.turma_id || a.professor_id === b.professor_id || (a.sala_id !== "" && b.sala_id !== "" && a.sala_id === b.sala_id));
   const toComparable = (r: Row | ImportRow) => ({
+    semana_inicio: String(r.semana_inicio),
     turma_id: String(r.turma_id), professor_id: String(r.professor_id), sala_id: String(r.sala_id ?? ""),
     dia_semana: Number(r.dia_semana), start: minutes(String(r.hora_inicio)), end: minutes(String(r.hora_fim)),
   });
