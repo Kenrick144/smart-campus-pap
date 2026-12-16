@@ -1519,6 +1519,13 @@ function DataPage({
     + " – "
     + new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "long", year: "numeric" }).format(new Date(scheduleWeekStart.getFullYear(), scheduleWeekStart.getMonth(), scheduleWeekStart.getDate() + 4));
   const timetableTimeSlots = timetablePeriods;
+  // A grelha é semanal: nunca reutilizar aulas de outra semana só porque
+  // coincidem o dia da semana e a hora.
+  const timetableSelectedWeekKey = [
+    scheduleWeekStart.getFullYear(),
+    String(scheduleWeekStart.getMonth() + 1).padStart(2, "0"),
+    String(scheduleWeekStart.getDate()).padStart(2, "0"),
+  ].join("-");
   const timetableDayCode = (record: RecordItem) => {
     const raw = String(record.dia_semana ?? "").trim();
     if (/^[1-5]$/.test(raw)) return Number(raw);
@@ -1528,7 +1535,9 @@ function DataPage({
   const timetableRecordsAt = (dayCode: number, start: string) =>
     visibleRecords.filter((record) => {
       const recordStart = String(record.hora_inicio ?? record.hora ?? "").trim().slice(0, 5);
-      return timetableDayCode(record) === dayCode && recordStart === start;
+      return record.semana_inicio === timetableSelectedWeekKey
+        && timetableDayCode(record) === dayCode
+        && recordStart === start;
     });
 
   const visibleClassRecords = pathname === "/turmas"
