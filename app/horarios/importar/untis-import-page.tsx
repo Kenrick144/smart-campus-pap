@@ -110,7 +110,7 @@ export default function UntisImportPage() {
   function mappingOptions(kind:"class"|"teacher"|"subject"|"room") {
     if(!catalog) return [];
     if(kind==="class") return catalog.classes.filter(x=>x.ano_letivo_id===year).map(x=>({id:x.id,label:x.nome}));
-    if(kind==="teacher") return catalog.teachers.map(x=>({id:x.id,label:x.numero}));
+    if(kind==="teacher") return catalog.teachers.map(x=>({id:x.id,label:`${x.numero} · ${x.nome}`}));
     if(kind==="subject") return catalog.disciplines.map(x=>({id:x.id,label:(x.codigo||"")+" · "+x.nome}));
     return catalog.rooms.map(x=>({id:x.id,label:x.nome}));
   }
