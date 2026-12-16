@@ -366,7 +366,12 @@ export default function Workspace() {
           Object.entries(combinedProfile).map(([key, value]) => [key, value === null || value === undefined ? "" : String(value)])
         ) as RecordItem);
 
-        await refreshWorkspaceData(currentRole, pathname);
+        if (pathname === "/configuracoes") {
+          setRecords([]);
+          setRecordsPath(pathname);
+        } else {
+          await refreshWorkspaceData(currentRole, pathname);
+        }
 
         if (!active) return;
         setSearch("");
