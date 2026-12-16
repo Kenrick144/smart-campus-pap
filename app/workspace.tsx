@@ -107,7 +107,7 @@ const formFields: Record<string, string[]> = {
   "/habilitacoes-docentes": ["professor_id", "disciplina_id", "estado"],
   "/disciplinas": ["nome", "codigo", "descricao", "estado"],
   "/presencas": ["aluno_id", "horario_id", "data", "estado", "observacoes"],
-  "/horarios": ["turma_id", "disciplina_turma_id", "professor_id", "sala_id", "dia_semana", "hora_inicio", "hora_fim", "observacoes"],
+  "/horarios": ["turma_id", "disciplina_turma_id", "professor_id", "sala_id", "semana_inicio", "dia_semana", "hora_inicio", "hora_fim", "observacoes"],
   "/salas": ["nome", "edificio", "piso", "capacidade", "tipo", "estado", "observacoes"],
   "/computadores": ["sala_id", "nome", "numero_inventario", "marca", "modelo", "numero_serie", "estado", "observacoes"],
   "/equipamentos": ["sala_id", "tipo", "nome", "numero_inventario", "marca", "modelo", "numero_serie", "estado", "observacoes"],
@@ -1488,8 +1488,9 @@ function DataPage({
   const statuses = [...new Set(allRecords.map((record) => record.estado).filter(Boolean))];
   const scheduleField = scheduleView === "turma" ? "turma" : scheduleView === "professor" ? "professor" : scheduleView === "disciplina" ? "disciplina" : scheduleView === "sala" ? "sala" : "";
   const scheduleOptions = scheduleField ? [...new Set(records.map((record) => String(record[scheduleField] ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-PT")) : [];
-  const visibleRecords = pathname === "/horarios" && scheduleField && scheduleEntity
-    ? records.filter((record) => String(record[scheduleField] ?? "").trim() === scheduleEntity)
+  const scheduleWeekKey = `${scheduleWeekStart.getFullYear()}-${String(scheduleWeekStart.getMonth() + 1).padStart(2, "0")}-${String(scheduleWeekStart.getDate()).padStart(2, "0")}`;
+  const visibleRecords = pathname === "/horarios"
+    ? records.filter((record) => record.semana_inicio === scheduleWeekKey && (!scheduleField || !scheduleEntity || String(record[scheduleField] ?? "").trim() === scheduleEntity))
     : records;
   const timetableDays = [
     { code: 1, label: "Segunda-feira" },
@@ -1981,7 +1982,7 @@ function RecordModal({ title, resource, fields, initialValues, onClose, onSubmit
         : resource === "/habilitacoes-docentes"
           ? ({ professor_id: "Professor", disciplina_id: "Disciplina", estado: "Estado da habilitação" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
           : resource === "/horarios"
-        ? ({ turma_id: "Turma", disciplina_turma_id: "Disciplina da turma", professor_id: "Professor", sala_id: "Sala", dia_semana: "Dia da semana", hora_inicio: "Hora de início", hora_fim: "Hora de fim", observacoes: "Observações" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
+        ? ({ turma_id: "Turma", disciplina_turma_id: "Disciplina da turma", professor_id: "Professor", sala_id: "Sala", semana_inicio: "Segunda-feira da semana", dia_semana: "Dia da semana", hora_inicio: "Hora de início", hora_fim: "Hora de fim", observacoes: "Observações" } as Record<string, string>)[field] ?? field.replaceAll("_", " ")
       : resource === "/turmas"
         ? ({ nome: "Nome da turma", ano_letivo_id: "Ano letivo", ano_escolar: "Ano escolar", curso_id: "Curso", capacidade: "Capacidade máxima", professor_coordenador_id: "Professor coordenador (opcional)", disciplina_ids: "Disciplinas da turma", estado: "Estado" } as Record<string, string>)[field] ?? field
         : field.replaceAll("_", " ")}<FormInput resource={resource} field={field} initialValue={initialValues?.[field]} /></label>)}</div><div className="modal-footer"><button type="button" className="button button-secondary" onClick={onClose}>Cancelar</button><button type="submit" className="button button-primary">{resource === "/cursos" ? "Guardar curso" : resource === "/equipamentos" ? "Guardar equipamento" : resource === "/computadores" ? "Guardar computador" : "Guardar registo"}</button></div></form></section></div>;
@@ -2113,7 +2114,7 @@ function FormInput({ resource, field, initialValue }: { resource: string; field:
     return <select {...common}><option value="true">Ativo</option><option value="false">Inativo</option></select>;
   }
 
-  if (field === "dia_semana") {
+  if (resource === "/horarios" && field === "semana_inicio") return <input {...common} type="date" required />;\n\n  if (field === "dia_semana") {
     return <select {...common}>
       <option value="">Selecionar dia...</option>
       {[
