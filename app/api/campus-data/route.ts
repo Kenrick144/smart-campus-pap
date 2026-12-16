@@ -548,6 +548,7 @@ async function enrich(
         dia_semana: text(row, "dia_semana"),
         hora_inicio: text(row, "hora_inicio"),
         hora_fim: text(row, "hora_fim"),
+        observacoes: text(row, "observacoes"),
         observações: text(row, "observacoes"),
       };
     });
