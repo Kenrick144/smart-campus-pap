@@ -19,5 +19,5 @@ export const campusNavigation: CampusNavigationItem[] = [
   { label: "Códigos QR", icon: "▦", href: "/qr-code", roles: ["Administrador", "Administrador Adjunto", "Professor", "Funcionário"] },
   { label: "Relatórios", icon: "▥", href: "/relatorios", roles: ["Administrador", "Administrador Adjunto", "Professor"] },
   { label: "Registos de atividade", icon: "≡", href: "/logs", roles: ["Administrador", "Administrador Adjunto"] },
-  { label: "Configurações", icon: "⚙", href: "/configuracoes", roles: ["Administrador"] },
+  { label: "Configurações", icon: "⚙", href: "/configuracoes", roles: ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"] },
 ];

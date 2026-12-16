@@ -2406,6 +2406,8 @@ textarea:focus-visible {
   }
   .mobile-more-item.selected { background: #eaf3ff; color: #0064d2; }
   .mobile-more-item .nav-icon { width: 20px; flex: 0 0 20px; color: #007aff; font-size: 16px; }
+  .mobile-more-signout { width: 100%; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+  .mobile-more-signout .nav-icon { color: #c2414b; }
   .main-area { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
   .topbar { height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 16px 0; }
   .breadcrumb { font-size: 14px; }
