@@ -24,13 +24,13 @@ const roleRoutes: Record<Role, string[]> = {
   Professor: [
     "/dashboard", "/alunos", "/turmas", "/disciplinas", "/presencas",
     "/horarios", "/computadores", "/equipamentos", "/qr-code", "/relatorios", "/avaliacoes",
-    "/notas", "/avisos", "/pc", "/perfil",
+    "/notas", "/avisos", "/pc", "/perfil", "/configuracoes",
   ],
   "Funcionário": [
     "/dashboard", "/funcionario", "/horarios", "/salas", "/computadores", "/equipamentos",
-    "/avisos", "/pc", "/perfil",
+    "/avisos", "/pc", "/perfil", "/configuracoes",
   ],
-  Aluno: ["/aluno", "/horarios", "/presencas", "/notas", "/avaliacoes", "/avisos", "/pc", "/perfil"],
+  Aluno: ["/aluno", "/horarios", "/presencas", "/notas", "/avaliacoes", "/avisos", "/pc", "/perfil", "/configuracoes"],
 };
 
 const roleHome: Record<Role, string> = {
