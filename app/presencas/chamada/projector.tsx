@@ -18,6 +18,8 @@ export default function AttendanceQrProjector({schedules}:Props) {
   const [message,setMessage]=useState("");
   const selected=useMemo(()=>schedules.find(s=>s.id===scheduleId),[schedules,scheduleId]);
 
+  useEffect(()=>{setScheduleId(schedules.length===1?schedules[0].id:"");},[schedules]);
+
   const makeQr=useCallback(async (id:string,value:string)=>{
     const payload="SC-ATTENDANCE|"+id+"|"+value;
     setQr(await QRCode.toDataURL(payload,{width:640,margin:2,errorCorrectionLevel:"H"}));
@@ -78,13 +80,8 @@ export default function AttendanceQrProjector({schedules}:Props) {
       <Link href="/horarios" className="button button-secondary">← Voltar aos horários</Link>
     </div>
     <div className="surface-heading"><div><h2>Chamada por QR Code</h2><p>Apresenta um código temporário no projetor ou televisão da sala.</p></div></div>
-    <label className="attendance-field">Aula
-      <select value={scheduleId} onChange={e=>setScheduleId(e.target.value)}>
-        <option value="">Selecionar aula</option>
-        {schedules.map(s=><option key={s.id} value={s.id}>{s.turma_nome} · {s.disciplina_nome} · {s.hora_inicio.slice(0,5)}–{s.hora_fim.slice(0,5)}</option>)}
-      </select>
-    </label>
-    <button className="button button-primary" disabled={!scheduleId||busy} onClick={()=>void start()}>{busy?"A iniciar…":"Iniciar chamada e apresentar QR"}</button>
+    {schedules.length===1?<div className="surface" style={{padding:16,marginBottom:16}}><strong>Aula em curso</strong><p style={{margin:"8px 0 0"}}>{schedules[0].turma_nome} · {schedules[0].disciplina_nome}</p><p style={{margin:"4px 0 0",color:"#64748b"}}>{schedules[0].hora_inicio.slice(0,5)}–{schedules[0].hora_fim.slice(0,5)}</p></div>:<p role="status">{schedules.length===0?"Não tens nenhuma aula tua a decorrer neste momento. A chamada só pode ser iniciada durante a aula.":"Foram encontradas várias aulas em simultâneo. Verifica o horário antes de iniciar a chamada."}</p>}
+    <button className="button button-primary" disabled={schedules.length!==1||!scheduleId||busy} onClick={()=>void start()}>{busy?"A iniciar…":"Iniciar chamada da aula em curso"}</button>
     {message&&<p role="status">{message}</p>}
     {error&&<p role="alert" style={{color:"#a53c45"}}>{error}</p>}
   </section>;
