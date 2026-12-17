@@ -276,7 +276,8 @@ async function enrich(
         if (membershipError) {
           throw new Error("Não foi possível carregar as turmas atuais dos alunos.");
         }
-        memberships = asRows(membershipRows);
+        const hidden = await hiddenClassIds(admin);
+        memberships = asRows(membershipRows).filter((membership) => !hidden.has(text(membership, "turma_id")));
       }
     }
 
@@ -745,9 +746,13 @@ async function lookupRecords(resource: string, admin: ReturnType<typeof createAd
     }));
   }
   if (resource === "lookup:horarios") {
-    const [schedules, classes] = await Promise.all([readTable(admin, "horarios"), readTable(admin, "turmas")]);
+    const [schedules, classes, hidden] = await Promise.all([
+      readTable(admin, "horarios"),
+      readTable(admin, "turmas"),
+      hiddenClassIds(admin),
+    ]);
     const classMap = new Map(classes.map((row) => [text(row, "id"), row]));
-    return schedules.map((row) => ({
+    return schedules.filter((row) => !hidden.has(text(row, "turma_id"))).map((row) => ({
       id: text(row, "id"),
       label: text(classMap.get(text(row, "turma_id")), "nome") + " · " + text(row, "hora_inicio") + "–" + text(row, "hora_fim"),
     }));
@@ -1070,6 +1075,27 @@ export async function GET(request: Request) {
     };
     const table = tableMap[resource];
     let rows = await readTable(admin, table, role);
+
+    // A ocultação é global nas áreas relacionadas: mantém os registos na BD,
+    // mas impede que turmas ocultas apareçam em horários, presenças e atribuições.
+    if (resource === "/horarios") {
+      const hidden = await hiddenClassIds(admin);
+      rows = rows.filter((row) => !hidden.has(text(row, "turma_id")));
+    } else if (resource === "/presencas") {
+      const hidden = await hiddenClassIds(admin);
+      const schedules = await readTable(admin, "horarios");
+      const visibleScheduleIds = new Set(
+        schedules.filter((schedule) => !hidden.has(text(schedule, "turma_id"))).map((schedule) => text(schedule, "id"))
+      );
+      rows = rows.filter((row) => visibleScheduleIds.has(text(row, "horario_id")));
+    } else if (resource === "/atribuicoes") {
+      const hidden = await hiddenClassIds(admin);
+      const relations = await readTable(admin, "disciplinas_turmas");
+      const visibleRelationIds = new Set(
+        relations.filter((relation) => !hidden.has(text(relation, "turma_id"))).map((relation) => text(relation, "id"))
+      );
+      rows = rows.filter((row) => visibleRelationIds.has(text(row, "disciplina_turma_id")));
+    }
 
     // Professor e Aluno consultam apenas o ano ativo; escrita continua exclusiva dos administradores.
     if (resource === "/anos-letivos" && (role === "Professor" || role === "Aluno")) {
