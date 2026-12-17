@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const adminRoles = ["Administrador", "Administrador Adjunto"];
-const allowedTypes = new Set(["turmas"]);
+const allowedTypes = new Set(["turmas", "users"]);
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function authorize(request: Request, requireAdmin: boolean) {
@@ -31,6 +31,7 @@ export async function GET(request: Request) {
   const auth = await authorize(request, false);
   if ("response" in auth) return auth.response;
   const { entity_type } = parseEntity(request);
+  if (entity_type === "users" && !adminRoles.includes(auth.role)) return NextResponse.json({ error: "Só a Administração pode consultar contas ocultas." }, { status: 403 });
   if (!allowedTypes.has(entity_type)) return NextResponse.json({ error: "Tipo de entidade inválido." }, { status: 400 });
   const admin = createAdminClient();
   const { data, error } = await admin.from("entidades_ocultas").select("entity_id").eq("entity_type", entity_type);
@@ -51,6 +52,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Entidade inválida." }, { status: 400 });
   }
   const admin = createAdminClient();
+  if (entity_type === "users") {
+    const { data: target, error: targetError } = await admin.from("users").select("id, role").eq("id", entity_id).maybeSingle();
+    if (targetError || !target || ["Administrador", "Administrador Adjunto"].includes(String(target.role)) || entity_id === auth.user.id) {
+      return NextResponse.json({ error: "Não podes ocultar esta conta." }, { status: 400 });
+    }
+  }
   const { error } = await admin.from("entidades_ocultas").upsert(
     { entity_type, entity_id, hidden_by: auth.user.id },
     { onConflict: "entity_type,entity_id", ignoreDuplicates: true }
