@@ -13,5 +13,8 @@ create index if not exists entidades_ocultas_entity_type_idx
 
 alter table public.entidades_ocultas enable row level security;
 
+-- A API usa exclusivamente a service_role; não expor a tabela a anon/authenticated.
+grant select, insert, update, delete on public.entidades_ocultas to service_role;
+
 -- A tabela é acedida exclusivamente pela API de servidor com service role.
 -- Não criar políticas para acesso direto pelos clientes.
