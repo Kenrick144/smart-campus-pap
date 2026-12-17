@@ -131,15 +131,17 @@ export default function Utilizadores() {
   const [showHiddenUsers, setShowHiddenUsers] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("smartcampus_hidden_user_ids_v1");
-      if (saved) {
-        const parsed: unknown = JSON.parse(saved);
-        if (Array.isArray(parsed)) setHiddenUserIds(parsed.filter((id): id is string => typeof id === "string"));
-      }
-    } catch {
-      // A preferência de ocultação é opcional; uma falha de leitura não bloqueia a lista.
-    }
+    let cancelled = false;
+    fetch("/api/entity-visibility?entity_type=users", { cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Não foi possível carregar contas ocultas.");
+        if (!cancelled) setHiddenUserIds(Array.isArray(result.ids) ? result.ids.filter((id: unknown): id is string => typeof id === "string") : []);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setLoadError(error instanceof Error ? error.message : "Não foi possível carregar a visibilidade das contas.");
+      });
+    return () => { cancelled = true; };
   }, []);
 
   const [currentRole, setCurrentRole] = useState<UserRole>("Administrador");
@@ -576,25 +578,30 @@ function openForm() {
     }
   }
 
-  function toggleUserVisibility(user: User) {
-    if (!user.id) return;
+  async function toggleUserVisibility(user: User) {
+    if (!user.id || ["Administrador", "Administrador Adjunto"].includes(user.role)) return;
     if (user.email.toLowerCase() === currentEmail.toLowerCase()) {
       alert("Não podes ocultar a tua própria conta.");
       return;
     }
     const isHidden = hiddenUserIds.includes(user.id);
     const confirmed = window.confirm(isHidden
-      ? "Queres voltar a mostrar a conta de " + user.name + "?"
-      : "Queres ocultar a conta de " + user.name + "? A conta, o acesso e o histórico não serão alterados.");
+      ? "Queres voltar a mostrar a conta de " + user.name + " em todo o Smart Campus?"
+      : "Queres ocultar " + user.role.toLowerCase() + " " + user.name + " em todo o Smart Campus? A conta, o acesso e o histórico serão preservados.");
     if (!confirmed) return;
-    const next = isHidden
-      ? hiddenUserIds.filter((id) => id !== user.id)
-      : [...hiddenUserIds, user.id];
-    setHiddenUserIds(next);
     try {
-      window.localStorage.setItem("smartcampus_hidden_user_ids_v1", JSON.stringify(next));
-    } catch {
-      alert("A preferência não pôde ser guardada neste navegador.");
+      const response = await fetch(isHidden
+        ? "/api/entity-visibility?entity_type=users&entity_id=" + encodeURIComponent(user.id)
+        : "/api/entity-visibility", {
+          method: isHidden ? "DELETE" : "POST",
+          headers: { "Content-Type": "application/json" },
+          ...(isHidden ? {} : { body: JSON.stringify({ entity_type: "users", entity_id: user.id }) }),
+        });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Não foi possível alterar a visibilidade.");
+      setHiddenUserIds((current) => isHidden ? current.filter((id) => id !== user.id) : [...current, user.id!]);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Não foi possível alterar a visibilidade.");
     }
   }
 
@@ -959,7 +966,7 @@ function openForm() {
             <div>
               <h2 id="users-list-title">Lista de utilizadores</h2>
               <p>{loadingUsers ? "A carregar contas do Smart Campus…" : "Contas e permissões registadas no Smart Campus."}</p>
-              <p className="muted" style={{ fontSize: 12 }}>{showHiddenUsers ? "A visualizar contas ocultas. Estas contas continuam registadas e não foram desativadas." : "As contas ocultadas continuam ocultas depois de terminares sessão neste navegador; só voltam a aparecer quando escolheres Mostrar."}</p>
+              <p className="muted" style={{ fontSize: 12 }}>{showHiddenUsers ? "A visualizar contas ocultas. Estas contas continuam registadas e não foram desativadas." : "As contas ocultadas deixam de aparecer globalmente; só a Administração pode voltar a mostrá-las."}</p>
             </div>
             <select
               className="select-control users-table-filter"
@@ -1002,7 +1009,7 @@ function openForm() {
                       <td>
                         <div className="row-actions">
                           <button type="button" className="button button-secondary" title="Editar utilizador" onClick={() => editUser(user)}>Editar</button>
-                          {user.id !== undefined && user.email.toLowerCase() !== currentEmail.toLowerCase() && (
+                          {user.id !== undefined && !["Administrador", "Administrador Adjunto"].includes(user.role) && user.email.toLowerCase() !== currentEmail.toLowerCase() && (
                             <button type="button" className="button button-secondary" title={showHiddenUsers ? "Voltar a mostrar conta" : "Ocultar conta"} onClick={() => toggleUserVisibility(user)}>
                               {showHiddenUsers ? "Mostrar" : "Ocultar"}
                             </button>
