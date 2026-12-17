@@ -29,7 +29,14 @@ export async function GET() {
     .from("horarios")
     .select("id,turma_id,professor_id,sala_id,hora_inicio,hora_fim,dia_semana,disciplina_turma_id");
   if (scheduleError) return fail("Não foi possível carregar os horários.", 500);
-  const allSchedules = (schedules ?? []) as Row[];
+  const [hiddenClassesResult, hiddenUsersResult] = await Promise.all([
+    admin.from("entidades_ocultas").select("entity_id").eq("entity_type", "turmas"),
+    admin.from("entidades_ocultas").select("entity_id").eq("entity_type", "users"),
+  ]);
+  if (hiddenClassesResult.error || hiddenUsersResult.error) return fail("Não foi possível validar a visibilidade das entidades.", 500);
+  const hiddenClassIds = new Set((hiddenClassesResult.data ?? []).map(row => str(row.entity_id)));
+  const hiddenUserIds = new Set((hiddenUsersResult.data ?? []).map(row => str(row.entity_id)));
+  const allSchedules = ((schedules ?? []) as Row[]).filter(row => !hiddenClassIds.has(str(row.turma_id)) && !hiddenUserIds.has(str(row.professor_id)));
   const classIds = [...new Set(allSchedules.map(row => str(row.turma_id)).filter(Boolean))];
   const { data: classes, error: classesError } = await admin
     .from("turmas").select("id,nome,professor_coordenador_id").in("id", classIds.length ? classIds : ["00000000-0000-0000-0000-000000000000"]);
@@ -60,7 +67,7 @@ export async function GET() {
 
   const { data: attendance, error: attendanceError } = await attendanceQuery;
   if (attendanceError) return fail("Não foi possível carregar as presenças.", 500);
-  const attendanceRows = (attendance ?? []) as Row[];
+  const attendanceRows = ((attendance ?? []) as Row[]).filter(row => !hiddenUserIds.has(str(row.aluno_id)));
   if (!attendanceRows.length) return NextResponse.json({ records: [] });
 
   const studentIds = [...new Set(attendanceRows.map(row => str(row.aluno_id)))];

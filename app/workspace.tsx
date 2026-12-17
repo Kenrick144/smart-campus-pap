@@ -1442,6 +1442,7 @@ function DataPage({
   const [hiddenClassIds, setHiddenClassIds] = useState<string[]>([]);
   const [showHiddenClasses, setShowHiddenClasses] = useState(false);
   const [hiddenClassesReady, setHiddenClassesReady] = useState(false);
+  const [hiddenClassesError, setHiddenClassesError] = useState("");
   const [scheduleView, setScheduleView] = useState<"todos" | "turma" | "professor" | "disciplina" | "sala">("todos");
   const [scheduleEntity, setScheduleEntity] = useState("");
   const [scheduleWeekStart, setScheduleWeekStart] = useState(() => {
@@ -1454,19 +1455,20 @@ function DataPage({
 
   useEffect(() => {
     if (pathname !== "/turmas") return;
-    try {
-      const saved = window.localStorage.getItem("smartcampus_hidden_class_ids_v1");
-      if (saved) {
-        const parsed: unknown = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          setHiddenClassIds(parsed.filter((id): id is string => typeof id === "string"));
-        }
-      }
-    } catch {
-      // A preferência de ocultação não deve impedir a consulta das turmas.
-    } finally {
-      setHiddenClassesReady(true);
-    }
+    let cancelled = false;
+    setHiddenClassesReady(false);
+    setHiddenClassesError("");
+    fetch("/api/entity-visibility?entity_type=turmas", { cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "Não foi possível carregar as turmas ocultas.");
+        if (!cancelled) setHiddenClassIds(Array.isArray(payload.ids) ? payload.ids.filter((id: unknown): id is string => typeof id === "string") : []);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setHiddenClassesError(error instanceof Error ? error.message : "Erro ao carregar a visibilidade das turmas.");
+      })
+      .finally(() => { if (!cancelled) setHiddenClassesReady(true); });
+    return () => { cancelled = true; };
   }, [pathname]);
 
   const isAttendance = pathname === "/presencas";
@@ -1547,14 +1549,14 @@ function DataPage({
 
   const visibleClassRecords = pathname === "/turmas"
     ? records.filter((record) => {
-        if (!hiddenClassesReady) return true;
+        if (!hiddenClassesReady || hiddenClassesError) return false;
         const isHidden = Boolean(record.id && hiddenClassIds.includes(record.id));
         return showHiddenClasses ? isHidden : !isHidden;
       })
     : records;
   const hiddenClassesCount = allRecords.filter((record) => record.id && hiddenClassIds.includes(record.id)).length;
 
-  function toggleClassVisibility(record: RecordItem) {
+  async function toggleClassVisibility(record: RecordItem) {
     if (!record.id) return;
     const currentlyHidden = hiddenClassIds.includes(record.id);
     const confirmed = window.confirm(
@@ -1563,14 +1565,22 @@ function DataPage({
         : `Queres ocultar a turma ${record.turma || record.nome || ""}? A turma, os alunos, os horários e o histórico não serão alterados.`
     );
     if (!confirmed) return;
-    const next = currentlyHidden
-      ? hiddenClassIds.filter((id) => id !== record.id)
-      : [...hiddenClassIds, record.id];
-    setHiddenClassIds(next);
     try {
-      window.localStorage.setItem("smartcampus_hidden_class_ids_v1", JSON.stringify(next));
-    } catch {
-      setStudentClassError("Não foi possível guardar a preferência de ocultação neste navegador.");
+      const response = await fetch(currentlyHidden
+        ? `/api/entity-visibility?entity_type=turmas&entity_id=${encodeURIComponent(record.id)}`
+        : "/api/entity-visibility", {
+          method: currentlyHidden ? "DELETE" : "POST",
+          headers: currentlyHidden ? undefined : { "Content-Type": "application/json" },
+          body: currentlyHidden ? undefined : JSON.stringify({ entity_type: "turmas", entity_id: record.id }),
+        });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Não foi possível atualizar a visibilidade.");
+      setHiddenClassIds((current) => currentlyHidden
+        ? current.filter((id) => id !== record.id)
+        : [...new Set([...current, record.id])]);
+      setStudentClassError("");
+    } catch (error) {
+      setStudentClassError(error instanceof Error ? error.message : "Não foi possível atualizar a visibilidade.");
     }
   }
 
@@ -1740,6 +1750,8 @@ function DataPage({
         )}
       </section>
     )}
+    {pathname === "/turmas" && hiddenClassesError && <div className="notice" role="alert"><span>!</span>{hiddenClassesError} As turmas foram ocultadas temporariamente por segurança. Atualiza a página ou tenta novamente.</div>}
+    {pathname === "/turmas" && !hiddenClassesReady && <div className="notice" role="status">A validar a visibilidade das turmas…</div>}
     <div className="toolbar"><div className="result-count"><strong>{pathname === "/horarios" ? visibleRecords.length : pathname === "/turmas" ? visibleClassRecords.length : allRecords.length}</strong> registos <span>·</span> {pathname === "/anos-letivos" ? (activeAcademicYearName ? "ano letivo " + activeAcademicYearName : "sem ano letivo ativo") : activeAcademicYearName ? "ano letivo " + activeAcademicYearName : "gestão do campus"}</div><div className="toolbar-actions">{pathname === "/turmas" && canManage && <button type="button" className="button button-secondary" onClick={() => setShowHiddenClasses((value) => !value)}>{showHiddenClasses ? "← Voltar às turmas visíveis" : `Mostrar ocultas (${hiddenClassesCount})`}</button>}{statuses.length > 0 && <select className="select-control" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filtrar por estado"><option>Todos os estados</option>{statuses.map((status) => <option key={status}>{status}</option>)}</select>}<button className="button button-secondary" onClick={() => downloadCsv(`${pathname.slice(1)}.csv`, allRecords)}>↓ Exportar CSV</button></div></div>
     {pathname === "/qr-code" ? <QrOrganizationView records={records} /> : pathname === "/horarios" ? (
       <section className="surface timetable-week-surface" aria-label="Horário semanal">

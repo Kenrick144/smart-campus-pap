@@ -153,7 +153,12 @@ async function readTable(admin: ReturnType<typeof createAdminClient>, table: str
   if (!columns) throw new Error("Tabela sem projeção segura configurada: " + table);
   const { data, error } = await admin.from(table).select(columns);
   if (error) throw new Error("Não foi possível ler a tabela " + table + ".");
-  return asRows(data);
+  const rows = asRows(data);
+  if (table === "users") {
+    const hidden = await hiddenUserIds(admin);
+    return rows.filter((row) => !hidden.has(text(row, "id")));
+  }
+  return rows;
 }
 
 async function classIdsForUser(
@@ -168,7 +173,9 @@ async function classIdsForUser(
       .eq("professor_id", userId)
       .is("data_fim", null);
     if (error) throw new Error("Não foi possível consultar as turmas atribuídas.");
-    return unique(asRows(data).map((row) => text(row, "turma_id")));
+    const ids = unique(asRows(data).map((row) => text(row, "turma_id")));
+    const hidden = await hiddenClassIds(admin);
+    return ids.filter((id) => !hidden.has(id));
   }
 
   if (role === "Aluno") {
@@ -178,7 +185,9 @@ async function classIdsForUser(
       .eq("aluno_id", userId)
       .is("data_fim", null);
     if (error) throw new Error("Não foi possível consultar as turmas do aluno.");
-    return unique(asRows(data).map((row) => text(row, "turma_id")));
+    const ids = unique(asRows(data).map((row) => text(row, "turma_id")));
+    const hidden = await hiddenClassIds(admin);
+    return ids.filter((id) => !hidden.has(id));
   }
 
   return [];
@@ -276,7 +285,8 @@ async function enrich(
         if (membershipError) {
           throw new Error("Não foi possível carregar as turmas atuais dos alunos.");
         }
-        memberships = asRows(membershipRows);
+        const hidden = await hiddenClassIds(admin);
+        memberships = asRows(membershipRows).filter((membership) => !hidden.has(text(membership, "turma_id")));
       }
     }
 
@@ -369,7 +379,7 @@ async function enrich(
     ]);
     const yearById = new Map(years.map((row) => [text(row, "id"), row]));
     const courseById = new Map(courses.map((row) => [text(row, "id"), row]));
-    const teacherById = new Map(teachers.map((row) => [text(row, "id"), row]));
+    const teacherById = new Map(teachers.filter((row) => userById.has(text(row, "id"))).map((row) => [text(row, "id"), row]));
     const disciplineById = new Map(disciplines.map((row) => [text(row, "id"), row]));
     const linksByClass = new Map<string, Row[]>();
     for (const link of links.filter((item) => item.ativa === true)) {
@@ -665,6 +675,25 @@ function activityModuleLabel(entity: string): string {
   return labels[normalized] ?? (entity ? entity.replaceAll("_", " ").replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase("pt-PT")) : "Sistema");
 }
 
+
+async function hiddenClassIds(admin: ReturnType<typeof createAdminClient>): Promise<Set<string>> {
+  const { data, error } = await admin.from("entidades_ocultas").select("entity_id").eq("entity_type", "turmas");
+  if (error) {
+    console.error("Não foi possível consultar entidades ocultas:", error.message);
+    throw new Error("Não foi possível validar a visibilidade das turmas.");
+  }
+  return new Set(asRows(data).map((row) => text(row, "entity_id")).filter(Boolean));
+}
+
+async function hiddenUserIds(admin: ReturnType<typeof createAdminClient>): Promise<Set<string>> {
+  const { data, error } = await admin.from("entidades_ocultas").select("entity_id").eq("entity_type", "users");
+  if (error) {
+    console.error("Não foi possível consultar utilizadores ocultos:", error.message);
+    throw new Error("Não foi possível validar a visibilidade dos utilizadores.");
+  }
+  return new Set(asRows(data).map((row) => text(row, "entity_id")).filter(Boolean));
+}
+
 async function lookupRecords(resource: string, admin: ReturnType<typeof createAdminClient>): Promise<RecordItem[]> {
   if (resource === "lookup:cursos") {
     const rows = await readTable(admin, "cursos");
@@ -689,7 +718,7 @@ async function lookupRecords(resource: string, admin: ReturnType<typeof createAd
   if (resource === "lookup:professores") {
     const [rows, users] = await Promise.all([readTable(admin, "professores"), readTable(admin, "users")]);
     const usersById = new Map(users.map((row) => [text(row, "id"), row]));
-    return rows.map((row) => {
+    return rows.filter((row) => usersById.has(text(row, "id"))).map((row) => {
       const account = usersById.get(text(row, "id"));
       const name = text(account, "name", text(row, "professional_number"));
       const active = text(account, "status") === "Ativo" && text(row, "professional_status") === "Ativo";
@@ -700,8 +729,8 @@ async function lookupRecords(resource: string, admin: ReturnType<typeof createAd
     });
   }
   if (resource === "lookup:turmas") {
-    const rows = await readTable(admin, "turmas");
-    return rows.filter((row) => text(row, "estado") === "Ativa").map((row) => ({ id: text(row, "id"), label: text(row, "nome") + " · " + text(row, "curso") }));
+    const [rows, hidden] = await Promise.all([readTable(admin, "turmas"), hiddenClassIds(admin)]);
+    return rows.filter((row) => text(row, "estado") === "Ativa" && !hidden.has(text(row, "id"))).map((row) => ({ id: text(row, "id"), nome: text(row, "nome"), ano_letivo_id: text(row, "ano_letivo_id"), label: text(row, "nome") + " · " + text(row, "curso") }));
   }
   if (resource === "lookup:disciplinas_turmas") {
     const [relations, classes, disciplines] = await Promise.all([
@@ -709,9 +738,10 @@ async function lookupRecords(resource: string, admin: ReturnType<typeof createAd
       readTable(admin, "turmas"),
       readTable(admin, "disciplinas"),
     ]);
+    const hidden = await hiddenClassIds(admin);
     const classMap = new Map(classes.map((row) => [text(row, "id"), row]));
     const disciplineMap = new Map(disciplines.map((row) => [text(row, "id"), row]));
-    return relations.filter((row) => row.ativa === true && text(classMap.get(text(row, "turma_id")), "estado") === "Ativa" && text(disciplineMap.get(text(row, "disciplina_id")), "estado") === "Ativa").map((row) => {
+    return relations.filter((row) => row.ativa === true && !hidden.has(text(row, "turma_id")) && text(classMap.get(text(row, "turma_id")), "estado") === "Ativa" && text(disciplineMap.get(text(row, "disciplina_id")), "estado") === "Ativa").map((row) => {
       const classRow = classMap.get(text(row, "turma_id"));
       const disciplineRow = disciplineMap.get(text(row, "disciplina_id"));
       return {
@@ -728,15 +758,19 @@ async function lookupRecords(resource: string, admin: ReturnType<typeof createAd
   if (resource === "lookup:alunos") {
     const [students, users] = await Promise.all([readTable(admin, "alunos"), readTable(admin, "users")]);
     const usersById = new Map(users.map((row) => [text(row, "id"), row]));
-    return students.map((row) => ({
+    return students.filter((row) => usersById.has(text(row, "id"))).map((row) => ({
       id: text(row, "id"),
       label: text(usersById.get(text(row, "id")), "name") + " · " + text(row, "student_number"),
     }));
   }
   if (resource === "lookup:horarios") {
-    const [schedules, classes] = await Promise.all([readTable(admin, "horarios"), readTable(admin, "turmas")]);
+    const [schedules, classes, hidden] = await Promise.all([
+      readTable(admin, "horarios"),
+      readTable(admin, "turmas"),
+      hiddenClassIds(admin),
+    ]);
     const classMap = new Map(classes.map((row) => [text(row, "id"), row]));
-    return schedules.map((row) => ({
+    return schedules.filter((row) => !hidden.has(text(row, "turma_id"))).map((row) => ({
       id: text(row, "id"),
       label: text(classMap.get(text(row, "turma_id")), "nome") + " · " + text(row, "hora_inicio") + "–" + text(row, "hora_fim"),
     }));
@@ -1059,6 +1093,72 @@ export async function GET(request: Request) {
     };
     const table = tableMap[resource];
     let rows = await readTable(admin, table, role);
+    const hiddenUsers = await hiddenUserIds(admin);
+    if (resource === "/alunos" || resource === "/professor") {
+      rows = rows.filter((row) => !hiddenUsers.has(text(row, "id")));
+    } else if (resource === "/horarios" || resource === "/atribuicoes" || resource === "/habilitacoes-docentes") {
+      rows = rows.filter((row) => !hiddenUsers.has(text(row, "professor_id")));
+    } else if (resource === "/presencas") {
+      rows = rows.filter((row) => !hiddenUsers.has(text(row, "aluno_id")));
+    }
+
+    // A ocultação é global nas áreas relacionadas: mantém os registos na BD,
+    // mas impede que turmas ocultas apareçam em horários, presenças e atribuições.
+    // Na lista de professores, ocultar apenas quem esteja associado exclusivamente a turmas ocultas.
+    // Professores sem turma atribuída continuam disponíveis para futuras atribuições.
+    if (resource === "/professor") {
+      const hidden = await hiddenClassIds(admin);
+      if (hidden.size) {
+        const [classLinksResult, assignmentLinksResult, disciplineClassResult, classesResult] = await Promise.all([
+          admin.from("professores_turmas").select("professor_id, turma_id").is("data_fim", null),
+          admin.from("professores_disciplinas_turmas").select("professor_id, disciplina_turma_id"),
+          admin.from("disciplinas_turmas").select("id, turma_id"),
+          admin.from("turmas").select("id, professor_coordenador_id"),
+        ]);
+        if (classLinksResult.error || assignmentLinksResult.error || disciplineClassResult.error || classesResult.error) {
+          throw new Error("Não foi possível validar as turmas associadas aos professores.");
+        }
+        const disciplineClassById = new Map(asRows(disciplineClassResult.data).map((item) => [text(item, "id"), text(item, "turma_id")]));
+        const hiddenLinkedTeachers = new Set<string>();
+        const visibleLinkedTeachers = new Set<string>();
+        const registerTeacherClass = (teacherId: string, classId: string) => {
+          if (!teacherId || !classId) return;
+          (hidden.has(classId) ? hiddenLinkedTeachers : visibleLinkedTeachers).add(teacherId);
+        };
+        for (const link of asRows(classLinksResult.data)) {
+          registerTeacherClass(text(link, "professor_id"), text(link, "turma_id"));
+        }
+        for (const link of asRows(assignmentLinksResult.data)) {
+          registerTeacherClass(text(link, "professor_id"), disciplineClassById.get(text(link, "disciplina_turma_id")) ?? "");
+        }
+        for (const classRow of asRows(classesResult.data)) {
+          registerTeacherClass(text(classRow, "professor_coordenador_id"), text(classRow, "id"));
+        }
+        rows = rows.filter((teacher) => {
+          const teacherId = text(teacher, "id");
+          return !hiddenLinkedTeachers.has(teacherId) || visibleLinkedTeachers.has(teacherId);
+        });
+      }
+    }
+
+    if (resource === "/horarios") {
+      const hidden = await hiddenClassIds(admin);
+      rows = rows.filter((row) => !hidden.has(text(row, "turma_id")));
+    } else if (resource === "/presencas") {
+      const hidden = await hiddenClassIds(admin);
+      const schedules = await readTable(admin, "horarios");
+      const visibleScheduleIds = new Set(
+        schedules.filter((schedule) => !hidden.has(text(schedule, "turma_id"))).map((schedule) => text(schedule, "id"))
+      );
+      rows = rows.filter((row) => visibleScheduleIds.has(text(row, "horario_id")));
+    } else if (resource === "/atribuicoes") {
+      const hidden = await hiddenClassIds(admin);
+      const relations = await readTable(admin, "disciplinas_turmas");
+      const visibleRelationIds = new Set(
+        relations.filter((relation) => !hidden.has(text(relation, "turma_id"))).map((relation) => text(relation, "id"))
+      );
+      rows = rows.filter((row) => visibleRelationIds.has(text(row, "disciplina_turma_id")));
+    }
 
     // Professor e Aluno consultam apenas o ano ativo; escrita continua exclusiva dos administradores.
     if (resource === "/anos-letivos" && (role === "Professor" || role === "Aluno")) {
@@ -1091,10 +1191,15 @@ export async function GET(request: Request) {
       rows = rows.filter((row) => text(row, "id") === user.id);
     }
 
-    if (resource === "/turmas" && !isAdmin(role) && role !== "Funcionário") {
-      const classIds = await classIdsForUser(admin, role, user.id);
-      const allowedIds = new Set(classIds);
-      rows = rows.filter((row) => allowedIds.has(text(row, "id")));
+    if (resource === "/turmas" && !isAdmin(role)) {
+      if (role === "Funcionário") {
+        const hidden = await hiddenClassIds(admin);
+        rows = rows.filter((row) => !hidden.has(text(row, "id")));
+      } else {
+        const classIds = await classIdsForUser(admin, role, user.id);
+        const allowedIds = new Set(classIds);
+        rows = rows.filter((row) => allowedIds.has(text(row, "id")));
+      }
     }
 
     if (resource === "/disciplinas" && !isAdmin(role) && role !== "Funcionário") {
