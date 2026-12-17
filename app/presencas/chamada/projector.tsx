@@ -78,7 +78,7 @@ export default function AttendanceQrProjector({schedules}:Props) {
     </div>
     <div className="surface-heading"><div><h2>Chamada por QR Code</h2><p>Apresenta um código temporário no projetor ou televisão da sala.</p></div></div>
     {schedules.length===1?<div className="surface" style={{padding:16,marginBottom:16}}><strong>Aula em curso</strong><p style={{margin:"8px 0 0"}}>{schedules[0].turma_nome} · {schedules[0].disciplina_nome}</p><p style={{margin:"4px 0 0",color:"#64748b"}}>{schedules[0].hora_inicio.slice(0,5)}–{schedules[0].hora_fim.slice(0,5)}</p></div>:<p role="status">{schedules.length===0?"Não tens nenhuma aula tua a decorrer neste momento. A chamada só pode ser iniciada durante a aula.":"Foram encontradas várias aulas em simultâneo. Verifica o horário antes de iniciar a chamada."}</p>}
-    <button className="button button-primary" disabled={schedules.length!==1||busy} onClick={()=>void start()}>{busy?"A iniciar…":"Iniciar chamada da aula em curso"}</button>
+    <button className="button button-primary" disabled={schedules.length!==1||busy} aria-disabled={schedules.length!==1||busy} style={schedules.length!==1||busy?{opacity:0.45,cursor:"not-allowed",filter:"grayscale(1)"}:undefined} onClick={()=>void start()}>{busy?"A iniciar…":"Iniciar chamada da aula em curso"}</button>
     {message&&<p role="status">{message}</p>}
     {error&&<p role="alert" style={{color:"#a53c45"}}>{error}</p>}
   </section>;
