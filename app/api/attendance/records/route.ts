@@ -33,8 +33,6 @@ export async function GET() {
   if (hiddenClassesResult.error || hiddenUsersResult.error) return fail("Não foi possível validar a visibilidade das entidades.", 500);
   const hiddenClassIds = new Set((hiddenClassesResult.data ?? []).map(row => String(row.entity_id)));
   const hiddenUserIds = new Set((hiddenUsersResult.data ?? []).map(row => String(row.entity_id)));
-  const hiddenClassIds = new Set((hiddenClasses ?? []).map(row => String(row.entity_id)));
-  const hiddenUserIds = new Set((hiddenUsers ?? []).map(row => String(row.entity_id)));
   const allRows = ((schedules ?? []) as Row[]).filter(row => !hiddenClassIds.has(String(row.turma_id)) && !hiddenUserIds.has(String(row.professor_id)));
   const teacherIds = [...new Set(allRows.map(r => String(r.professor_id)).filter(Boolean))];
   const relationIds = [...new Set(allRows.map(r => String(r.disciplina_turma_id)).filter(Boolean))];
