@@ -8,7 +8,6 @@ type Schedule = { id:string; turma_nome:string; disciplina_nome:string; hora_ini
 type Props = { schedules:Schedule[] };
 
 export default function AttendanceQrProjector({schedules}:Props) {
-  const [scheduleId,setScheduleId]=useState("");
   const [sessionId,setSessionId]=useState("");
   const [token,setToken]=useState("");
   const [qr,setQr]=useState("");
@@ -16,9 +15,7 @@ export default function AttendanceQrProjector({schedules}:Props) {
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
-  const selected=useMemo(()=>schedules.find(s=>s.id===scheduleId),[schedules,scheduleId]);
-
-  useEffect(()=>{setScheduleId(schedules.length===1?schedules[0].id:"");},[schedules]);
+  const selected=useMemo(()=>schedules.length===1?schedules[0]:undefined,[schedules]);
 
   const makeQr=useCallback(async (id:string,value:string)=>{
     const payload="SC-ATTENDANCE|"+id+"|"+value;
@@ -26,10 +23,10 @@ export default function AttendanceQrProjector({schedules}:Props) {
   },[]);
 
   const start=async()=>{
-    if(!scheduleId)return;
+    if(!selected)return;
     setBusy(true);setError("");setMessage("");
     try{
-      const response=await fetch("/api/attendance/qr-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"start",horario_id:scheduleId})});
+      const response=await fetch("/api/attendance/qr-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"start",horario_id:selected.id})});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||"Não foi possível iniciar a chamada.");
       setSessionId(result.session_id);setToken(result.token);setExpires(result.token_expires_at);
@@ -81,7 +78,7 @@ export default function AttendanceQrProjector({schedules}:Props) {
     </div>
     <div className="surface-heading"><div><h2>Chamada por QR Code</h2><p>Apresenta um código temporário no projetor ou televisão da sala.</p></div></div>
     {schedules.length===1?<div className="surface" style={{padding:16,marginBottom:16}}><strong>Aula em curso</strong><p style={{margin:"8px 0 0"}}>{schedules[0].turma_nome} · {schedules[0].disciplina_nome}</p><p style={{margin:"4px 0 0",color:"#64748b"}}>{schedules[0].hora_inicio.slice(0,5)}–{schedules[0].hora_fim.slice(0,5)}</p></div>:<p role="status">{schedules.length===0?"Não tens nenhuma aula tua a decorrer neste momento. A chamada só pode ser iniciada durante a aula.":"Foram encontradas várias aulas em simultâneo. Verifica o horário antes de iniciar a chamada."}</p>}
-    <button className="button button-primary" disabled={schedules.length!==1||!scheduleId||busy} onClick={()=>void start()}>{busy?"A iniciar…":"Iniciar chamada da aula em curso"}</button>
+    <button className="button button-primary" disabled={schedules.length!==1||busy} onClick={()=>void start()}>{busy?"A iniciar…":"Iniciar chamada da aula em curso"}</button>
     {message&&<p role="status">{message}</p>}
     {error&&<p role="alert" style={{color:"#a53c45"}}>{error}</p>}
   </section>;
