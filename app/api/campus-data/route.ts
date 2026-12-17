@@ -168,7 +168,9 @@ async function classIdsForUser(
       .eq("professor_id", userId)
       .is("data_fim", null);
     if (error) throw new Error("Não foi possível consultar as turmas atribuídas.");
-    return unique(asRows(data).map((row) => text(row, "turma_id")));
+    const ids = unique(asRows(data).map((row) => text(row, "turma_id")));
+    const hidden = await hiddenClassIds(admin);
+    return ids.filter((id) => !hidden.has(id));
   }
 
   if (role === "Aluno") {
@@ -178,7 +180,9 @@ async function classIdsForUser(
       .eq("aluno_id", userId)
       .is("data_fim", null);
     if (error) throw new Error("Não foi possível consultar as turmas do aluno.");
-    return unique(asRows(data).map((row) => text(row, "turma_id")));
+    const ids = unique(asRows(data).map((row) => text(row, "turma_id")));
+    const hidden = await hiddenClassIds(admin);
+    return ids.filter((id) => !hidden.has(id));
   }
 
   return [];
@@ -1128,10 +1132,15 @@ export async function GET(request: Request) {
       rows = rows.filter((row) => text(row, "id") === user.id);
     }
 
-    if (resource === "/turmas" && !isAdmin(role) && role !== "Funcionário") {
-      const classIds = await classIdsForUser(admin, role, user.id);
-      const allowedIds = new Set(classIds);
-      rows = rows.filter((row) => allowedIds.has(text(row, "id")));
+    if (resource === "/turmas" && !isAdmin(role)) {
+      if (role === "Funcionário") {
+        const hidden = await hiddenClassIds(admin);
+        rows = rows.filter((row) => !hidden.has(text(row, "id")));
+      } else {
+        const classIds = await classIdsForUser(admin, role, user.id);
+        const allowedIds = new Set(classIds);
+        rows = rows.filter((row) => allowedIds.has(text(row, "id")));
+      }
     }
 
     if (resource === "/disciplinas" && !isAdmin(role) && role !== "Funcionário") {
