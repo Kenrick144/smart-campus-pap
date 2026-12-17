@@ -670,7 +670,7 @@ async function hiddenClassIds(admin: ReturnType<typeof createAdminClient>): Prom
   const { data, error } = await admin.from("entidades_ocultas").select("entity_id").eq("entity_type", "turmas");
   if (error) {
     console.error("Não foi possível consultar entidades ocultas:", error.message);
-    return new Set();
+    throw new Error("Não foi possível validar a visibilidade das turmas.");
   }
   return new Set(asRows(data).map((row) => text(row, "entity_id")).filter(Boolean));
 }
