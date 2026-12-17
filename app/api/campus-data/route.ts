@@ -730,7 +730,7 @@ async function lookupRecords(resource: string, admin: ReturnType<typeof createAd
   }
   if (resource === "lookup:turmas") {
     const [rows, hidden] = await Promise.all([readTable(admin, "turmas"), hiddenClassIds(admin)]);
-    return rows.filter((row) => text(row, "estado") === "Ativa" && !hidden.has(text(row, "id"))).map((row) => ({ id: text(row, "id"), label: text(row, "nome") + " · " + text(row, "curso") }));
+    return rows.filter((row) => text(row, "estado") === "Ativa" && !hidden.has(text(row, "id"))).map((row) => ({ id: text(row, "id"), nome: text(row, "nome"), ano_letivo_id: text(row, "ano_letivo_id"), label: text(row, "nome") + " · " + text(row, "curso") }));
   }
   if (resource === "lookup:disciplinas_turmas") {
     const [relations, classes, disciplines] = await Promise.all([
