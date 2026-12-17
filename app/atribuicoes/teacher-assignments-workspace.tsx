@@ -21,7 +21,7 @@ export default function TeacherAssignmentsWorkspace() {
     setLoading(true);
     const [years, classes, relations, assignments, qualifications, teachers] = await Promise.all([
       readSupabaseRecordsWithStatus("/anos-letivos"),
-      readSupabaseRecordsWithStatus("/turmas"),
+      readLookupRecords("turmas"),
       readLookupRecords("disciplinas_turmas"),
       readSupabaseRecordsWithStatus("/atribuicoes"),
       readSupabaseRecordsWithStatus("/habilitacoes-docentes"),
@@ -29,7 +29,7 @@ export default function TeacherAssignmentsWorkspace() {
     ]);
     setData({
       years: years.records,
-      classes: classes.records,
+      classes,
       relations,
       assignments: assignments.records,
       qualifications: qualifications.records,
