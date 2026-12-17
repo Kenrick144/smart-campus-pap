@@ -1549,7 +1549,7 @@ function DataPage({
 
   const visibleClassRecords = pathname === "/turmas"
     ? records.filter((record) => {
-        if (!hiddenClassesReady) return false;
+        if (!hiddenClassesReady || hiddenClassesError) return false;
         const isHidden = Boolean(record.id && hiddenClassIds.includes(record.id));
         return showHiddenClasses ? isHidden : !isHidden;
       })
