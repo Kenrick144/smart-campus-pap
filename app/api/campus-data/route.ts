@@ -1087,16 +1087,16 @@ export async function GET(request: Request) {
     if (resource === "/professor") {
       const hidden = await hiddenClassIds(admin);
       if (hidden.size) {
-        const [classLinksResult, assignmentLinksResult, disciplineClassRows, classes] = await Promise.all([
+        const [classLinksResult, assignmentLinksResult, disciplineClassResult, classesResult] = await Promise.all([
           admin.from("professores_turmas").select("professor_id, turma_id").is("data_fim", null),
           admin.from("professores_disciplinas_turmas").select("professor_id, disciplina_turma_id"),
           admin.from("disciplinas_turmas").select("id, turma_id"),
           admin.from("turmas").select("id, professor_coordenador_id"),
         ]);
-        if (classLinksResult.error || assignmentLinksResult.error) {
+        if (classLinksResult.error || assignmentLinksResult.error || disciplineClassResult.error || classesResult.error) {
           throw new Error("Não foi possível validar as turmas associadas aos professores.");
         }
-        const disciplineClassById = new Map(asRows(disciplineClassRows).map((item) => [text(item, "id"), text(item, "turma_id")]));
+        const disciplineClassById = new Map(asRows(disciplineClassResult.data).map((item) => [text(item, "id"), text(item, "turma_id")]));
         const hiddenLinkedTeachers = new Set<string>();
         const visibleLinkedTeachers = new Set<string>();
         const registerTeacherClass = (teacherId: string, classId: string) => {
@@ -1109,7 +1109,7 @@ export async function GET(request: Request) {
         for (const link of asRows(assignmentLinksResult.data)) {
           registerTeacherClass(text(link, "professor_id"), disciplineClassById.get(text(link, "disciplina_turma_id")) ?? "");
         }
-        for (const classRow of asRows(classes)) {
+        for (const classRow of asRows(classesResult.data)) {
           registerTeacherClass(text(classRow, "professor_coordenador_id"), text(classRow, "id"));
         }
         rows = rows.filter((teacher) => {
