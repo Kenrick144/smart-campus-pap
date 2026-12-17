@@ -26,10 +26,13 @@ export async function GET() {
     .select("id,turma_id,professor_id,hora_inicio,hora_fim,dia_semana,disciplina_turma_id")
     .order("dia_semana", { ascending: true });
   if (error) return fail("Não foi possível carregar as aulas.", 500);
-  const [{ data: hiddenClasses }, { data: hiddenUsers }] = await Promise.all([
+  const [hiddenClassesResult, hiddenUsersResult] = await Promise.all([
     admin.from("entidades_ocultas").select("entity_id").eq("entity_type", "turmas"),
     admin.from("entidades_ocultas").select("entity_id").eq("entity_type", "users"),
   ]);
+  if (hiddenClassesResult.error || hiddenUsersResult.error) return fail("Não foi possível validar a visibilidade das entidades.", 500);
+  const hiddenClassIds = new Set((hiddenClassesResult.data ?? []).map(row => String(row.entity_id)));
+  const hiddenUserIds = new Set((hiddenUsersResult.data ?? []).map(row => String(row.entity_id)));
   const hiddenClassIds = new Set((hiddenClasses ?? []).map(row => String(row.entity_id)));
   const hiddenUserIds = new Set((hiddenUsers ?? []).map(row => String(row.entity_id)));
   const allRows = ((schedules ?? []) as Row[]).filter(row => !hiddenClassIds.has(String(row.turma_id)) && !hiddenUserIds.has(String(row.professor_id)));
