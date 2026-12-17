@@ -26,7 +26,13 @@ export async function GET() {
     .select("id,turma_id,professor_id,hora_inicio,hora_fim,dia_semana,disciplina_turma_id")
     .order("dia_semana", { ascending: true });
   if (error) return fail("Não foi possível carregar as aulas.", 500);
-  const allRows = (schedules ?? []) as Row[];
+  const [{ data: hiddenClasses }, { data: hiddenUsers }] = await Promise.all([
+    admin.from("entidades_ocultas").select("entity_id").eq("entity_type", "turmas"),
+    admin.from("entidades_ocultas").select("entity_id").eq("entity_type", "users"),
+  ]);
+  const hiddenClassIds = new Set((hiddenClasses ?? []).map(row => String(row.entity_id)));
+  const hiddenUserIds = new Set((hiddenUsers ?? []).map(row => String(row.entity_id)));
+  const allRows = ((schedules ?? []) as Row[]).filter(row => !hiddenClassIds.has(String(row.turma_id)) && !hiddenUserIds.has(String(row.professor_id)));
   const teacherIds = [...new Set(allRows.map(r => String(r.professor_id)).filter(Boolean))];
   const relationIds = [...new Set(allRows.map(r => String(r.disciplina_turma_id)).filter(Boolean))];
   const { data: assignments, error: assignmentsError } = teacherIds.length && relationIds.length
@@ -62,7 +68,7 @@ export async function GET() {
     ? await admin.from("alunos_turmas").select("aluno_id,turma_id").in("turma_id", classIds).is("data_fim", null)
     : { data: [] as Row[], error: null };
   if (membershipsResult.error) return fail("Não foi possível carregar os alunos das turmas.", 500);
-  const memberships = (membershipsResult.data ?? []) as Row[];
+  const memberships = ((membershipsResult.data ?? []) as Row[]).filter(row => !hiddenUserIds.has(String(row.aluno_id)));
   const studentIds = [...new Set(memberships.map(r => String(r.aluno_id)))];
   const { data: students } = studentIds.length
     ? await admin.from("users").select("id,name").in("id", studentIds)
