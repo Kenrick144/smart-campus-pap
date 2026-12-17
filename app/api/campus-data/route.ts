@@ -379,7 +379,7 @@ async function enrich(
     ]);
     const yearById = new Map(years.map((row) => [text(row, "id"), row]));
     const courseById = new Map(courses.map((row) => [text(row, "id"), row]));
-    const teacherById = new Map(teachers.map((row) => [text(row, "id"), row]));
+    const teacherById = new Map(teachers.filter((row) => userById.has(text(row, "id"))).map((row) => [text(row, "id"), row]));
     const disciplineById = new Map(disciplines.map((row) => [text(row, "id"), row]));
     const linksByClass = new Map<string, Row[]>();
     for (const link of links.filter((item) => item.ativa === true)) {
@@ -718,7 +718,7 @@ async function lookupRecords(resource: string, admin: ReturnType<typeof createAd
   if (resource === "lookup:professores") {
     const [rows, users] = await Promise.all([readTable(admin, "professores"), readTable(admin, "users")]);
     const usersById = new Map(users.map((row) => [text(row, "id"), row]));
-    return rows.map((row) => {
+    return rows.filter((row) => usersById.has(text(row, "id"))).map((row) => {
       const account = usersById.get(text(row, "id"));
       const name = text(account, "name", text(row, "professional_number"));
       const active = text(account, "status") === "Ativo" && text(row, "professional_status") === "Ativo";
@@ -758,7 +758,7 @@ async function lookupRecords(resource: string, admin: ReturnType<typeof createAd
   if (resource === "lookup:alunos") {
     const [students, users] = await Promise.all([readTable(admin, "alunos"), readTable(admin, "users")]);
     const usersById = new Map(users.map((row) => [text(row, "id"), row]));
-    return students.map((row) => ({
+    return students.filter((row) => usersById.has(text(row, "id"))).map((row) => ({
       id: text(row, "id"),
       label: text(usersById.get(text(row, "id")), "name") + " · " + text(row, "student_number"),
     }));
