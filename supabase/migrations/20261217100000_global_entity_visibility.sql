@@ -4,7 +4,7 @@ create table if not exists public.entidades_ocultas (
   entity_id uuid not null,
   hidden_by uuid not null references auth.users(id) on delete restrict,
   hidden_at timestamptz not null default now(),
-  constraint entidades_ocultas_entity_type_check check (entity_type in ('turmas')),
+  constraint entidades_ocultas_entity_type_check check (entity_type in ('turmas', 'users')),
   constraint entidades_ocultas_entity_unique unique (entity_type, entity_id)
 );
 
