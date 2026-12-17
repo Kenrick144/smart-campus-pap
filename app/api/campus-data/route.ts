@@ -153,7 +153,12 @@ async function readTable(admin: ReturnType<typeof createAdminClient>, table: str
   if (!columns) throw new Error("Tabela sem projeção segura configurada: " + table);
   const { data, error } = await admin.from(table).select(columns);
   if (error) throw new Error("Não foi possível ler a tabela " + table + ".");
-  return asRows(data);
+  const rows = asRows(data);
+  if (table === "users") {
+    const hidden = await hiddenUserIds(admin);
+    return rows.filter((row) => !hidden.has(text(row, "id")));
+  }
+  return rows;
 }
 
 async function classIdsForUser(
@@ -680,6 +685,15 @@ async function hiddenClassIds(admin: ReturnType<typeof createAdminClient>): Prom
   return new Set(asRows(data).map((row) => text(row, "entity_id")).filter(Boolean));
 }
 
+async function hiddenUserIds(admin: ReturnType<typeof createAdminClient>): Promise<Set<string>> {
+  const { data, error } = await admin.from("entidades_ocultas").select("entity_id").eq("entity_type", "users");
+  if (error) {
+    console.error("Não foi possível consultar utilizadores ocultos:", error.message);
+    throw new Error("Não foi possível validar a visibilidade dos utilizadores.");
+  }
+  return new Set(asRows(data).map((row) => text(row, "entity_id")).filter(Boolean));
+}
+
 async function lookupRecords(resource: string, admin: ReturnType<typeof createAdminClient>): Promise<RecordItem[]> {
   if (resource === "lookup:cursos") {
     const rows = await readTable(admin, "cursos");
@@ -1079,6 +1093,14 @@ export async function GET(request: Request) {
     };
     const table = tableMap[resource];
     let rows = await readTable(admin, table, role);
+    const hiddenUsers = await hiddenUserIds(admin);
+    if (resource === "/alunos" || resource === "/professor") {
+      rows = rows.filter((row) => !hiddenUsers.has(text(row, "id")));
+    } else if (resource === "/horarios" || resource === "/atribuicoes" || resource === "/habilitacoes-docentes") {
+      rows = rows.filter((row) => !hiddenUsers.has(text(row, "professor_id")));
+    } else if (resource === "/presencas") {
+      rows = rows.filter((row) => !hiddenUsers.has(text(row, "aluno_id")));
+    }
 
     // A ocultação é global nas áreas relacionadas: mantém os registos na BD,
     // mas impede que turmas ocultas apareçam em horários, presenças e atribuições.
