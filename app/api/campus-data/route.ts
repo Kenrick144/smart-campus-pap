@@ -665,6 +665,16 @@ function activityModuleLabel(entity: string): string {
   return labels[normalized] ?? (entity ? entity.replaceAll("_", " ").replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase("pt-PT")) : "Sistema");
 }
 
+
+async function hiddenClassIds(admin: ReturnType<typeof createAdminClient>): Promise<Set<string>> {
+  const { data, error } = await admin.from("entidades_ocultas").select("entity_id").eq("entity_type", "turmas");
+  if (error) {
+    console.error("Não foi possível consultar entidades ocultas:", error.message);
+    return new Set();
+  }
+  return new Set(asRows(data).map((row) => text(row, "entity_id")).filter(Boolean));
+}
+
 async function lookupRecords(resource: string, admin: ReturnType<typeof createAdminClient>): Promise<RecordItem[]> {
   if (resource === "lookup:cursos") {
     const rows = await readTable(admin, "cursos");
@@ -700,8 +710,8 @@ async function lookupRecords(resource: string, admin: ReturnType<typeof createAd
     });
   }
   if (resource === "lookup:turmas") {
-    const rows = await readTable(admin, "turmas");
-    return rows.filter((row) => text(row, "estado") === "Ativa").map((row) => ({ id: text(row, "id"), label: text(row, "nome") + " · " + text(row, "curso") }));
+    const [rows, hidden] = await Promise.all([readTable(admin, "turmas"), hiddenClassIds(admin)]);
+    return rows.filter((row) => text(row, "estado") === "Ativa" && !hidden.has(text(row, "id"))).map((row) => ({ id: text(row, "id"), label: text(row, "nome") + " · " + text(row, "curso") }));
   }
   if (resource === "lookup:disciplinas_turmas") {
     const [relations, classes, disciplines] = await Promise.all([
@@ -709,9 +719,10 @@ async function lookupRecords(resource: string, admin: ReturnType<typeof createAd
       readTable(admin, "turmas"),
       readTable(admin, "disciplinas"),
     ]);
+    const hidden = await hiddenClassIds(admin);
     const classMap = new Map(classes.map((row) => [text(row, "id"), row]));
     const disciplineMap = new Map(disciplines.map((row) => [text(row, "id"), row]));
-    return relations.filter((row) => row.ativa === true && text(classMap.get(text(row, "turma_id")), "estado") === "Ativa" && text(disciplineMap.get(text(row, "disciplina_id")), "estado") === "Ativa").map((row) => {
+    return relations.filter((row) => row.ativa === true && !hidden.has(text(row, "turma_id")) && text(classMap.get(text(row, "turma_id")), "estado") === "Ativa" && text(disciplineMap.get(text(row, "disciplina_id")), "estado") === "Ativa").map((row) => {
       const classRow = classMap.get(text(row, "turma_id"));
       const disciplineRow = disciplineMap.get(text(row, "disciplina_id"));
       return {
