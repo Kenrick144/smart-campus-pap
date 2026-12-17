@@ -36,8 +36,6 @@ export async function GET() {
   if (hiddenClassesResult.error || hiddenUsersResult.error) return fail("Não foi possível validar a visibilidade das entidades.", 500);
   const hiddenClassIds = new Set((hiddenClassesResult.data ?? []).map(row => str(row.entity_id)));
   const hiddenUserIds = new Set((hiddenUsersResult.data ?? []).map(row => str(row.entity_id)));
-  const hiddenClassIds = new Set((hiddenClasses ?? []).map(row => str(row.entity_id)));
-  const hiddenUserIds = new Set((hiddenUsers ?? []).map(row => str(row.entity_id)));
   const allSchedules = ((schedules ?? []) as Row[]).filter(row => !hiddenClassIds.has(str(row.turma_id)) && !hiddenUserIds.has(str(row.professor_id)));
   const classIds = [...new Set(allSchedules.map(row => str(row.turma_id)).filter(Boolean))];
   const { data: classes, error: classesError } = await admin
