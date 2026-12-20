@@ -67,6 +67,7 @@ export default function AttendanceWorkspace() {
   const [attendanceDate, setAttendanceDate] = useState(() => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Lisbon" }));
   const [attendanceState, setAttendanceState] = useState<"Presente" | "Falta" | "Atraso">("Presente");
   const [attendanceNotes, setAttendanceNotes] = useState("");
+  const [activeTab, setActiveTab] = useState<"registar" | "historico" | "justificacoes" | "relatorios">("registar");
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -250,13 +251,10 @@ export default function AttendanceWorkspace() {
     {notice && <div className="notice"><span>✓</span>{notice}<button onClick={()=>setNotice("")}>×</button></div>}
     {error && <div className="notice" style={{background:"#fff3f3",borderColor:"#f1caca",color:"#a53c45"}}>{error}<button onClick={()=>setError("")}>×</button></div>}
     {role !== "Aluno" && <section style={{ marginBottom: 20 }}>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 18, padding: 8, borderRadius: 16, background: "#fff", border: "1px solid #e8ebf2" }}>
-        <div style={{ flex: "1 1 180px", padding: "12px 16px", color: "#075edb", fontWeight: 700, borderBottom: "3px solid #1268e8" }}>✎ &nbsp;Registar presença</div>
-        <div style={{ flex: "1 1 180px", padding: "12px 16px", color: "#475569" }}>◷ &nbsp;Histórico de presenças</div>
-        <div style={{ flex: "1 1 160px", padding: "12px 16px", color: "#475569" }}>▣ &nbsp;Justificações</div>
-        <div style={{ flex: "1 1 130px", padding: "12px 16px", color: "#475569" }}>▤ &nbsp;Relatórios</div>
+      <div role="tablist" aria-label="Secções de presenças" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 18, padding: 8, borderRadius: 16, background: "#fff", border: "1px solid #e8ebf2" }}>
+        {([{id:"registar",label:"✎  Registar presença"},{id:"historico",label:"◷  Histórico de presenças"},{id:"justificacoes",label:"▣  Justificações"},{id:"relatorios",label:"▤  Relatórios"}] as const).map(tab => <button key={tab.id} type="button" role="tab" aria-selected={activeTab===tab.id} onClick={() => setActiveTab(tab.id)} style={{ flex: "1 1 160px", padding: "12px 16px", border: 0, borderBottom: activeTab===tab.id ? "3px solid #1268e8" : "3px solid transparent", background: "transparent", color: activeTab===tab.id ? "#075edb" : "#475569", fontWeight: activeTab===tab.id ? 700 : 500, cursor: "pointer" }}>{tab.label}</button>)}
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", padding: "16px 22px", marginBottom: 18, background: "#fff", border: "1px solid #e8ebf2", borderRadius: 16 }}>
+      {activeTab === "registar" && <><div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", padding: "16px 22px", marginBottom: 18, background: "#fff", border: "1px solid #e8ebf2", borderRadius: 16 }}>
         <span style={{ fontSize: 28, color: "#1268e8" }}>▦</span>
         <div><strong style={{ textTransform: "capitalize", fontSize: 18 }}>{attendanceDate === todayLisbon ? "Hoje, " : ""}{attendanceDateLabel}</strong><div style={{ color: "#64748b", fontSize: 14 }}>{new Date(attendanceDate + "T12:00:00").toLocaleDateString("pt-PT")}</div></div>
         <span style={{ marginLeft: 12, padding: "8px 14px", borderRadius: 24, background: "#e7f8ee", color: "#14783c", fontWeight: 600, fontSize: 14 }}>↻ &nbsp;Data automática (dia em curso)</span>
@@ -305,14 +303,15 @@ export default function AttendanceWorkspace() {
           </> : <div className="empty-state" style={{ minHeight: 260, display: "grid", placeContent: "center" }}><strong>Seleciona uma das tuas aulas</strong><p>A lista de alunos aparecerá aqui.</p></div>}
         </section>
       </form>}
+    </section></>}
     </section>}
-    <section className="stat-grid">
+    {activeTab === "relatorios" && <section className="stat-grid">
       <article className="stat-card"><div className="stat-icon green">✓</div><div className="stat-meta">Presenças</div><strong>{totals.present}</strong><small>Registos presentes</small></article>
       <article className="stat-card"><div className="stat-icon amber">!</div><div className="stat-meta">Faltas</div><strong>{totals.absent}</strong><small>Inclui faltas justificadas</small></article>
       <article className="stat-card"><div className="stat-icon blue">◷</div><div className="stat-meta">Atrasos</div><strong>{totals.late}</strong><small>Registos de atraso</small></article>
       <article className="stat-card"><div className="stat-icon violet">▤</div><div className="stat-meta">Justificações pendentes</div><strong>{totals.pending}</strong><small>{totals.justified} faltas justificadas</small></article>
-    </section>
-    <section className="surface" style={{marginBottom:16}}>
+    </section>}
+    {activeTab === "historico" && <><section className="surface" style={{marginBottom:16}}> 
       <div className="surface-heading"><div><h2>Filtrar registos</h2><p>Filtra por mês, aluno e disciplina.</p></div></div>
       <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:14}}>
         <label className="attendance-filter">Mês <input type="month" value={month} onChange={e=>setMonth(e.target.value)} /></label>
@@ -340,7 +339,8 @@ export default function AttendanceWorkspace() {
       {!loading && filtered.length===0 && <div className="empty-state"><span>⌕</span><strong>{role === "Aluno" ? "Ainda não tens faltas ou presenças registadas" : "Sem registos para apresentar"}</strong><p>{role === "Aluno" ? "Quando o professor registar uma falta, aparecerá aqui a opção para submeter a justificação." : "Não existem presenças que correspondam aos filtros selecionados."}</p></div>}
       {loading && <div className="empty-state">A carregar presenças e faltas…</div>}
       </div>
-    </section>
+    </section></>}
+    {activeTab === "justificacoes" && <section className="surface table-surface"><div className="surface-heading"><div><h2>Justificações</h2><p>Consulta e analisa os pedidos de justificação associados às presenças.</p></div></div><div className="table-wrap"><table className="data-table"><thead><tr><th>Data</th><th>Aluno</th><th>Turma</th><th>Disciplina</th><th>Estado da justificação</th><th>Motivo</th><th>Ações</th></tr></thead><tbody>{filtered.filter(item => item.justificacao).map(item => <tr key={item.id}><td>{dateLabel(item.data)}</td><td>{item.aluno_nome}</td><td>{item.turma_nome}</td><td>{item.disciplina_nome}</td><td><span className={`pill ${item.justificacao?.estado === "Pendente" ? "pill-amber" : item.justificacao?.estado === "Aceite" ? "pill-green" : "pill-red"}`}>{item.justificacao?.estado}</span></td><td>{item.justificacao?.motivo}</td><td>{role === "Professor" && item.coordenador_id === userId && item.justificacao?.estado === "Pendente" ? <button className="button button-secondary" onClick={() => {setSelected(item);setSelectedAction("review");setDecisionReason("");}}>Analisar</button> : "—"}</td></tr>)}</tbody></table>{!loading && filtered.every(item => !item.justificacao) && <div className="empty-state"><strong>Não existem justificações</strong><p>Os pedidos de justificação aparecerão aqui.</p></div>}</div></section>}
 
     {selected && selectedAction === "edit" && <div className="attendance-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
       <section className="attendance-modal" role="dialog" aria-modal="true" aria-labelledby="attendance-edit-title">
