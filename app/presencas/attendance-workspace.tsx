@@ -20,6 +20,15 @@ type TeachingSchedule = { id: string; turma_id: string; turma_nome: string; disc
 
 const dateLabel = (value: string) => value ? new Date(value + "T12:00:00").toLocaleDateString("pt-PT") : "—";
 const stateLabel = (value: string) => value === "Falta" ? "Falta" : value === "Falta justificada" ? "Falta justificada" : value === "Atraso" ? "Atraso" : value;
+const weekdayForDate = (value: string) => {
+  const date = new Date(value + "T12:00:00");
+  return date.getDay() === 0 ? 7 : date.getDay();
+};
+const shiftDate = (value: string, days: number) => {
+  const date = new Date(value + "T12:00:00");
+  date.setDate(date.getDate() + days);
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+};
 
 
 
@@ -112,6 +121,13 @@ export default function AttendanceWorkspace() {
     (role === "Professor" && selected?.coordenador_id === userId);
 
   const selectedSchedule = teachingSchedules.find(item => item.id === scheduleId) ?? null;
+  const schedulesForDate = useMemo(
+    () => teachingSchedules.filter(item => item.dia_semana === weekdayForDate(attendanceDate))
+      .sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio)),
+    [teachingSchedules, attendanceDate]
+  );
+  const todayLisbon = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Lisbon" });
+  const attendanceDateLabel = new Date(attendanceDate + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
 
   async function submitAttendance(event: FormEvent) {
     event.preventDefault();
@@ -235,20 +251,25 @@ export default function AttendanceWorkspace() {
     {error && <div className="notice" style={{background:"#fff3f3",borderColor:"#f1caca",color:"#a53c45"}}>{error}<button onClick={()=>setError("")}>×</button></div>}
     {role !== "Aluno" && <section className="surface" style={{ marginBottom: 16 }}>
       <div className="surface-heading"><div><h2>Registar presença por aula</h2><p>Seleciona uma das tuas aulas e regista o estado de cada aluno.</p></div></div>
-      {teachingSchedules.length === 0 ? <div className="empty-state"><strong>Não tens aulas atribuídas</strong><p>A base de dados ainda não tem horários configurados. Pede ao Administrador ou Administrador Adjunto para atribuir um horário à tua turma/disciplina. Depois poderás registar Presente, Falta ou Atraso por aluno.</p></div> : <form onSubmit={submitAttendance}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12, marginTop: 14 }}>
-          <label className="attendance-field">Aula
-            <select required value={scheduleId} onChange={e => { setScheduleId(e.target.value); setAttendanceStudentId(""); setAttendanceMarks({}); }}>
-              <option value="">Selecionar aula</option>
-              {teachingSchedules.map(item => <option key={item.id} value={item.id}>{item.turma_nome} · {item.disciplina_nome} · {item.hora_inicio.slice(0,5)}–{item.hora_fim.slice(0,5)}</option>)}
-            </select>
-          </label>
-          <label className="attendance-field">Data
-            <input type="date" required value={attendanceDate} onChange={e => setAttendanceDate(e.target.value)} />
-          </label>
+      {teachingSchedules.length === 0 ? <div className="empty-state"><strong>Não tens aulas atribuídas</strong><p>Não existem aulas associadas ao teu perfil de professor. Confirma com a Direção Pedagógica as tuas atribuições e horários.</p></div> : <form onSubmit={submitAttendance}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: 14, padding: 14, borderRadius: 12, background: "var(--surface-muted, #f5f7fb)" }}>
+          <div><strong style={{ textTransform: "capitalize" }}>{attendanceDate === todayLisbon ? "Hoje, " : ""}{attendanceDateLabel}</strong><p style={{ margin: "4px 0 0", color: "var(--muted, #64748b)" }}>Data automática · apenas as tuas aulas neste dia</p></div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button type="button" className="button button-secondary" aria-label="Dia anterior" onClick={() => { setAttendanceDate(value => shiftDate(value, -1)); setScheduleId(""); setAttendanceMarks({}); }}>‹</button>
+            <button type="button" className="button button-secondary" onClick={() => { setAttendanceDate(todayLisbon); setScheduleId(""); setAttendanceMarks({}); }}>Hoje</button>
+            <button type="button" className="button button-secondary" aria-label="Dia seguinte" onClick={() => { setAttendanceDate(value => shiftDate(value, 1)); setScheduleId(""); setAttendanceMarks({}); }}>›</button>
+          </div>
+        </div>
+        <div style={{ marginTop: 16 }}>
+          <div className="surface-heading"><div><h3>As minhas aulas</h3><p>Apenas as aulas que lecionas nesta data, por ordem de início.</p></div></div>
+          {schedulesForDate.length === 0 ? <div className="empty-state"><strong>Não tens aulas atribuídas neste dia</strong><p>Escolhe outro dia para consultar as tuas aulas.</p></div> : <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 10 }}>
+            {schedulesForDate.map(item => <button key={item.id} type="button" className={scheduleId === item.id ? "button button-primary" : "button button-secondary"} style={{ display: "grid", textAlign: "left", justifyContent: "stretch", padding: 14, minHeight: 82 }} onClick={() => { setScheduleId(item.id); setAttendanceMarks({}); setAttendanceNotes(""); }}>
+              <strong>{item.hora_inicio.slice(0,5)}–{item.hora_fim.slice(0,5)}</strong><span>{item.disciplina_nome}</span><small>{item.turma_nome}</small>
+            </button>)}
+          </div>}
         </div>
         {selectedSchedule && <div style={{ marginTop: 16 }}>
-          <div className="surface-heading"><div><h3>Lista de alunos · {selectedSchedule.turma_nome}</h3><p>Marca o estado de cada aluno. Os que já têm registo nesta data serão preservados.</p></div></div>
+          <div className="surface-heading"><div><h3>{selectedSchedule.disciplina_nome} · {selectedSchedule.turma_nome}</h3><p>{selectedSchedule.hora_inicio.slice(0,5)}–{selectedSchedule.hora_fim.slice(0,5)} · Lista de alunos. Os registos existentes serão preservados.</p></div></div>
           <div style={{ display: "grid", gap: 8 }}>
             {selectedSchedule.alunos.map(student => <div key={student.id} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 160px", alignItems: "center", gap: 12, padding: "8px 0", borderBottom: "1px solid var(--border, #e5e7eb)" }}>
               <span>{student.name}</span>
