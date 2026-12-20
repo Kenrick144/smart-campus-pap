@@ -328,28 +328,28 @@ export default function AttendanceWorkspace() {
       <div className="surface-heading"><div><h2>Filtrar registos</h2><p>Filtra por mês, aluno e disciplina.</p></div></div>
       <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:14}}>
         <label className="attendance-filter">Mês <input type="month" value={month} onChange={e=>setMonth(e.target.value)} /></label>
-        {role !== "Aluno" && <label className="attendance-filter">Aluno <select value={studentFilter} onChange={e=>setStudentFilter(e.target.value)}><option>Todos</option>{students.map(name=><option key={name}>{name}</option>)}</select></label>}
+        <label className="attendance-filter">Aluno <select value={studentFilter} onChange={e=>setStudentFilter(e.target.value)}><option>Todos</option>{students.map(name=><option key={name}>{name}</option>)}</select></label>
         <label className="attendance-filter">Disciplina <select value={subjectFilter} onChange={e=>setSubjectFilter(e.target.value)}><option>Todas</option>{subjects.map(name=><option key={name}>{name}</option>)}</select></label>
       </div>
     </section>
     <section className="surface table-surface">
       <div className="table-wrap"><table className="data-table">
-        <thead><tr><th>Data</th>{role!=="Aluno"&&<th>Aluno</th>}<th>Turma</th><th>Disciplina</th><th>Aula</th><th>Estado</th><th>Justificação</th><th>Comprovativo</th><th>Ações</th></tr></thead>
+        <thead><tr><th>Data</th><th>Aluno</th><th>Turma</th><th>Disciplina</th><th>Aula</th><th>Estado</th><th>Justificação</th><th>Comprovativo</th><th>Ações</th></tr></thead>
         <tbody>{filtered.map(item=><tr key={item.id}>
-          <td>{dateLabel(item.data)}</td>{role!=="Aluno"&&<td>{item.aluno_nome}</td>}<td>{item.turma_nome||"—"}</td><td>{item.disciplina_nome}</td>
+          <td>{dateLabel(item.data)}</td><td>{item.aluno_nome}</td><td>{item.turma_nome||"—"}</td><td>{item.disciplina_nome}</td>
           <td>{item.hora_inicio.slice(0,5)}–{item.hora_fim.slice(0,5)}</td>
           <td><span className={`pill ${item.estado==="Presente"?"pill-green":item.estado==="Atraso"?"pill-amber":item.estado==="Falta justificada"?"pill-blue":"pill-red"}`}>{stateLabel(item.estado)}</span></td>
           <td>{item.justificacao ? <span className={`pill ${item.justificacao.estado==="Pendente"?"pill-amber":item.justificacao.estado==="Aceite"?"pill-green":"pill-red"}`}>{item.justificacao.estado}</span> : "—"}</td>
           <td>{item.justificacao?.anexo_url ? <a className="text-link" href={item.justificacao.anexo_url} target="_blank" rel="noreferrer">Abrir ficheiro ↗</a> : "—"}</td>
           <td><div className="row-actions">
-            {role==="Aluno" && item.estado==="Falta" && !item.justificacao && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("justify");setReason("");setFile(null);}}>Justificar</button>}
-            {role!=="Aluno" && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("edit");setAttendanceState(item.estado === "Falta justificada" ? "Falta" : item.estado as "Presente" | "Falta" | "Atraso");setAttendanceNotes("");}}>Alterar</button>}
+            
+            <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("edit");setAttendanceState(item.estado === "Falta justificada" ? "Falta" : item.estado as "Presente" | "Falta" | "Atraso");setAttendanceNotes("");}}>Alterar</button>
             {["Administrador", "Administrador Adjunto", "Funcionário"].includes(role) && (item.estado==="Falta" || item.estado==="Atraso") && !item.justificacao && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("justify");setReason("");setFile(null);}}>Justificar</button>}
             {role==="Professor" && item.coordenador_id===userId && item.justificacao?.estado==="Pendente" && <button className="button button-secondary" onClick={()=>{setSelected(item);setSelectedAction("review");setDecisionReason("");}}>Analisar</button>}
           </div></td>
         </tr>)}</tbody>
       </table>
-      {!loading && filtered.length===0 && <div className="empty-state"><span>⌕</span><strong>{role === "Aluno" ? "Ainda não tens faltas ou presenças registadas" : "Sem registos para apresentar"}</strong><p>{role === "Aluno" ? "Quando o professor registar uma falta, aparecerá aqui a opção para submeter a justificação." : "Não existem presenças que correspondam aos filtros selecionados."}</p></div>}
+      {!loading && filtered.length===0 && <div className="empty-state"><span>⌕</span><strong>Sem registos para apresentar</strong><p>Não existem presenças que correspondam aos filtros selecionados.</p></div>}
       {loading && <div className="empty-state">A carregar presenças e faltas…</div>}
       </div>
     </section></>}
