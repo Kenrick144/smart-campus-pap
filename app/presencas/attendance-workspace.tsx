@@ -268,7 +268,7 @@ export default function AttendanceWorkspace() {
       </div>
       {teachingSchedules.length === 0 ? <div className="surface empty-state"><strong>Não tens aulas atribuídas</strong><p>Não existem aulas associadas ao teu perfil de professor. Confirma as tuas atribuições e horários com a Direção Pedagógica.</p></div> : <form onSubmit={submitAttendance} style={{ display: "grid", gridTemplateColumns: "minmax(280px, 0.9fr) minmax(420px, 1.8fr)", gap: 14, alignItems: "stretch" }}>
         <section className="surface" style={{ padding: 20 }}>
-          <h2 style={{ margin: "0 0 4px", fontSize: 22 }}>As minhas aulas de hoje</h2>
+          <h2 style={{ margin: "0 0 4px", fontSize: 22 }}>As minhas aulas {attendanceDate === todayLisbon ? "de hoje" : "deste dia"}</h2>
           <p style={{ margin: "0 0 16px", color: "#64748b" }}>Apenas as aulas que leciona.</p>
           {schedulesForDate.length === 0 ? <div className="empty-state"><strong>Não tens aulas atribuídas neste dia</strong><p>Escolhe outro dia para consultar as tuas aulas.</p></div> : <div style={{ display: "grid", gap: 9 }}>
             {schedulesForDate.map(item => <button key={item.id} type="button" aria-pressed={scheduleId === item.id} className="button button-secondary" style={{ display: "flex", alignItems: "center", gap: 12, justifyContent: "flex-start", textAlign: "left", padding: "12px 14px", minHeight: 72, border: scheduleId === item.id ? "2px solid #1268e8" : "1px solid #e4e7ec", background: scheduleId === item.id ? "#edf4ff" : "#fff", color: "#111827", borderRadius: 13 }} onClick={() => { setScheduleId(item.id); setAttendanceMarks({}); setAttendanceNotes(""); }}>
@@ -280,7 +280,7 @@ export default function AttendanceWorkspace() {
           {selectedSchedule ? <>
             <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", paddingBottom: 16, borderBottom: "1px solid #edf0f5" }}>
               <span style={{ width: 54, height: 54, display: "grid", placeItems: "center", borderRadius: 50, background: "#edf4ff", color: "#1268e8", fontSize: 25 }}>▱</span>
-              <div style={{ flex: 1 }}><h2 style={{ margin: 0, fontSize: 23 }}>{selectedSchedule.turma_nome} · {selectedSchedule.disciplina_nome}</h2><p style={{ margin: "4px 0 0", color: "#64748b" }}>Hoje, {selectedSchedule.hora_inicio.slice(0,5)} – {selectedSchedule.hora_fim.slice(0,5)} · {userName}</p></div>
+              <div style={{ flex: 1 }}><h2 style={{ margin: 0, fontSize: 23 }}>{selectedSchedule.turma_nome} · {selectedSchedule.disciplina_nome}</h2><p style={{ margin: "4px 0 0", color: "#64748b" }}>{attendanceDate === todayLisbon ? "Hoje" : attendanceDateLabel} · {selectedSchedule.hora_inicio.slice(0,5)} – {selectedSchedule.hora_fim.slice(0,5)} · {userName}</p></div>
               <span style={{ padding: "8px 12px", borderRadius: 10, background: "#e7f8ee", color: "#14783c", fontWeight: 650 }}>♙ &nbsp;{selectedSchedule.alunos.length} alunos</span>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "34px minmax(120px,1fr) minmax(250px,1.3fr)", gap: 8, padding: "12px 8px", marginTop: 16, background: "#f6f7fa", borderRadius: 8, fontWeight: 700 }}><span>N.º</span><span>Aluno</span><span>Presença</span></div>
