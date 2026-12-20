@@ -303,7 +303,7 @@ export default function AttendanceWorkspace() {
           </> : <div className="empty-state" style={{ minHeight: 260, display: "grid", placeContent: "center" }}><strong>Seleciona uma das tuas aulas</strong><p>A lista de alunos aparecerá aqui.</p></div>}
         </section>
       </form>}
-    </section>}
+    </>}
     {activeTab === "relatorios" && <section>
       <div className="stat-grid">
         <article className="stat-card"><div className="stat-icon green">✓</div><div className="stat-meta">Presenças</div><strong>{totals.present}</strong><small>Registos presentes</small></article>
