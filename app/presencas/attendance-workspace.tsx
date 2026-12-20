@@ -305,11 +305,25 @@ export default function AttendanceWorkspace() {
       </form>}
     </section></>}
     </section>}
-    {activeTab === "relatorios" && <section className="stat-grid">
-      <article className="stat-card"><div className="stat-icon green">✓</div><div className="stat-meta">Presenças</div><strong>{totals.present}</strong><small>Registos presentes</small></article>
-      <article className="stat-card"><div className="stat-icon amber">!</div><div className="stat-meta">Faltas</div><strong>{totals.absent}</strong><small>Inclui faltas justificadas</small></article>
-      <article className="stat-card"><div className="stat-icon blue">◷</div><div className="stat-meta">Atrasos</div><strong>{totals.late}</strong><small>Registos de atraso</small></article>
-      <article className="stat-card"><div className="stat-icon violet">▤</div><div className="stat-meta">Justificações pendentes</div><strong>{totals.pending}</strong><small>{totals.justified} faltas justificadas</small></article>
+    {activeTab === "relatorios" && <section>
+      <div className="stat-grid">
+        <article className="stat-card"><div className="stat-icon green">✓</div><div className="stat-meta">Presenças</div><strong>{totals.present}</strong><small>Registos presentes</small></article>
+        <article className="stat-card"><div className="stat-icon amber">!</div><div className="stat-meta">Faltas</div><strong>{totals.absent}</strong><small>Inclui faltas justificadas</small></article>
+        <article className="stat-card"><div className="stat-icon blue">◷</div><div className="stat-meta">Atrasos</div><strong>{totals.late}</strong><small>Registos de atraso</small></article>
+        <article className="stat-card"><div className="stat-icon violet">▤</div><div className="stat-meta">Justificações pendentes</div><strong>{totals.pending}</strong><small>{totals.justified} faltas justificadas</small></article>
+      </div>
+      <section className="surface" style={{marginTop:16}}>
+        <div className="surface-heading"><div><h2>Relatório de presenças</h2><p>Resumo dos registos carregados, respeitando os filtros selecionados.</p></div><button type="button" className="button button-primary" onClick={() => {
+          const rows = [["Data","Aluno","Turma","Disciplina","Início","Fim","Estado","Justificação"], ...filtered.map(item => [item.data,item.aluno_nome,item.turma_nome,item.disciplina_nome,item.hora_inicio,item.hora_fim,item.estado,item.justificacao?.estado ?? ""] )];
+          const csv = "\\uFEFF" + rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(";")).join("\\r\\n");
+          const url = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8;"}));
+          const link = document.createElement("a"); link.href = url; link.download = "relatorio-presencas.csv"; link.click(); URL.revokeObjectURL(url);
+        }}>↓ Exportar CSV</button></div>
+        <div style={{display:"flex",gap:12,flexWrap:"wrap",padding:"12px 0",color:"#53627b"}}>
+          <span><strong>{filtered.length}</strong> registos</span><span><strong>{totals.present}</strong> presenças</span><span><strong>{totals.absent}</strong> faltas</span><span><strong>{totals.late}</strong> atrasos</span>
+        </div>
+        <div className="table-wrap"><table className="data-table"><thead><tr><th>Disciplina</th><th>Registos</th><th>Presenças</th><th>Faltas</th><th>Atrasos</th></tr></thead><tbody>{subjects.map(subject => { const items = filtered.filter(item => item.disciplina_nome === subject); return <tr key={subject}><td>{subject}</td><td>{items.length}</td><td>{items.filter(item=>item.estado==="Presente").length}</td><td>{items.filter(item=>item.estado==="Falta"||item.estado==="Falta justificada").length}</td><td>{items.filter(item=>item.estado==="Atraso").length}</td></tr>; })}</tbody></table>{!loading && filtered.length===0 && <div className="empty-state"><strong>Sem dados para o relatório</strong><p>Quando existirem registos de presença, o resumo será apresentado aqui.</p></div>}</div>
+      </section>
     </section>}
     {activeTab === "historico" && <><section className="surface" style={{marginBottom:16}}> 
       <div className="surface-heading"><div><h2>Filtrar registos</h2><p>Filtra por mês, aluno e disciplina.</p></div></div>
