@@ -249,40 +249,61 @@ export default function AttendanceWorkspace() {
     </div>
     {notice && <div className="notice"><span>✓</span>{notice}<button onClick={()=>setNotice("")}>×</button></div>}
     {error && <div className="notice" style={{background:"#fff3f3",borderColor:"#f1caca",color:"#a53c45"}}>{error}<button onClick={()=>setError("")}>×</button></div>}
-    {role !== "Aluno" && <section className="surface" style={{ marginBottom: 16 }}>
-      <div className="surface-heading"><div><h2>Registar presença por aula</h2><p>Seleciona uma das tuas aulas e regista o estado de cada aluno.</p></div></div>
-      {teachingSchedules.length === 0 ? <div className="empty-state"><strong>Não tens aulas atribuídas</strong><p>Não existem aulas associadas ao teu perfil de professor. Confirma com a Direção Pedagógica as tuas atribuições e horários.</p></div> : <form onSubmit={submitAttendance}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: 14, padding: 14, borderRadius: 12, background: "var(--surface-muted, #f5f7fb)" }}>
-          <div><strong style={{ textTransform: "capitalize" }}>{attendanceDate === todayLisbon ? "Hoje, " : ""}{attendanceDateLabel}</strong><p style={{ margin: "4px 0 0", color: "var(--muted, #64748b)" }}>Data automática · apenas as tuas aulas neste dia</p></div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" className="button button-secondary" aria-label="Dia anterior" onClick={() => { setAttendanceDate(value => shiftDate(value, -1)); setScheduleId(""); setAttendanceMarks({}); }}>‹</button>
-            <button type="button" className="button button-secondary" onClick={() => { setAttendanceDate(todayLisbon); setScheduleId(""); setAttendanceMarks({}); }}>Hoje</button>
-            <button type="button" className="button button-secondary" aria-label="Dia seguinte" onClick={() => { setAttendanceDate(value => shiftDate(value, 1)); setScheduleId(""); setAttendanceMarks({}); }}>›</button>
-          </div>
+    {role !== "Aluno" && <section style={{ marginBottom: 20 }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 18, padding: 8, borderRadius: 16, background: "#fff", border: "1px solid #e8ebf2" }}>
+        <div style={{ flex: "1 1 180px", padding: "12px 16px", color: "#075edb", fontWeight: 700, borderBottom: "3px solid #1268e8" }}>✎ &nbsp;Registar presença</div>
+        <div style={{ flex: "1 1 180px", padding: "12px 16px", color: "#475569" }}>◷ &nbsp;Histórico de presenças</div>
+        <div style={{ flex: "1 1 160px", padding: "12px 16px", color: "#475569" }}>▣ &nbsp;Justificações</div>
+        <div style={{ flex: "1 1 130px", padding: "12px 16px", color: "#475569" }}>▤ &nbsp;Relatórios</div>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", padding: "16px 22px", marginBottom: 18, background: "#fff", border: "1px solid #e8ebf2", borderRadius: 16 }}>
+        <span style={{ fontSize: 28, color: "#1268e8" }}>▦</span>
+        <div><strong style={{ textTransform: "capitalize", fontSize: 18 }}>{attendanceDate === todayLisbon ? "Hoje, " : ""}{attendanceDateLabel}</strong><div style={{ color: "#64748b", fontSize: 14 }}>{new Date(attendanceDate + "T12:00:00").toLocaleDateString("pt-PT")}</div></div>
+        <span style={{ marginLeft: 12, padding: "8px 14px", borderRadius: 24, background: "#e7f8ee", color: "#14783c", fontWeight: 600, fontSize: 14 }}>↻ &nbsp;Data automática (dia em curso)</span>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
+          <button type="button" className="button button-secondary" aria-label="Dia anterior" onClick={() => { const next = shiftDate(attendanceDate, -1); setAttendanceDate(next); setScheduleId(""); setAttendanceMarks({}); }}>‹</button>
+          <button type="button" className="button button-secondary" onClick={() => { setAttendanceDate(todayLisbon); setScheduleId(""); setAttendanceMarks({}); }}>Hoje</button>
+          <button type="button" className="button button-secondary" aria-label="Dia seguinte" onClick={() => { const next = shiftDate(attendanceDate, 1); setAttendanceDate(next); setScheduleId(""); setAttendanceMarks({}); }}>›</button>
         </div>
-        <div style={{ marginTop: 16 }}>
-          <div className="surface-heading"><div><h3>As minhas aulas</h3><p>Apenas as aulas que lecionas nesta data, por ordem de início.</p></div></div>
-          {schedulesForDate.length === 0 ? <div className="empty-state"><strong>Não tens aulas atribuídas neste dia</strong><p>Escolhe outro dia para consultar as tuas aulas.</p></div> : <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 10 }}>
-            {schedulesForDate.map(item => <button key={item.id} type="button" className={scheduleId === item.id ? "button button-primary" : "button button-secondary"} style={{ display: "grid", textAlign: "left", justifyContent: "stretch", padding: 14, minHeight: 82 }} onClick={() => { setScheduleId(item.id); setAttendanceMarks({}); setAttendanceNotes(""); }}>
-              <strong>{item.hora_inicio.slice(0,5)}–{item.hora_fim.slice(0,5)}</strong><span>{item.disciplina_nome}</span><small>{item.turma_nome}</small>
+      </div>
+      {teachingSchedules.length === 0 ? <div className="surface empty-state"><strong>Não tens aulas atribuídas</strong><p>Não existem aulas associadas ao teu perfil de professor. Confirma as tuas atribuições e horários com a Direção Pedagógica.</p></div> : <form onSubmit={submitAttendance} style={{ display: "grid", gridTemplateColumns: "minmax(280px, 0.9fr) minmax(420px, 1.8fr)", gap: 14, alignItems: "stretch" }}>
+        <section className="surface" style={{ padding: 20 }}>
+          <h2 style={{ margin: "0 0 4px", fontSize: 22 }}>As minhas aulas de hoje</h2>
+          <p style={{ margin: "0 0 16px", color: "#64748b" }}>Apenas as aulas que leciona.</p>
+          {schedulesForDate.length === 0 ? <div className="empty-state"><strong>Não tens aulas atribuídas neste dia</strong><p>Escolhe outro dia para consultar as tuas aulas.</p></div> : <div style={{ display: "grid", gap: 9 }}>
+            {schedulesForDate.map(item => <button key={item.id} type="button" aria-pressed={scheduleId === item.id} className="button button-secondary" style={{ display: "flex", alignItems: "center", gap: 12, justifyContent: "flex-start", textAlign: "left", padding: "12px 14px", minHeight: 72, border: scheduleId === item.id ? "2px solid #1268e8" : "1px solid #e4e7ec", background: scheduleId === item.id ? "#edf4ff" : "#fff", color: "#111827", borderRadius: 13 }} onClick={() => { setScheduleId(item.id); setAttendanceMarks({}); setAttendanceNotes(""); }}>
+              <span style={{ fontSize: 22, color: "#53627b" }}>▱</span><span style={{ display: "grid", gap: 3, flex: 1 }}><strong style={{ fontSize: 17 }}>{item.hora_inicio.slice(0,5)} – {item.hora_fim.slice(0,5)}</strong><span style={{ color: "#53627b", fontSize: 15 }}>{item.turma_nome} · {item.disciplina_nome}</span></span>{scheduleId === item.id && <span style={{ color: "#1268e8", fontSize: 20 }}>●</span>}
             </button>)}
           </div>}
-        </div>
-        {selectedSchedule && <div style={{ marginTop: 16 }}>
-          <div className="surface-heading"><div><h3>{selectedSchedule.disciplina_nome} · {selectedSchedule.turma_nome}</h3><p>{selectedSchedule.hora_inicio.slice(0,5)}–{selectedSchedule.hora_fim.slice(0,5)} · Lista de alunos. Os registos existentes serão preservados.</p></div></div>
-          <div style={{ display: "grid", gap: 8 }}>
-            {selectedSchedule.alunos.map(student => <div key={student.id} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 160px", alignItems: "center", gap: 12, padding: "8px 0", borderBottom: "1px solid var(--border, #e5e7eb)" }}>
-              <span>{student.name}</span>
-              <select aria-label={"Estado de " + student.name} value={attendanceMarks[student.id] ?? "Presente"} onChange={e => setAttendanceMarks(current => ({ ...current, [student.id]: e.target.value as "Presente" | "Falta" | "Atraso" }))}>
-                <option value="Presente">Presente</option><option value="Falta">Falta</option><option value="Atraso">Atraso</option>
-              </select>
-            </div>)}
-          </div>
-        </div>}
-        <label className="attendance-field" style={{ marginTop: 10 }}>Observações (opcional)
-          <textarea rows={2} maxLength={1000} value={attendanceNotes} onChange={e => setAttendanceNotes(e.target.value)} placeholder="Observações sobre este registo…" />
-        </label>
-        <div className="attendance-modal-actions"><button type="submit" className="button button-primary" disabled={busy || !selectedSchedule?.alunos.length}>{busy ? "A guardar…" : "Guardar presenças da turma"}</button></div>
+        </section>
+        <section className="surface" style={{ padding: 20, minWidth: 0 }}>
+          {selectedSchedule ? <>
+            <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", paddingBottom: 16, borderBottom: "1px solid #edf0f5" }}>
+              <span style={{ width: 54, height: 54, display: "grid", placeItems: "center", borderRadius: 50, background: "#edf4ff", color: "#1268e8", fontSize: 25 }}>▱</span>
+              <div style={{ flex: 1 }}><h2 style={{ margin: 0, fontSize: 23 }}>{selectedSchedule.turma_nome} · {selectedSchedule.disciplina_nome}</h2><p style={{ margin: "4px 0 0", color: "#64748b" }}>Hoje, {selectedSchedule.hora_inicio.slice(0,5)} – {selectedSchedule.hora_fim.slice(0,5)} · {userName}</p></div>
+              <span style={{ padding: "8px 12px", borderRadius: 10, background: "#e7f8ee", color: "#14783c", fontWeight: 650 }}>♙ &nbsp;{selectedSchedule.alunos.length} alunos</span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "34px minmax(120px,1fr) minmax(250px,1.3fr)", gap: 8, padding: "12px 8px", marginTop: 16, background: "#f6f7fa", borderRadius: 8, fontWeight: 700 }}><span>N.º</span><span>Aluno</span><span>Presença</span></div>
+            {selectedSchedule.alunos.map((student, index) => {
+              const mark = attendanceMarks[student.id] ?? "Presente";
+              const choices: Array<{ value: "Presente" | "Falta" | "Atraso"; label: string; color: string; bg: string; border: string; icon: string }> = [
+                { value: "Presente", label: "Presente", color: "#14783c", bg: "#effaf3", border: "#a9ddbd", icon: "✓" },
+                { value: "Falta", label: "Falta", color: "#c62835", bg: "#fff1f2", border: "#f1c4c8", icon: "×" },
+                { value: "Atraso", label: "Atraso", color: "#bd7600", bg: "#fff8e8", border: "#f0d99c", icon: "◷" },
+              ];
+              return <div key={student.id} style={{ display: "grid", gridTemplateColumns: "34px minmax(120px,1fr) minmax(250px,1.3fr)", alignItems: "center", gap: 8, padding: "12px 8px", borderBottom: "1px solid #edf0f5" }}>
+                <span>{index + 1}</span><span style={{ display: "flex", alignItems: "center", gap: 10 }}><span style={{ width: 36, height: 36, display: "grid", placeItems: "center", borderRadius: 50, background: "#eeeaff", color: "#6546c7", fontWeight: 700 }}>{student.name.split(/\s+/).map(part => part[0]).slice(0,2).join("").toUpperCase()}</span>{student.name}</span>
+                <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>{choices.map(choice => <button key={choice.value} type="button" aria-pressed={mark === choice.value} onClick={() => setAttendanceMarks(current => ({ ...current, [student.id]: choice.value }))} style={{ flex: "1 1 86px", padding: "9px 8px", borderRadius: 10, border: `1px solid ${mark === choice.value ? choice.border : "#e5e7eb"}`, background: mark === choice.value ? choice.bg : "#fff", color: choice.color, fontWeight: 650, cursor: "pointer" }}>{choice.icon} &nbsp;{choice.label}</button>)}</div>
+              </div>;
+            })}
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 22 }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 9, marginRight: "auto", cursor: "pointer" }}><input type="checkbox" checked={attendanceStudentId === "all"} onChange={event => { if (event.target.checked) { setAttendanceMarks(Object.fromEntries(selectedSchedule.alunos.map(student => [student.id, attendanceState]))); setAttendanceStudentId("all"); } else { setAttendanceStudentId(""); setAttendanceMarks({}); } }} />Aplicar a todos os alunos</label>
+              <button type="button" className="button button-secondary" onClick={() => { setAttendanceMarks({}); setAttendanceStudentId(""); setAttendanceState("Presente"); }}>↻ &nbsp;Limpar</button>
+              <button type="submit" className="button button-primary" disabled={busy || !selectedSchedule.alunos.length}>▣ &nbsp;{busy ? "A guardar…" : "Guardar chamada"}</button>
+            </div>
+            <label className="attendance-field" style={{ marginTop: 14 }}>Observações (opcional)<textarea rows={2} maxLength={1000} value={attendanceNotes} onChange={e => setAttendanceNotes(e.target.value)} placeholder="Observações sobre esta chamada…" /></label>
+          </> : <div className="empty-state" style={{ minHeight: 260, display: "grid", placeContent: "center" }}><strong>Seleciona uma das tuas aulas</strong><p>A lista de alunos aparecerá aqui.</p></div>}
+        </section>
       </form>}
     </section>}
     <section className="stat-grid">
