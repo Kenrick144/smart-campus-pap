@@ -304,7 +304,6 @@ export default function AttendanceWorkspace() {
         </section>
       </form>}
     </section></>}
-    </section>}
     {activeTab === "relatorios" && <section>
       <div className="stat-grid">
         <article className="stat-card"><div className="stat-icon green">✓</div><div className="stat-meta">Presenças</div><strong>{totals.present}</strong><small>Registos presentes</small></article>
