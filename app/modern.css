@@ -3243,3 +3243,34 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
     overflow-y: auto;
   }
 }
+
+
+/* Reduzir a altura do cartão do Centro de Ajuda na barra lateral. */
+.sidebar .sidebar-bottom .help-card {
+  min-height: 0;
+  gap: 8px;
+  padding: 9px 10px;
+}
+.sidebar .sidebar-bottom .help-icon {
+  width: 23px;
+  height: 23px;
+  font-size: 13px;
+}
+.sidebar .sidebar-bottom .help-card strong {
+  font-size: 9px;
+  line-height: 1.2;
+}
+.sidebar .sidebar-bottom .help-card small {
+  margin-top: 2px;
+  font-size: 8px;
+  line-height: 1.25;
+}
+@media (max-width: 640px) {
+  .sidebar .sidebar-bottom .help-card {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .sidebar .sidebar-bottom .help-card > span:not(.help-icon) {
+    line-height: 1.25;
+  }
+}
