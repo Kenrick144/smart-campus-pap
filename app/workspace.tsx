@@ -83,6 +83,7 @@ const pageNames: Record<string, string> = {
   "/relatorios": "Relatórios",
   "/logs": "Registos de atividade",
   "/configuracoes": "Configurações",
+  "/ajuda": "Centro de Ajuda",
   "/perfil": "O meu perfil",
   "/aluno": "Área do aluno",
   "/funcionario": "Área do funcionário",
@@ -92,9 +93,9 @@ const pageNames: Record<string, string> = {
 const roleRoutes: Record<Role, string[]> = {
   Administrador: Object.keys(pageNames),
   "Administrador Adjunto": Object.keys(pageNames),
-  Professor: ["/dashboard", "/alunos", "/professor", "/turmas", "/disciplinas", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/qr-code", "/relatorios", "/avaliacoes", "/notas", "/avisos", "/pc", "/perfil", "/configuracoes"],
-  Aluno: ["/aluno", "/horarios", "/presencas", "/notas", "/avaliacoes", "/avisos", "/pc", "/perfil", "/configuracoes"],
-  "Funcionário": ["/dashboard", "/funcionario", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/avisos", "/pc", "/perfil", "/configuracoes"],
+  Professor: ["/ajuda", "/dashboard", "/alunos", "/professor", "/turmas", "/disciplinas", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/qr-code", "/relatorios", "/avaliacoes", "/notas", "/avisos", "/pc", "/perfil", "/configuracoes"],
+  Aluno: ["/ajuda", "/aluno", "/horarios", "/presencas", "/notas", "/avaliacoes", "/avisos", "/pc", "/perfil", "/configuracoes"],
+  "Funcionário": ["/ajuda", "/dashboard", "/funcionario", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/avisos", "/pc", "/perfil", "/configuracoes"],
 };
 
 const roles: Role[] = ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"];
@@ -748,6 +749,8 @@ export default function Workspace() {
             <TeacherAssignmentsWorkspace />
           ) : pathname === "/configuracoes" ? (
             <SettingsPage settings={interfaceSettings} onChange={setInterfaceSettings} />
+          ) : pathname === "/ajuda" ? (
+            <HelpCenter role={role} />
           ) : (
             <>
             <DataPage
@@ -796,6 +799,65 @@ export default function Workspace() {
         onSubmit={saveRecord}
       />}
     </>
+  );
+}
+
+
+function HelpCenter({ role }: { role: Role }) {
+  const roleGuides: Record<Role, { title: string; description: string }[]> = {
+    Administrador: [
+      { title: "Gestão académica", description: "Gere alunos, professores, turmas, cursos, disciplinas e anos letivos nos respetivos módulos." },
+      { title: "Gestão e acompanhamento", description: "Consulta horários, presenças, salas, computadores, equipamentos, relatórios e registos de atividade." },
+      { title: "Contas e permissões", description: "Usa Utilizadores para gerir contas e confirma sempre o perfil antes de alterar acessos." },
+    ],
+    "Administrador Adjunto": [
+      { title: "Gestão académica", description: "Acompanha e gere os registos académicos disponibilizados no teu perfil." },
+      { title: "Gestão pedagógica", description: "Consulta horários, presenças, atribuições docentes e informação das turmas." },
+      { title: "Infraestruturas", description: "Acompanha salas, computadores e equipamentos de acordo com as permissões atribuídas." },
+    ],
+    Professor: [
+      { title: "As minhas turmas e disciplinas", description: "Consulta as turmas e disciplinas atribuídas à tua conta." },
+      { title: "Horários e presenças", description: "Consulta os horários e utiliza Presenças para registar e acompanhar as aulas." },
+      { title: "Alunos", description: "Consulta a informação dos alunos das turmas a que tens acesso." },
+    ],
+    Aluno: [
+      { title: "Área do aluno", description: "Consulta a informação académica e os avisos disponíveis na tua conta." },
+      { title: "Horários", description: "Consulta os horários das tuas aulas." },
+      { title: "Presenças e avaliações", description: "Acompanha as presenças, notas e avaliações disponibilizadas." },
+    ],
+    "Funcionário": [
+      { title: "Informação do campus", description: "Consulta os módulos e registos disponibilizados pelo teu perfil." },
+      { title: "Infraestruturas", description: "Acompanha salas, computadores e equipamentos." },
+      { title: "Presenças e horários", description: "Consulta a informação operacional disponível no teu acesso." },
+    ],
+  };
+  return (
+    <div className="page-content help-center-page">
+      <PageHeading eyebrow="APOIO E DOCUMENTAÇÃO" title="Centro de Ajuda" description="Encontra orientações rápidas para utilizar o Smart Campus." />
+      <section className="surface lower-panel">
+        <div className="surface-heading"><div><h2>Guia do teu perfil</h2><p>Orientações para {role.toLocaleLowerCase("pt-PT")}.</p></div></div>
+        <div className="help-guide-grid">
+          {roleGuides[role].map((item, index) => (
+            <article className="help-guide-card" key={item.title}>
+              <span className="help-guide-number">{String(index + 1).padStart(2, "0")}</span>
+              <div><h3>{item.title}</h3><p>{item.description}</p></div>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section className="surface lower-panel">
+        <div className="surface-heading"><div><h2>Perguntas frequentes</h2><p>Respostas para as dúvidas mais comuns.</p></div></div>
+        <div className="help-faq-list">
+          <details><summary>Não encontro uma opção no menu. O que devo fazer?</summary><p>As opções apresentadas dependem do teu perfil e das permissões atribuídas. Se consideras que te falta acesso, contacta o responsável da escola pela gestão do Smart Campus.</p></details>
+          <details><summary>Como altero os meus dados ou a palavra-passe?</summary><p>Abre O meu perfil para consultar os dados da conta. Para alterar a palavra-passe, utiliza a opção de recuperação ou atualização de palavra-passe disponibilizada no acesso.</p></details>
+          <details><summary>Os dados não aparecem ou parecem desatualizados. Como proceder?</summary><p>Atualiza a página e confirma se estás a consultar o ano letivo e a área corretos. Se o problema continuar, comunica-o ao responsável pelo suporte do campus.</p></details>
+          <details><summary>Como termino a sessão em segurança?</summary><p>Seleciona Terminar sessão na área do teu perfil, no fundo do menu lateral.</p></details>
+        </div>
+      </section>
+      <section className="surface lower-panel help-support-panel">
+        <div><h2>Precisas de mais ajuda?</h2><p>Para problemas de acesso, permissões ou dados, contacta o responsável pelo Smart Campus na tua escola e indica o módulo e a operação em que encontraste dificuldade. Não partilhes a tua palavra-passe.</p></div>
+      </section>
+    </div>
   );
 }
 
