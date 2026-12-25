@@ -3274,3 +3274,28 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
     line-height: 1.25;
   }
 }
+
+
+/* Ação da Área de Serviço: manter o rótulo numa linha e o atalho acessível. */
+.page-heading > .button {
+  white-space: nowrap;
+  word-break: keep-all;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: max-content;
+}
+.page-heading > .button.button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.sidebar .nav-group-extra {
+  order: -1;
+  flex: 0 0 auto;
+  margin-bottom: 4px;
+}
+.sidebar .nav-group-extra .nav-item {
+  min-height: 42px;
+  font-weight: 700;
+}
