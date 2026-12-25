@@ -91,6 +91,20 @@ export default function CampusShell({
   children,
 }: CampusShellProps) {
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const navigationGroups = [
+    { label: "Painel principal", icon: "⌂", hrefs: ["/dashboard"] },
+    { label: "Gestão Académica", icon: "▤", hrefs: ["/alunos", "/professor", "/turmas", "/cursos", "/disciplinas", "/anos-letivos"] },
+    { label: "Gestão Pedagógica", icon: "◷", hrefs: ["/horarios", "/presencas", "/habilitacoes-docentes", "/atribuicoes"] },
+    { label: "Infraestruturas", icon: "▣", hrefs: ["/salas", "/computadores", "/equipamentos", "/qr-code"] },
+    { label: "Administração", icon: "⚙", hrefs: ["/utilizadores", "/relatorios", "/logs"] },
+    { label: "Configurações", icon: "☷", hrefs: ["/configuracoes"] },
+  ];
+  const isPathActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
+  const activeGroup = navigationGroups.find((group) => group.hrefs.some(isPathActive))?.label ?? "Painel principal";
+  const [openNavigationGroup, setOpenNavigationGroup] = useState(activeGroup);
+  useEffect(() => { setOpenNavigationGroup(activeGroup); }, [activeGroup]);
   useEffect(() => {
     let active = true;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -148,7 +162,8 @@ export default function CampusShell({
   };
 
   return (
-    <main className={("workspace " + className).trim()}>
+    <main className={("workspace " + className + (sidebarCollapsed ? " sidebar-is-collapsed" : "") + (mobileDrawerOpen ? " mobile-drawer-open" : "")).trim()}>
+      <button type="button" className="sidebar-backdrop" aria-label="Fechar menu" onClick={() => setMobileDrawerOpen(false)} tabIndex={mobileDrawerOpen ? 0 : -1} />
       <aside className="sidebar">
         <Link className="brand" href="/dashboard" aria-label="Smart Campus — painel principal">
           <span className="brand-mark" aria-hidden="true">S</span>
@@ -202,17 +217,41 @@ export default function CampusShell({
 
         <div className="nav-caption">ESPAÇO DE TRABALHO</div>
         <nav className="main-nav" aria-label="Navegação principal">
-          {navigationItems.map((item) => (
-            <Link key={item.href} className={"nav-item " + (pathname === item.href ? "selected" : "")} href={item.href} title={item.label}>
-              <span className="nav-icon">{item.icon}</span>{item.label}
-            </Link>
-          ))}
-          {extraNavigationItems.map((item) => (
-            <Link key={item.href} className={"nav-item " + (pathname === item.href ? "selected" : "")} href={item.href} title={item.label}>
-              <span className="nav-icon">{item.icon}</span>{item.label}
-            </Link>
-          ))}
+          {navigationGroups.map((group) => {
+            const items = navigationItems.filter((item) => group.hrefs.includes(item.href));
+            if (!items.length) return null;
+            const expanded = openNavigationGroup === group.label;
+            return (
+              <section className={"nav-group" + (expanded ? " is-open" : "")} key={group.label}>
+                <button type="button" className="nav-group-trigger" aria-expanded={expanded} title={sidebarCollapsed ? group.label : undefined}
+                  onClick={() => { setOpenNavigationGroup(expanded ? "" : group.label); if (sidebarCollapsed) setSidebarCollapsed(false); }}>
+                  <span className="nav-icon" aria-hidden="true">{group.icon}</span>
+                  <span className="nav-group-label">{group.label}</span>
+                  <span className="nav-group-chevron" aria-hidden="true">⌄</span>
+                </button>
+                <div className="nav-group-items" hidden={!expanded}>
+                  {items.map((item) => (
+                    <Link key={item.href} className={"nav-item " + (isPathActive(item.href) ? "selected" : "")} href={item.href} title={item.label} aria-current={isPathActive(item.href) ? "page" : undefined} onClick={() => setMobileDrawerOpen(false)}>
+                      <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+          {extraNavigationItems.length > 0 && (
+            <section className="nav-group nav-group-extra">
+              {extraNavigationItems.map((item) => (
+                <Link key={item.href} className={"nav-item " + (isPathActive(item.href) ? "selected" : "")} href={item.href} title={item.label} onClick={() => setMobileDrawerOpen(false)}>
+                  <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
+                </Link>
+              ))}
+            </section>
+          )}
         </nav>
+        <button type="button" className="sidebar-collapse-toggle" aria-label={sidebarCollapsed ? "Expandir menu lateral" : "Recolher menu lateral"} aria-expanded={!sidebarCollapsed} onClick={() => setSidebarCollapsed((value) => !value)}>
+          <span aria-hidden="true">{sidebarCollapsed ? "»" : "«"}</span><span className="collapse-toggle-label">{sidebarCollapsed ? "Expandir menu" : "Recolher menu"}</span>
+        </button>
 
         <nav className="mobile-bottom-nav" aria-label="Navegação móvel">
           {mobilePrimaryItems.map((item) => (
@@ -280,6 +319,7 @@ export default function CampusShell({
 
       <section className="main-area">
         <header className="topbar">
+          <button type="button" className="mobile-sidebar-toggle" aria-label="Abrir menu de navegação" aria-expanded={mobileDrawerOpen} onClick={() => setMobileDrawerOpen((value) => !value)}>☰</button>
           <div className="breadcrumb"><span>Smart Campus</span><span>/</span><strong>{title}</strong></div>
           <div className="topbar-actions">
             <label className="top-search">
