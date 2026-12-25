@@ -367,7 +367,7 @@ export default function Workspace() {
           Object.entries(combinedProfile).map(([key, value]) => [key, value === null || value === undefined ? "" : String(value)])
         ) as RecordItem);
 
-        if (pathname === "/configuracoes") {
+        if (pathname === "/configuracoes" || pathname === "/ajuda") {
           setRecords([]);
           setRecordsPath(pathname);
         } else {
