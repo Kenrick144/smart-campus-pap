@@ -2743,5 +2743,5 @@ html[data-theme="dark"] .sidebar-collapse-toggle:hover { background: #202a39; co
   .mobile-drawer-open .sidebar-bottom .profile-text,
   .mobile-drawer-open .sidebar-bottom .profile-menu { display: block; }
   .mobile-drawer-open .sidebar-bottom .profile-text { flex: 1; min-width: 0; }
-  .mobile-drawer-open .sidebar-bottom .profile-menu { color: #c2414b; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .mobile-drawer-open .sidebar-bottom .profile-menu { color: #c2414b; font-size: 10px; font-weight: 650; white-space: nowrap; padding: 5px 7px; }
 }
