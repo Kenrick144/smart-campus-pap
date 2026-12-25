@@ -3050,3 +3050,20 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
     margin-left: auto;
   }
 }
+
+
+/* Corrige o texto dos itens do menu: não o empurrar para a margem direita. */
+@media (max-width: 640px) {
+  .sidebar .main-nav .nav-item {
+    text-align: left !important;
+    justify-content: flex-start !important;
+  }
+  .sidebar .main-nav .nav-item > :last-child {
+    margin-left: 0 !important;
+    text-align: left !important;
+  }
+  .sidebar .main-nav .nav-item .chevron,
+  .sidebar .main-nav .nav-item [aria-hidden="true"].chevron {
+    margin-left: auto !important;
+  }
+}
