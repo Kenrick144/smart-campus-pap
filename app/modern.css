@@ -2828,7 +2828,7 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
   .help-guide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
-  .sidebar:not(.sidebar-is-collapsed .sidebar) { width: 218px; }
+  .sidebar { width: 218px; }
   .main-area { margin-left: 218px; }
   .sidebar-is-collapsed .sidebar { width: 68px; }
   .sidebar-is-collapsed .main-area { margin-left: 68px; }
@@ -2903,4 +2903,12 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
   .surface { padding: 12px; }
   .stat-card { padding: 12px; }
   .modal-card { padding: 14px; }
+}
+
+@media (min-width: 601px) and (max-width: 640px) {
+  .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 30; width: min(320px, calc(100vw - 48px)); max-width: calc(100vw - 48px); transform: translateX(-105%); }
+  .mobile-drawer-open .sidebar { transform: translateX(0); }
+  .sidebar-backdrop { position: fixed; z-index: 29; inset: 0; display: block; border: 0; background: rgba(15, 23, 42, .42); opacity: 0; pointer-events: none; }
+  .mobile-drawer-open .sidebar-backdrop { opacity: 1; pointer-events: auto; }
+  .mobile-sidebar-toggle { display: inline-grid; }
 }
