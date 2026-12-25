@@ -133,7 +133,7 @@ const roleDestinations: Record<Role, string> = {
   "Administrador Adjunto": "/dashboard",
   Professor: "/dashboard",
   Aluno: "/aluno",
-  "Funcionário": "/funcionario",
+  "Funcionário": "/dashboard",
 };
 
 export default function Workspace() {
@@ -2622,23 +2622,39 @@ function StudentPage({
 
 function StaffPage({ profileName, campusData, showHeading = true }: { profileName: string; campusData: CampusData; showHeading?: boolean }) {
   const activeRooms = campusData.rooms.filter((room) => room.estado === "Ativa");
-  const operationalComputers = campusData.computers.filter((computer) => computer.estado === "Livre");
+  const freeComputers = campusData.computers.filter((computer) => computer.estado === "Livre");
+  const occupiedComputers = campusData.computers.filter((computer) => computer.estado === "Ocupado");
+  const reservedComputers = campusData.computers.filter((computer) => computer.estado === "Reservado");
+  const maintenanceComputers = campusData.computers.filter((computer) => computer.estado === "Manutenção");
   const nextLesson = getUpcomingLessons(campusData.timetable, 1)[0]?.lesson;
 
   return <>
-    {showHeading && <PageHeading eyebrow="OPERAÇÕES DO CAMPUS" title={"Olá, " + profileName.split(" ")[0]} description="Consulta as salas, os horários e os equipamentos visíveis para a tua função." action={<Link className="button button-primary" href="/salas">⌂ Consultar salas</Link>} />}
+    {showHeading && <PageHeading eyebrow="ÁREA DE SERVIÇO · OPERAÇÕES DO CAMPUS" title={"Olá, " + profileName.split(" ")[0]} description="Acede rapidamente aos espaços, equipamentos e horários que precisas de acompanhar." action={<Link className="button button-primary" href="/salas">⌂ Consultar salas</Link>} />}
     <section className="stat-grid stat-grid-three">
-      <article className="stat-card"><div className="stat-icon green">⌂</div><div className="stat-meta">Salas ativas</div><strong>{activeRooms.length}<span className="stat-suffix"> / {campusData.rooms.length}</span></strong><small>Dados do inventário</small></article>
-      <article className="stat-card"><div className="stat-icon violet">▣</div><div className="stat-meta">Equipamentos operacionais</div><strong>{operationalComputers.length}<span className="stat-suffix"> / {campusData.computers.length}</span></strong><small>Estado do inventário</small></article>
-      <article className="stat-card"><div className="stat-icon amber">◷</div><div className="stat-meta">Horários visíveis</div><strong>{campusData.timetable.length}</strong><small>Registos associados</small></article>
+      <article className="stat-card"><div className="stat-icon green">⌂</div><div className="stat-meta">Salas ativas</div><strong>{activeRooms.length}<span className="stat-suffix"> / {campusData.rooms.length}</span></strong><small>Espaços disponíveis no inventário</small></article>
+      <article className="stat-card"><div className="stat-icon violet">▣</div><div className="stat-meta">Computadores livres</div><strong>{freeComputers.length}<span className="stat-suffix"> / {campusData.computers.length}</span></strong><small>{maintenanceComputers.length} em manutenção</small></article>
+      <article className="stat-card"><div className="stat-icon amber">◷</div><div className="stat-meta">Horários disponíveis</div><strong>{campusData.timetable.length}</strong><small>Registos visíveis para a tua conta</small></article>
+    </section>
+    <section className="surface staff-quick-actions">
+      <div className="surface-heading"><div><h2>Acesso rápido</h2><p>Atalhos para as tarefas operacionais</p></div></div>
+      <div className="quick-action-grid">
+        <Link className="quick-action-card" href="/salas"><span className="quick-action-icon">⌂</span><span><strong>Consultar salas</strong><small>Ver espaços e disponibilidade</small></span><b>↗</b></Link>
+        <Link className="quick-action-card" href="/computadores"><span className="quick-action-icon">▣</span><span><strong>Computadores</strong><small>Consultar estado dos equipamentos</small></span><b>↗</b></Link>
+        <Link className="quick-action-card" href="/equipamentos"><span className="quick-action-icon">▧</span><span><strong>Equipamentos</strong><small>Consultar inventário e estado</small></span><b>↗</b></Link>
+        <Link className="quick-action-card" href="/horarios"><span className="quick-action-icon">◷</span><span><strong>Horários</strong><small>Consultar aulas e ocupação</small></span><b>↗</b></Link>
+      </div>
     </section>
     <section className="dashboard-grid staff-grid">
-      <article className="surface"><div className="surface-heading"><div><h2>Estado dos equipamentos</h2><p>Equipamentos registados no campus</p></div><Link className="text-link" href="/computadores">Ver todos ↗</Link></div>
-        <div className="mini-pc-list">{campusData.computers.slice(0, 8).map((computer, index) => <div key={computer.id ?? index}><strong>{computer.computador}</strong><span>{computer.sala || "Sala não definida"}</span><b className={"pill " + statusTone(computer.estado)}>{computer.estado}</b></div>)}</div>
-        {campusData.computers.length === 0 && <p className="muted">Não existem equipamentos para apresentar.</p>}
+      <article className="surface"><div className="surface-heading"><div><h2>Estado dos computadores</h2><p>Resumo operacional do inventário</p></div><Link className="text-link" href="/computadores">Ver computadores ↗</Link></div>
+        <div className="room-occupancy">
+          <div><span className="room-label">Livres</span><strong>{freeComputers.length}</strong><span className="pill pill-green">Disponíveis</span></div>
+          <div><span className="room-label">Ocupados</span><strong>{occupiedComputers.length}</strong><span className="pill pill-blue">Em utilização</span></div>
+          <div><span className="room-label">Reservados</span><strong>{reservedComputers.length}</strong><span className="pill pill-amber">Reservados</span></div>
+          <div><span className="room-label">Manutenção</span><strong>{maintenanceComputers.length}</strong><span className="pill pill-red">A verificar</span></div>
+        </div>
       </article>
-      <article className="surface"><div className="surface-heading"><div><h2>Salas ativas</h2><p>Inventário dos espaços disponíveis</p></div><Link className="text-link" href="/salas">Consultar salas ↗</Link></div>
-        <div className="room-occupancy">{activeRooms.slice(0, 6).map((room, index) => <div key={room.id ?? index}><span className="room-label">{room.sala}</span><strong>{room.tipo || "Sala" } · Capacidade {room.capacidade || "—"}</strong><span className="pill pill-green">Ativa</span></div>)}</div>
+      <article className="surface"><div className="surface-heading"><div><h2>Salas ativas</h2><p>Espaços disponíveis no campus</p></div><Link className="text-link" href="/salas">Consultar salas ↗</Link></div>
+        <div className="room-occupancy">{activeRooms.slice(0, 6).map((room, index) => <div key={room.id ?? index}><span className="room-label">{room.sala || room.nome || "Sala"}</span><strong>{room.tipo || "Sala"} · Capacidade {room.capacidade || "—"}</strong><span className="pill pill-green">Ativa</span></div>)}</div>
         {activeRooms.length === 0 && <p className="muted">Não existem salas ativas para apresentar.</p>}
       </article>
       <article className="surface"><div className="surface-heading"><div><h2>Próxima aula no horário</h2><p>Horários visíveis para a tua conta</p></div><Link className="text-link" href="/horarios">Ver horários ↗</Link></div>
@@ -2647,7 +2663,6 @@ function StaffPage({ profileName, campusData, showHeading = true }: { profileNam
     </section>
   </>;
 }
-
 
 function PcPage() {
   return <>
