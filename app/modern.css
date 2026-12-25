@@ -3150,3 +3150,96 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
     font-size: 11px;
   }
 }
+
+
+/* Acabamento transversal da barra lateral: perfil legível e navegação equilibrada. */
+.sidebar {
+  min-height: 0;
+}
+.sidebar .nav-caption {
+  flex: 0 0 auto;
+}
+.sidebar .main-nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: start;
+  gap: 7px;
+  padding: 2px 2px 10px;
+  overscroll-behavior: contain;
+}
+.sidebar .sidebar-bottom {
+  flex: 0 0 auto;
+}
+.sidebar .profile-card {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-areas:
+    "avatar details"
+    "action action";
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 9px;
+  min-width: 0;
+  padding: 12px 4px 3px;
+}
+.sidebar .profile-card > .avatar {
+  grid-area: avatar;
+}
+.sidebar .profile-card > .profile-text {
+  grid-area: details;
+  min-width: 0;
+  width: 100%;
+}
+.sidebar .profile-card > .profile-text strong,
+.sidebar .profile-card > .profile-text small {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sidebar .profile-card > .profile-menu {
+  grid-area: action;
+  justify-self: end;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.sidebar .school-switch-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.sidebar .school-switch-copy small {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+@media (min-width: 641px) {
+  .sidebar .main-nav {
+    gap: 8px;
+  }
+  .sidebar .nav-group-trigger {
+    min-height: 42px;
+  }
+  .sidebar .sidebar-bottom {
+    padding-top: 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  .sidebar .profile-card {
+    grid-template-columns: 34px minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .sidebar .profile-card > .profile-menu {
+    justify-self: start;
+    margin-left: 44px;
+    font-size: 13px;
+  }
+  .sidebar .main-nav {
+    flex: 1 1 auto;
+    min-height: 120px;
+    overflow-y: auto;
+  }
+}
