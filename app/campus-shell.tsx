@@ -217,6 +217,15 @@ export default function CampusShell({
 
         <div className="nav-caption">ESPAÇO DE TRABALHO</div>
         <nav className="main-nav" aria-label="Navegação principal">
+          {extraNavigationItems.length > 0 && (
+            <section className="nav-group nav-group-extra">
+              {extraNavigationItems.map((item) => (
+                <Link key={item.href} className={"nav-item " + (isPathActive(item.href) ? "selected" : "")} href={item.href} title={item.label} onClick={() => setMobileDrawerOpen(false)}>
+                  <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
+                </Link>
+              ))}
+            </section>
+          )}
           {navigationGroups.map((group) => {
             const items = navigationItems.filter((item) => group.hrefs.includes(item.href));
             if (!items.length) return null;
@@ -239,15 +248,6 @@ export default function CampusShell({
               </section>
             );
           })}
-          {extraNavigationItems.length > 0 && (
-            <section className="nav-group nav-group-extra">
-              {extraNavigationItems.map((item) => (
-                <Link key={item.href} className={"nav-item " + (isPathActive(item.href) ? "selected" : "")} href={item.href} title={item.label} onClick={() => setMobileDrawerOpen(false)}>
-                  <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
-                </Link>
-              ))}
-            </section>
-          )}
         </nav>
         <button type="button" className="sidebar-collapse-toggle" aria-label={sidebarCollapsed ? "Expandir menu lateral" : "Recolher menu lateral"} aria-expanded={!sidebarCollapsed} onClick={() => setSidebarCollapsed((value) => !value)}>
           <span aria-hidden="true">{sidebarCollapsed ? "»" : "«"}</span><span className="collapse-toggle-label">{sidebarCollapsed ? "Expandir menu" : "Recolher menu"}</span>
