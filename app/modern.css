@@ -2734,3 +2734,14 @@ html[data-theme="dark"] .sidebar-collapse-toggle:hover { background: #202a39; co
   .sidebar-backdrop { position: fixed; z-index: 29; inset: 0; display: block; border: 0; background: rgba(15, 23, 42, .42); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
   .mobile-drawer-open .sidebar-backdrop { opacity: 1; pointer-events: auto; }
 }
+
+
+/* Keep the sign-out control available inside the mobile navigation drawer. */
+@media (max-width: 600px) {
+  .mobile-drawer-open .sidebar-bottom { display: block; width: 100%; margin-top: auto; }
+  .mobile-drawer-open .sidebar-bottom .profile-card { display: flex; width: 100%; justify-content: flex-start; padding: 12px 4px 8px; }
+  .mobile-drawer-open .sidebar-bottom .profile-text,
+  .mobile-drawer-open .sidebar-bottom .profile-menu { display: block; }
+  .mobile-drawer-open .sidebar-bottom .profile-text { flex: 1; min-width: 0; }
+  .mobile-drawer-open .sidebar-bottom .profile-menu { color: #c2414b; font-size: 12px; font-weight: 700; white-space: nowrap; }
+}
