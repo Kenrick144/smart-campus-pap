@@ -10,27 +10,27 @@ type Role =
 
 const roleRoutes: Record<Role, string[]> = {
   Administrador: [
-    "/dashboard", "/utilizadores", "/alunos", "/professor", "/turmas", "/atribuicoes", "/habilitacoes-docentes", "/cursos", "/anos-letivos",
+    "/ajuda", "/dashboard", "/utilizadores", "/alunos", "/professor", "/turmas", "/atribuicoes", "/habilitacoes-docentes", "/cursos", "/anos-letivos",
     "/disciplinas", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos",
     "/qr-code", "/relatorios", "/logs", "/configuracoes", "/avisos",
     "/avaliacoes", "/notas", "/aluno", "/funcionario", "/pc", "/perfil",
   ],
   "Administrador Adjunto": [
-    "/dashboard", "/utilizadores", "/alunos", "/professor", "/turmas", "/atribuicoes", "/habilitacoes-docentes", "/cursos", "/anos-letivos",
+    "/ajuda", "/dashboard", "/utilizadores", "/alunos", "/professor", "/turmas", "/atribuicoes", "/habilitacoes-docentes", "/cursos", "/anos-letivos",
     "/disciplinas", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos",
     "/qr-code", "/relatorios", "/logs", "/configuracoes", "/avisos",
     "/avaliacoes", "/notas", "/aluno", "/funcionario", "/pc", "/perfil",
   ],
   Professor: [
-    "/dashboard", "/alunos", "/turmas", "/disciplinas", "/presencas",
+    "/ajuda", "/dashboard", "/alunos", "/turmas", "/disciplinas", "/presencas",
     "/horarios", "/computadores", "/equipamentos", "/qr-code", "/relatorios", "/avaliacoes",
     "/notas", "/avisos", "/pc", "/perfil", "/configuracoes",
   ],
   "Funcionário": [
-    "/dashboard", "/funcionario", "/horarios", "/salas", "/computadores", "/equipamentos",
+    "/ajuda", "/dashboard", "/funcionario", "/horarios", "/salas", "/computadores", "/equipamentos",
     "/avisos", "/pc", "/perfil", "/configuracoes",
   ],
-  Aluno: ["/aluno", "/horarios", "/presencas", "/notas", "/avaliacoes", "/avisos", "/pc", "/perfil", "/configuracoes"],
+  Aluno: ["/ajuda", "/aluno", "/horarios", "/presencas", "/notas", "/avaliacoes", "/avisos", "/pc", "/perfil", "/configuracoes"],
 };
 
 const roleHome: Record<Role, string> = {
