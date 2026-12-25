@@ -306,7 +306,7 @@ export default function CampusShell({
         )}
 
         <div className="sidebar-bottom">
-          <Link className="help-card" href="/configuracoes">
+          <Link className="help-card" href="/ajuda">
             <span className="help-icon">?</span><span><strong>Precisa de ajuda?</strong><small>Consulte o guia do campus</small></span><span>↗</span>
           </Link>
           <button type="button" className="profile-card" onClick={() => void onSignOut()} aria-label="Terminar sessão">
