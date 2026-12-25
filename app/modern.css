@@ -2912,3 +2912,111 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
   .mobile-drawer-open .sidebar-backdrop { opacity: 1; pointer-events: auto; }
   .mobile-sidebar-toggle { display: inline-grid; }
 }
+
+
+/* Ajuste final do drawer lateral: alinhamento consistente em mobile/tablet. */
+@media (max-width: 640px) {
+  .sidebar,
+  .sidebar-is-collapsed .sidebar {
+    align-items: stretch;
+    gap: 0;
+    padding: 18px 14px max(16px, env(safe-area-inset-bottom));
+  }
+  .sidebar .brand {
+    width: 100%;
+    max-width: 100%;
+    justify-content: center;
+    align-self: stretch;
+    margin: 0 0 22px;
+  }
+  .sidebar .brand > span:last-child {
+    display: none;
+  }
+  .sidebar .main-nav {
+    display: grid;
+    width: 100%;
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    justify-content: stretch;
+    gap: 6px;
+    overflow-x: hidden;
+    overflow-y: visible;
+  }
+  .sidebar .main-nav .nav-item,
+  .sidebar .main-nav .nav-item.selected {
+    display: flex !important;
+    width: 100%;
+    min-width: 0;
+    min-height: 54px;
+    height: auto;
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 13px;
+    padding: 0 14px;
+    border-radius: 12px;
+    font-size: 15px;
+    line-height: 1.35;
+    text-align: left;
+  }
+  .sidebar .main-nav .nav-item .nav-icon {
+    display: grid;
+    width: 22px;
+    min-width: 22px;
+    place-items: center;
+    font-size: 19px;
+  }
+  .sidebar .main-nav .nav-item .nav-count {
+    display: grid;
+    margin-left: auto;
+  }
+  .sidebar .main-nav .nav-item > :last-child {
+    margin-left: auto;
+  }
+  .sidebar .sidebar-bottom {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-top: auto;
+  }
+  .sidebar .sidebar-bottom .help-card {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+    padding: 13px;
+  }
+  .sidebar .sidebar-bottom .help-card > span:not(.help-icon) {
+    display: block;
+    min-width: 0;
+  }
+  .sidebar .sidebar-bottom .help-card > span:last-child {
+    margin-left: auto;
+    flex: 0 0 auto;
+  }
+  .sidebar .sidebar-bottom .profile-card {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 13px 4px 2px;
+  }
+  .sidebar .sidebar-bottom .profile-text {
+    display: block;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .sidebar .sidebar-bottom .profile-menu {
+    display: block;
+    flex: 0 0 auto;
+  }
+}
