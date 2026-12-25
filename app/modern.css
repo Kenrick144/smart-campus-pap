@@ -3067,3 +3067,86 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
     margin-left: auto !important;
   }
 }
+
+
+/* Ajustes finais da navegação desktop: evitar que os rótulos e ações sejam quebrados. */
+@media (min-width: 641px) {
+  .sidebar {
+    width: 270px;
+    padding-inline: 15px;
+  }
+  .main-area {
+    margin-left: 270px;
+  }
+  .sidebar .brand {
+    max-width: 100%;
+    margin-bottom: 22px;
+  }
+  .sidebar .school-switch {
+    width: 100%;
+  }
+  .sidebar .school-switch-copy {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .sidebar .school-switch-copy small {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: nowrap;
+    font-size: 9px;
+    letter-spacing: -.1px;
+  }
+  .sidebar .main-nav {
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 4px;
+    padding-bottom: 8px;
+  }
+  .sidebar .nav-group-trigger {
+    min-height: 41px;
+    gap: 8px;
+    padding-inline: 9px;
+    white-space: nowrap;
+  }
+  .sidebar .nav-group-label {
+    min-width: 0;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .sidebar .nav-group-chevron {
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+  .sidebar .sidebar-bottom {
+    flex: 0 0 auto;
+  }
+  .sidebar .profile-card {
+    gap: 7px;
+  }
+  .sidebar .profile-menu {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1100px) {
+  .sidebar {
+    width: 250px;
+  }
+  .main-area {
+    margin-left: 250px;
+  }
+  .sidebar .nav-group-trigger {
+    gap: 7px;
+    padding-inline: 7px;
+  }
+  .sidebar .nav-group-label {
+    font-size: 11px;
+  }
+  .sidebar .profile-menu {
+    font-size: 11px;
+  }
+}
