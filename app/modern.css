@@ -3020,3 +3020,33 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
     flex: 0 0 auto;
   }
 }
+
+
+/* Alinhar explicitamente à esquerda os textos da navegação mobile. */
+@media (max-width: 640px) {
+  .sidebar .main-nav,
+  .sidebar .main-nav .nav-item,
+  .sidebar .main-nav .nav-item > span,
+  .sidebar .main-nav .nav-item > strong,
+  .sidebar .sidebar-bottom .help-card,
+  .sidebar .sidebar-bottom .help-card > span,
+  .sidebar .sidebar-bottom .help-card strong,
+  .sidebar .sidebar-bottom .help-card small,
+  .sidebar .sidebar-bottom .profile-card,
+  .sidebar .sidebar-bottom .profile-text,
+  .sidebar .sidebar-bottom .profile-text strong,
+  .sidebar .sidebar-bottom .profile-text small {
+    text-align: left;
+  }
+  .sidebar .main-nav .nav-item {
+    justify-content: flex-start;
+  }
+  .sidebar .sidebar-bottom .help-card,
+  .sidebar .sidebar-bottom .profile-card {
+    justify-content: flex-start;
+  }
+  .sidebar .sidebar-bottom .help-card > span:last-child,
+  .sidebar .sidebar-bottom .profile-menu {
+    margin-left: auto;
+  }
+}
