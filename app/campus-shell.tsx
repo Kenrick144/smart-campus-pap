@@ -312,7 +312,7 @@ export default function CampusShell({
           <button type="button" className="profile-card" onClick={() => void onSignOut()} aria-label="Terminar sessão">
             <span className="avatar avatar-purple">{initials}</span>
             <span className="profile-text"><strong>{userName || userEmail || role}</strong><small>{role}</small></span>
-            <span className="profile-menu">↪ Sair</span>
+            <span className="profile-menu">↪ Terminar sessão</span>
           </button>
         </div>
       </aside>
