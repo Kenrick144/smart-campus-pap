@@ -95,7 +95,7 @@ const roleRoutes: Record<Role, string[]> = {
   "Administrador Adjunto": Object.keys(pageNames),
   Professor: ["/ajuda", "/dashboard", "/alunos", "/professor", "/turmas", "/disciplinas", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/qr-code", "/relatorios", "/avaliacoes", "/notas", "/avisos", "/pc", "/perfil", "/configuracoes"],
   Aluno: ["/ajuda", "/aluno", "/horarios", "/presencas", "/notas", "/avaliacoes", "/avisos", "/pc", "/perfil", "/configuracoes"],
-  "Funcionário": ["/ajuda", "/dashboard", "/funcionario", "/presencas", "/horarios", "/salas", "/computadores", "/equipamentos", "/avisos", "/pc", "/perfil", "/configuracoes"],
+  "Funcionário": ["/ajuda", "/dashboard", "/funcionario", "/horarios", "/salas", "/computadores", "/equipamentos", "/avisos", "/pc", "/perfil", "/configuracoes"],
 };
 
 const roles: Role[] = ["Administrador", "Administrador Adjunto", "Professor", "Aluno", "Funcionário"];
