@@ -3299,3 +3299,92 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
   min-height: 42px;
   font-weight: 700;
 }
+
+
+/* Smart Campus — visual system refinement */
+:root {
+  --ink: #171b2b;
+  --muted: #737b8f;
+  --line: #e5e7ee;
+  --paper: #ffffff;
+  --canvas: #f5f6fa;
+  --purple: #5e51d8;
+  --purple-dark: #4b3fc2;
+  --font-body: "Aptos", "Segoe UI", Arial, sans-serif;
+  --font-display: "Aptos Display", "Segoe UI", Arial, sans-serif;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+}
+body { background: #f5f6fa; color: #171b2b; }
+.sidebar { width: 264px; padding: 25px 16px 16px; border-right-color: #e7e8ef; background: #fbfbfd; }
+.main-area { margin-left: 264px; }
+.brand { margin-bottom: 30px; }
+.brand-mark { border-radius: 14px; background: linear-gradient(145deg,#7268ee,#5145c8); box-shadow: 0 8px 18px #5e51d82b,inset 0 1px #ffffff55; }
+.school-switch { border-color: #e7e8ef; border-radius: 12px; background: #fff; padding: 11px 10px; }
+.nav-caption { margin-top: 29px; letter-spacing: 1.35px; }
+.nav-item { min-height: 40px; border-radius: 9px; transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 160ms var(--ease-out); }
+.nav-item:hover { transform: translateX(2px); background: #f2f1fc; color: #5145c8; }
+.nav-item.selected { background: #eeedfb; color: #4b3fc2; box-shadow: inset 2px 0 #5e51d8; }
+.topbar { height: 66px; padding-inline: clamp(24px, 3.2vw, 52px); border-bottom-color: #e8e9ef; background: #fbfbf5ed; }
+.page-content { padding: clamp(28px, 3.2vw, 48px) clamp(24px, 3.2vw, 52px) 60px; }
+.page-heading { margin-bottom: 29px; }
+.eyebrow { color: #7772b4; font-size: 9px; letter-spacing: 1.45px; }
+.page-heading h1 { color: #181c2c; font-size: clamp(25px, 2.5vw, 34px); letter-spacing: -1.35px; line-height: 1.12; }
+.page-heading p { max-width: 680px; color: #747c90; line-height: 1.6; }
+.surface, .stat-card { border-color: #e6e8ef; border-radius: 14px; box-shadow: 0 2px 5px #1e294006, 0 12px 28px #1e294006; }
+.surface { padding: 21px; }
+.stat-card { padding: 19px; transition: border-color 180ms ease, transform 180ms var(--ease-out), box-shadow 180ms ease; }
+.stat-card:hover { transform: translateY(-2px); border-color: #d7d3f4; box-shadow: 0 12px 28px #24204d0b; }
+.stat-icon { border-radius: 10px; }
+.dashboard-grid { gap: 18px; }
+.button { min-height: 38px; border-radius: 9px; transition: background-color 150ms ease, transform 150ms var(--ease-out), box-shadow 150ms ease; }
+.button:hover { transform: translateY(-1px); }
+.button:active { transform: scale(.98); }
+.button-primary { background: linear-gradient(135deg,#6659df,#5145c9); box-shadow: 0 5px 13px #6253d926; }
+.button-primary:hover { background: linear-gradient(135deg,#5b4ed3,#463ab8); box-shadow: 0 7px 17px #6253d933; }
+.icon-button { transition: background-color 150ms ease, color 150ms ease, transform 150ms var(--ease-out); }
+.icon-button:hover { background: #f2f1fc; color: #5145c8; }
+input.field-control, .field-control { border-radius: 9px; }
+.login-screen { background: #f6f5f2; }
+.login-brand { letter-spacing: -.5px; }
+.login-showcase { position: relative; overflow: hidden; background: radial-gradient(ellipse at 82% 18%,#7970e5 0,transparent 35%), linear-gradient(145deg,#171a31 0%,#282650 52%,#403a86 100%); }
+.login-showcase::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .14; background-image: linear-gradient(#ffffff18 1px,transparent 1px),linear-gradient(90deg,#ffffff18 1px,transparent 1px); background-size: 48px 48px; mask-image: linear-gradient(110deg,#000,transparent 82%); }
+.login-showcase::after { content: ""; position: absolute; width: 360px; height: 360px; right: -120px; bottom: -180px; border: 1px solid #ffffff24; border-radius: 50%; box-shadow: 0 0 0 42px #ffffff08,0 0 0 84px #ffffff06; pointer-events: none; }
+.campus-card { border-color: #ffffff27; border-radius: 15px; background: #ffffff12; box-shadow: 0 20px 60px #10102430; backdrop-filter: blur(14px); }
+.login-panel { background: #fbfbfd; }
+.login-form h2 { letter-spacing: -1px; }
+.login-form .button-full { min-height: 48px; margin-top: 6px; }
+.login-form .field-control { min-height: 45px; border: 1px solid #e1e3eb; background: #fff; transition: border-color 150ms ease, box-shadow 150ms ease; }
+.login-form .field-control:focus { border-color: #8980e6; box-shadow: 0 0 0 4px #6253d914; outline: 0; }
+@media (max-width: 900px) {
+  .sidebar { width: 238px; }
+  .main-area { margin-left: 238px; }
+  .topbar { padding-inline: 22px; }
+  .page-content { padding-inline: 22px; }
+}
+@media (max-width: 640px) {
+  .sidebar { width: min(86vw, 300px); }
+  .main-area { margin-left: 0; }
+  .page-content { padding: 24px 18px 40px; }
+  .page-heading { align-items: flex-start; }
+  .surface { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+.login-showcase .showcase-copy { position: relative; z-index: 1; max-width: 580px; }
+.login-showcase .showcase-copy .eyebrow { color: #c4c0ff; }
+.login-showcase .showcase-copy h1 { max-width: 560px; font-size: clamp(42px, 5vw, 68px); font-weight: 650; letter-spacing: -3.2px; line-height: .99; }
+.login-showcase .showcase-copy p { max-width: 480px; color: #d3d2e1; font-size: 15px; line-height: 1.75; }
+.showcase-points span { border-color: #ffffff30; background: #ffffff0d; color: #efeff8; }
+.campus-card-head { color: #f7f6ff; }
+.campus-card-head span { color: #c5f1da; }
+.campus-card-stats > span { border-color: #ffffff20; }
+.campus-card-stats strong { color: #fff; }
+.campus-card-stats small { color: #d0cee0; }
+.login-form { max-width: 430px; }
+.login-form > .eyebrow { margin-bottom: 12px; }
+.login-form > p:not(.login-recovery-link) { color: #777e90; line-height: 1.55; }
+.login-recovery-link a { color: #5145c8; }
+@media (max-width: 760px) {
+  .login-showcase .showcase-copy h1 { font-size: clamp(38px, 10vw, 54px); letter-spacing: -2.2px; }
+}
