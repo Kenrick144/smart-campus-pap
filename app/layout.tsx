@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import PwaRegister from "./pwa-register";
 import "./globals.css";
 import "./modern.css";
+import "./glass-campus.css";
 
 export const metadata: Metadata = {
   title: "Smart Campus | Gestão escolar",
@@ -15,7 +16,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#F2F2F7",
+  themeColor: "#071411",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
