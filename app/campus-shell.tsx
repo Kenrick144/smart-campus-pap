@@ -112,7 +112,14 @@ export default function CampusShell({
       const saved = window.localStorage.getItem(INTERFACE_SETTINGS_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as { theme?: string };
-        if (parsed.theme === "system" || parsed.theme === "light" || parsed.theme === "dark") theme = parsed.theme;
+        // Glass Campus is the new default. Migrate the previous light preference
+        // so existing browsers receive the redesign instead of staying on the old light UI.
+        if (parsed.theme === "system" || parsed.theme === "light") {
+          theme = "dark";
+          window.localStorage.setItem(INTERFACE_SETTINGS_KEY, JSON.stringify({ ...parsed, theme: "dark" }));
+        } else if (parsed.theme === "dark") {
+          theme = "dark";
+        }
       }
     } catch {
       // Keep the new Glass Campus dark theme if saved preferences are unavailable.
