@@ -94,7 +94,6 @@ export default function CampusShell({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const navigationGroups = [
-    { label: "Painel principal", icon: "⌂", hrefs: ["/dashboard"] },
     { label: "Gestão Académica", icon: "▤", hrefs: ["/alunos", "/professor", "/turmas", "/cursos", "/disciplinas", "/anos-letivos"] },
     { label: "Gestão Pedagógica", icon: "◷", hrefs: ["/horarios", "/presencas", "/habilitacoes-docentes", "/atribuicoes"] },
     { label: "Infraestruturas", icon: "▣", hrefs: ["/salas", "/computadores", "/equipamentos", "/qr-code"] },
@@ -217,6 +216,11 @@ export default function CampusShell({
 
         <div className="nav-caption">ESPAÇO DE TRABALHO</div>
         <nav className="main-nav" aria-label="Navegação principal">
+          {navigationItems.filter((item) => item.href === "/dashboard").map((item) => (
+            <Link key={item.href} className={"nav-item nav-dashboard-link " + (isPathActive(item.href) ? "selected" : "")} href={item.href} title={item.label} aria-current={isPathActive(item.href) ? "page" : undefined} onClick={() => setMobileDrawerOpen(false)}>
+              <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
+            </Link>
+          ))}
           {extraNavigationItems.length > 0 && (
             <section className="nav-group nav-group-extra">
               {extraNavigationItems.map((item) => (
