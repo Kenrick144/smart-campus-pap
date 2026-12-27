@@ -3657,3 +3657,139 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Integração do tema Sidebar Premium com as classes reais do CampusShell.
+   Evita os seletores genéricos .menu/.menu-item/.profile do CSS de referência,
+   que não existem neste componente e poderiam colidir com outras áreas. */
+:root {
+  --sc-space-1: 5px;
+  --sc-space-2: 8px;
+  --sc-space-3: 13px;
+  --sc-space-4: 21px;
+  --sc-space-5: 34px;
+  --sc-space-6: 55px;
+  --sc-blue: #007aff;
+  --sc-blue-soft: #eaf3ff;
+  --sc-text: #1d1d1f;
+  --sc-muted: #596579;
+  --sc-border: #e5e5ea;
+  --sc-surface: #fff;
+  --sc-radius: 13px;
+  --sc-transition: 200ms ease;
+}
+/* Sidebar real: largura, superfície e tipografia */
+.workspace .sidebar {
+  width: 260px;
+  padding: var(--sc-space-4) var(--sc-space-3);
+  color: var(--sc-text);
+  background: var(--sc-surface);
+  border-right-color: var(--sc-border);
+}
+.workspace .main-area { margin-left: 260px; }
+.workspace .sidebar .main-nav {
+  gap: var(--sc-space-1);
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.workspace .sidebar .main-nav::-webkit-scrollbar { width: 5px; }
+.workspace .sidebar .main-nav::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: var(--sc-radius);
+}
+/* Itens reais da navegação e estado ativo */
+.workspace .sidebar .nav-dashboard-link,
+.workspace .sidebar .nav-group-extra .nav-item,
+.workspace .sidebar .nav-group-items .nav-item {
+  min-height: 44px;
+  gap: var(--sc-space-3);
+  padding: var(--sc-space-2) var(--sc-space-3);
+  border-radius: var(--sc-radius);
+  color: var(--sc-muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background var(--sc-transition), color var(--sc-transition), transform var(--sc-transition);
+}
+.workspace .sidebar .nav-dashboard-link:hover,
+.workspace .sidebar .nav-group-extra .nav-item:hover,
+.workspace .sidebar .nav-group-items .nav-item:hover {
+  background: var(--sc-blue-soft);
+  color: #0057b8;
+}
+.workspace .sidebar .nav-dashboard-link.selected,
+.workspace .sidebar .nav-group-extra .nav-item.selected,
+.workspace .sidebar .nav-group-items .nav-item.selected {
+  background: var(--sc-blue-soft);
+  color: #0057b8;
+  font-weight: 650;
+}
+/* Os botões de grupo continuam a controlar os submenus existentes. */
+.workspace .sidebar .nav-group-trigger {
+  min-height: 44px;
+  gap: var(--sc-space-3);
+  padding-inline: var(--sc-space-3);
+  border-radius: var(--sc-radius);
+  color: var(--sc-muted);
+  transition: background var(--sc-transition), color var(--sc-transition);
+}
+.workspace .sidebar .nav-group.is-open > .nav-group-trigger {
+  background: var(--sc-blue-soft);
+  color: #0057b8;
+}
+.workspace .sidebar .nav-group-items-inner { padding-left: var(--sc-space-3); }
+.workspace .sidebar .nav-group-items .nav-item { min-height: 39px; }
+/* Ícones textuais do CampusShell e perfil real (não SVG/profile-avatar). */
+.workspace .sidebar .nav-item .nav-icon,
+.workspace .sidebar .nav-group-trigger .nav-icon {
+  flex: 0 0 19px;
+  width: 19px;
+  min-width: 19px;
+  text-align: center;
+}
+.workspace .sidebar .profile-card { column-gap: var(--sc-space-3); }
+.workspace .sidebar .profile-card .avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 12px;
+}
+.workspace .sidebar .profile-card .profile-text strong {
+  color: var(--sc-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.workspace .sidebar .profile-card .profile-text small {
+  color: var(--sc-muted);
+}
+/* Foco visível apenas dentro da Sidebar, sem alterar os restantes controlos. */
+.workspace .sidebar :is(a, button):focus-visible {
+  outline: 2px solid var(--sc-blue);
+  outline-offset: 3px;
+}
+/* Ajuste responsivo sem interferir com o drawer e a navegação móvel existentes. */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .workspace .sidebar { width: 248px; }
+  .workspace .main-area { margin-left: 248px; }
+  .workspace.sidebar-is-collapsed .sidebar { width: var(--sc-sidebar-collapsed, 76px); }
+  .workspace.sidebar-is-collapsed .main-area { margin-left: var(--sc-sidebar-collapsed, 76px); }
+}
+@media (max-width: 640px) {
+  .workspace .sidebar,
+  .workspace.sidebar-is-collapsed .sidebar {
+    width: min(320px, calc(100vw - 42px));
+    max-width: calc(100vw - 42px);
+    padding: var(--sc-space-4) var(--sc-space-3) max(var(--sc-space-3), env(safe-area-inset-bottom));
+  }
+  .workspace .main-area,
+  .workspace.sidebar-is-collapsed .main-area { margin-left: 0; }
+  .workspace .sidebar .nav-group-trigger,
+  .workspace .sidebar .nav-dashboard-link,
+  .workspace .sidebar .nav-group-extra .nav-item {
+    min-height: 46px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace .sidebar :is(a, button) { transition: none !important; }
+}
