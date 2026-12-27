@@ -236,18 +236,25 @@ export default function CampusShell({
             const expanded = openNavigationGroup === group.label;
             return (
               <section className={"nav-group" + (expanded ? " is-open" : "")} key={group.label}>
-                <button type="button" className="nav-group-trigger" aria-expanded={expanded} title={sidebarCollapsed ? group.label : undefined}
+                <button type="button" className="nav-group-trigger" aria-expanded={expanded} aria-controls={"nav-group-" + group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")} title={sidebarCollapsed ? group.label : undefined}
                   onClick={() => { setOpenNavigationGroup(expanded ? "" : group.label); if (sidebarCollapsed) setSidebarCollapsed(false); }}>
                   <span className="nav-icon" aria-hidden="true">{group.icon}</span>
                   <span className="nav-group-label">{group.label}</span>
                   <span className="nav-group-chevron" aria-hidden="true">⌄</span>
                 </button>
-                <div className="nav-group-items" hidden={!expanded}>
-                  {items.map((item) => (
-                    <Link key={item.href} className={"nav-item " + (isPathActive(item.href) ? "selected" : "")} href={item.href} title={item.label} aria-current={isPathActive(item.href) ? "page" : undefined} onClick={() => setMobileDrawerOpen(false)}>
-                      <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
-                    </Link>
-                  ))}
+                <div
+                  id={"nav-group-" + group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
+                  className={"nav-group-items" + (expanded ? " is-expanded" : "")}
+                  aria-hidden={!expanded}
+                  inert={!expanded}
+                >
+                  <div className="nav-group-items-inner">
+                    {items.map((item) => (
+                      <Link key={item.href} className={"nav-item " + (isPathActive(item.href) ? "selected" : "")} href={item.href} title={item.label} aria-current={isPathActive(item.href) ? "page" : undefined} onClick={() => setMobileDrawerOpen(false)}>
+                        <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               </section>
             );
