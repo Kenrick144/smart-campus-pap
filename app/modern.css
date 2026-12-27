@@ -3828,3 +3828,58 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
     max-height: 100dvh;
   }
 }
+
+
+/* Sidebar layout hardening — navigation scrolls; fixed controls remain reachable. */
+.workspace .sidebar {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.workspace .sidebar > .brand,
+.workspace .sidebar > .school-switch,
+.workspace .sidebar > .nav-caption,
+.workspace .sidebar > .sidebar-collapse-toggle,
+.workspace .sidebar > .sidebar-bottom {
+  flex: 0 0 auto;
+}
+.workspace .sidebar > .main-nav {
+  flex: 1 1 0%;
+  min-height: 0;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.workspace .sidebar > .sidebar-collapse-toggle {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+.workspace .sidebar > .sidebar-bottom {
+  margin-top: 0;
+  padding-bottom: max(2px, env(safe-area-inset-bottom));
+}
+.workspace .sidebar .nav-group,
+.workspace .sidebar .nav-group-trigger,
+.workspace .sidebar .nav-group-items .nav-item {
+  flex-shrink: 0;
+}
+.workspace .sidebar .nav-group-items-inner {
+  /* The inner wrapper clips only during the submenu animation, not the nav list. */
+  min-height: 0;
+}
+@media (max-width: 900px) {
+  .workspace .sidebar {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+  .workspace .sidebar > .main-nav {
+    flex: 1 1 0%;
+    min-height: 0;
+    max-height: none;
+  }
+  .workspace .sidebar > .sidebar-bottom {
+    margin-top: 0;
+  }
+}
