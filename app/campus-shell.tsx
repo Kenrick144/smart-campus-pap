@@ -106,30 +106,21 @@ export default function CampusShell({
   useEffect(() => { setOpenNavigationGroup(activeGroup); }, [activeGroup]);
   useEffect(() => {
     let active = true;
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    let theme: "system" | "light" | "dark" = "dark";
     try {
       const saved = window.localStorage.getItem(INTERFACE_SETTINGS_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as { theme?: string };
-        // Glass Campus is the new default. Migrate the previous light preference
-        // so existing browsers receive the redesign instead of staying on the old light UI.
-        if (parsed.theme === "system" || parsed.theme === "light") {
-          theme = "dark";
+        if (parsed.theme !== "dark") {
           window.localStorage.setItem(INTERFACE_SETTINGS_KEY, JSON.stringify({ ...parsed, theme: "dark" }));
-        } else if (parsed.theme === "dark") {
-          theme = "dark";
         }
+      } else {
+        window.localStorage.setItem(INTERFACE_SETTINGS_KEY, JSON.stringify({ theme: "dark" }));
       }
     } catch {
-      // Keep the new Glass Campus dark theme if saved preferences are unavailable.
+      // The visual default remains dark even when local storage is unavailable.
     }
-    const applyTheme = () => {
-      if (active) document.documentElement.dataset.theme = theme === "system" ? (media.matches ? "dark" : "light") : theme;
-    };
-    applyTheme();
-    if (theme === "system") media.addEventListener("change", applyTheme);
-    return () => { active = false; media.removeEventListener("change", applyTheme); };
+    if (active) document.documentElement.dataset.theme = "dark";
+    return () => { active = false; };
   }, []);
   const isCampusAdministrator =
     role === "Administrador" || role === "Administrador Adjunto";
