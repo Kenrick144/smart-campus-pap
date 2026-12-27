@@ -3315,7 +3315,7 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
 }
 .sidebar {
   width: var(--sc-sidebar-width);
-  padding: 21px 13px 13px;
+  padding: 8px 13px 8px;
   gap: 0;
   background: color-mix(in srgb, var(--paper, #fff) 94%, #edf4ff);
   border-right: 1px solid color-mix(in srgb, var(--line, #e6eaf0) 78%, transparent);
@@ -3324,14 +3324,14 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
 }
 .main-area { margin-left: var(--sc-sidebar-width); }
 .sidebar .brand {
-  min-height: 55px;
-  margin: 0 0 21px;
-  gap: 13px;
+  min-height: 38px;
+  margin: 0 0 8px;
+  gap: 8px;
 }
 .sidebar .brand-mark {
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
   box-shadow: 0 5px 13px rgba(0, 112, 235, .16);
 }
 .sidebar .brand-wordmark { letter-spacing: -.055em; }
@@ -3341,10 +3341,10 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
   letter-spacing: .14em;
 }
 .sidebar .school-switch {
-  min-height: 55px;
-  padding: 8px 13px;
-  gap: 13px;
-  border-radius: 15px;
+  min-height: 42px;
+  padding: 5px 8px;
+  gap: 8px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--paper, #fff) 78%, #f1f6ff);
   border: 1px solid color-mix(in srgb, var(--line, #e6eaf0) 85%, transparent);
   transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
@@ -3370,7 +3370,7 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
   font-size: 10px;
 }
 .sidebar .nav-caption {
-  margin: 21px 8px 8px;
+  margin: 8px 8px 4px;
   color: #98a2b3;
   font-size: 9px;
   font-weight: 750;
@@ -3382,8 +3382,8 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
   min-height: 0;
   flex-direction: column;
   align-content: stretch;
-  gap: 5px;
-  padding: 0 1px 13px;
+  gap: 3px;
+  padding: 0 1px 5px;
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -3394,10 +3394,10 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
 .sidebar .main-nav::-webkit-scrollbar-thumb { border-radius: 99px; background: #cbd4e1; }
 .sidebar .nav-dashboard-link,
 .sidebar .nav-group-extra .nav-item {
-  min-height: 44px;
-  border-radius: 13px;
-  padding-inline: 13px;
-  gap: 13px;
+  min-height: 40px;
+  border-radius: 12px;
+  padding-inline: 10px;
+  gap: 8px;
   color: #526078;
   font-size: 13px;
   font-weight: 650;
@@ -3419,12 +3419,12 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
 .sidebar .nav-group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 .sidebar .nav-group-trigger {
-  min-height: 44px;
-  padding: 0 13px;
-  gap: 13px;
+  min-height: 40px;
+  padding: 0 10px;
+  gap: 8px;
   border: 1px solid transparent;
   border-radius: 13px;
   color: #526078;
@@ -3518,9 +3518,9 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
 }
 .sidebar .nav-group-items .nav-icon { width: 17px; min-width: 17px; font-size: 14px; opacity: .78; }
 .sidebar .sidebar-collapse-toggle {
-  min-height: 39px;
-  margin: 8px 0 13px;
-  padding-inline: 13px;
+  min-height: 34px;
+  margin: 4px 0 5px;
+  padding-inline: 10px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--paper, #fff) 72%, #f3f6fb);
   color: #68758a;
@@ -3533,14 +3533,14 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
   color: #155eaa;
 }
 .sidebar .sidebar-bottom {
-  gap: 13px;
-  padding-top: 8px;
+  gap: 5px;
+  padding-top: 5px;
   border-top: 1px solid color-mix(in srgb, var(--line, #e6eaf0) 78%, transparent);
 }
 .sidebar .sidebar-bottom .help-card {
-  min-height: 42px;
-  padding: 8px 10px;
-  gap: 8px;
+  min-height: 34px;
+  padding: 5px 8px;
+  gap: 7px;
   border-radius: 13px;
   background: color-mix(in srgb, var(--paper, #fff) 78%, #f4f7fb);
   transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
@@ -3553,10 +3553,11 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
 .sidebar .sidebar-bottom .help-card strong { font-size: 10px; }
 .sidebar .sidebar-bottom .help-card small { font-size: 9px; }
 .sidebar .profile-card {
-  grid-template-columns: 34px minmax(0, 1fr);
-  grid-template-areas: "avatar details" "action action";
-  row-gap: 5px;
-  padding: 10px 3px 2px;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  grid-template-areas: "avatar details action";
+  align-items: center;
+  row-gap: 0;
+  padding: 5px 3px 0;
 }
 .sidebar .profile-card .avatar {
   width: 34px;
@@ -3573,7 +3574,7 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
 }
 .sidebar .profile-card .profile-menu {
   color: #7b8799;
-  font-size: 11px;
+  font-size: 10px;
   transition: color 160ms ease;
 }
 .sidebar .profile-card:hover .profile-menu { color: #c2414b; }
