@@ -3793,3 +3793,38 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
 @media (prefers-reduced-motion: reduce) {
   .workspace .sidebar :is(a, button) { transition: none !important; }
 }
+
+
+/* SMART CAMPUS - SIDEBAR LAYOUT
+   Adaptado às classes reais: .main-nav é a área scrollável; .menu não existe. */
+.workspace .sidebar {
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.workspace .sidebar .main-nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+  overscroll-behavior: contain;
+}
+.workspace .sidebar .main-nav::-webkit-scrollbar { width: 4px; }
+.workspace .sidebar .main-nav::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 13px;
+}
+.workspace .sidebar .main-nav :is(.nav-item, .nav-group-trigger) {
+  min-height: 44px;
+  flex-shrink: 0;
+}
+@media (max-width: 900px) {
+  .workspace .sidebar {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+}
