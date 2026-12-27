@@ -37,7 +37,7 @@ const roleHome: Record<Role, string> = {
   Administrador: "/dashboard",
   "Administrador Adjunto": "/dashboard",
   Professor: "/dashboard",
-  "Funcionário": "/funcionario",
+  "Funcionário": "/dashboard",
   Aluno: "/aluno",
 };
 
