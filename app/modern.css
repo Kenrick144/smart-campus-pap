@@ -3329,9 +3329,9 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
   gap: 8px;
 }
 .sidebar .brand-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
   box-shadow: 0 5px 13px rgba(0, 112, 235, .16);
 }
 .sidebar .brand-wordmark { letter-spacing: -.055em; }
@@ -3355,9 +3355,9 @@ html[data-theme="dark"] .workspace :is(.surface, .stat-card, .help-guide-card, .
   background: #f7faff;
 }
 .sidebar .school-avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
 }
 .sidebar .school-switch-copy strong {
   font-size: 12px;
