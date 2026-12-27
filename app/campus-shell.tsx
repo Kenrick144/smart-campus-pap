@@ -107,7 +107,7 @@ export default function CampusShell({
   useEffect(() => {
     let active = true;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    let theme: "system" | "light" | "dark" = "light";
+    let theme: "system" | "light" | "dark" = "dark";
     try {
       const saved = window.localStorage.getItem(INTERFACE_SETTINGS_KEY);
       if (saved) {
@@ -115,7 +115,7 @@ export default function CampusShell({
         if (parsed.theme === "system" || parsed.theme === "light" || parsed.theme === "dark") theme = parsed.theme;
       }
     } catch {
-      // Keep the light theme if saved preferences are unavailable.
+      // Keep the new Glass Campus dark theme if saved preferences are unavailable.
     }
     const applyTheme = () => {
       if (active) document.documentElement.dataset.theme = theme === "system" ? (media.matches ? "dark" : "light") : theme;
