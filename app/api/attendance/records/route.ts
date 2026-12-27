@@ -44,10 +44,10 @@ export async function GET() {
   const validRows = allRows.filter(r => validAssignments.has(String(r.professor_id) + ":" + String(r.disciplina_turma_id)));
   let rows = validRows;
   if (profile.role === "Professor") {
-    const { data: coordinatedClasses } = await admin.from("turmas").select("id")
-      .eq("professor_coordenador_id", user.id);
-    const coordinatedIds = new Set((coordinatedClasses ?? []).map(row => String(row.id)));
-    rows = validRows.filter(r => String(r.professor_id) === user.id || coordinatedIds.has(String(r.turma_id)));
+    // O registo normal de presenças só apresenta aulas efetivamente lecionadas
+    // pelo professor autenticado. Ser Diretor de Turma não transforma outras
+    // aulas em aulas lecionadas por esse professor.
+    rows = validRows.filter(r => String(r.professor_id) === user.id);
   }
   const classIds = [...new Set(rows.map(r => String(r.turma_id)))];
   const disciplineLinkIds = [...new Set(rows.map(r => String(r.disciplina_turma_id)).filter(Boolean))];
