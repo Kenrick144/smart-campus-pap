@@ -83,7 +83,7 @@ export async function GET() {
   }
 
   return NextResponse.json({ schedules: rows.map(r => ({
-    id: String(r.id), turma_id: String(r.turma_id), turma_nome: String(classById.get(String(r.turma_id))?.nome ?? "Turma"),
+    id: String(r.id), turma_id: String(r.turma_id), professor_id: String(r.professor_id), turma_nome: String(classById.get(String(r.turma_id))?.nome ?? "Turma"),
     disciplina_nome: disciplineByLink.get(String(r.disciplina_turma_id)) ?? "Disciplina",
     hora_inicio: String(r.hora_inicio), hora_fim: String(r.hora_fim), dia_semana: Number(r.dia_semana),
     alunos: studentsByClass.get(String(r.turma_id)) ?? [],
