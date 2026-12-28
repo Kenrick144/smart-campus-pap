@@ -3388,3 +3388,24 @@ input.field-control, .field-control { border-radius: 9px; }
 @media (max-width: 760px) {
   .login-showcase .showcase-copy h1 { font-size: clamp(38px, 10vw, 54px); letter-spacing: -2.2px; }
 }
+
+
+/* Product direction: quiet, factual, and accessible */
+:root { --ink: #19212a; --muted: #69747d; --line: #dce2e5; --canvas: #f3f5f4; --purple: #245c53; --purple-dark: #19493f; --ease-out: cubic-bezier(.23,1,.32,1); }
+body { background: #f3f5f4; color: #19212a; }
+.brand-mark { background: #245c53; box-shadow: none; }
+.brand-light, .nav-item.selected .nav-icon, .text-link, .login-recovery-link a { color: #245c53; }
+.nav-item.selected { background: #e7efec; color: #19493f; box-shadow: inset 2px 0 #245c53; }
+.nav-item:hover { transform: none; background: #edf2f0; color: #19493f; }
+.button, .icon-button, .surface, .stat-card, .school-switch, .campus-card { border-radius: 8px; }
+.button-primary { background: #245c53; box-shadow: none; }
+.button-primary:hover { background: #19493f; box-shadow: none; }
+.stat-card:hover { transform: none; box-shadow: 0 2px 5px #1e294006; }
+.login-showcase { background: #182b2a; }
+.login-showcase::before { opacity: .08; background-image: linear-gradient(#ffffff18 1px,transparent 1px),linear-gradient(90deg,#ffffff18 1px,transparent 1px); mask-image: none; }
+.login-showcase::after { display: none; }
+.campus-card { background: #223b38; box-shadow: none; backdrop-filter: none; }
+.showcase-points span { background: transparent; }
+.button:hover { transform: none; }
+.button:active { transform: scale(.99); }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
