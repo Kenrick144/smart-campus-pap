@@ -138,7 +138,7 @@ export default function LoginPage() {
 
         <div className="showcase-copy">
           <div className="eyebrow">UM CAMPUS, LIGADO</div>
-          <h1>A escola mais organizada começa aqui.</h1>
+          <h1>Gestão escolar num só espaço.</h1>
           <p>
             Presenças, salas, horários e computadores — tudo numa plataforma
             feita para a comunidade escolar.
