@@ -1985,15 +1985,13 @@ function QrOrganizationView({ records }: { records: RecordItem[] }) {
           const computerQrs = group.records.filter((record) => record.código?.startsWith("COMPUTADOR-"));
           const equipmentQrs = group.records.filter((record) => record.código?.startsWith("EQUIPAMENTO-"));
           const printing = printRoomId === group.id;
-          return <section className="surface qr-room-card" data-print-target={printing ? "true" : "false"} key={group.id}>
-            <header className="qr-room-heading">
-              <div><span className="eyebrow">SALA</span><h2>{group.name}</h2><p>{group.records.length} {group.records.length === 1 ? "etiqueta" : "etiquetas"} nesta sala</p></div>
-              <button type="button" className="button button-secondary qr-print-button" onClick={() => printRoom(group.id)}>Imprimir etiquetas desta sala</button>
-            </header>
+          return <details className="surface qr-room-card" data-print-target={printing ? "true" : "false"} key={group.id}>
+            <summary className="qr-room-summary"><span className="qr-room-summary-copy"><span className="eyebrow">SALA</span><strong>{group.name}</strong><small>{group.records.length} {group.records.length === 1 ? "etiqueta" : "etiquetas"}</small></span><span className="qr-room-chevron" aria-hidden="true">⌄</span></summary>
+            <div className="qr-room-content"><header className="qr-room-heading"><p>Etiquetas e acessos associados a esta sala.</p><button type="button" className="button button-secondary qr-print-button" onClick={() => printRoom(group.id)}>Imprimir etiquetas</button></header>
             {roomQr.length > 0 && <QrLabelGroup title="Identificação da sala" hint="Etiqueta fixa para identificar este espaço." records={roomQr} />}
             {computerQrs.length > 0 && <QrLabelGroup title="Acesso aos computadores" hint="QR permanente do posto; o acesso continua a exigir o código temporário." records={computerQrs} />}
-            {equipmentQrs.length > 0 && <QrLabelGroup title="Equipamentos" hint="Etiqueta para identificar equipamentos registados nesta sala." records={equipmentQrs} />}
-          </section>;
+            {equipmentQrs.length > 0 && <QrLabelGroup title="Equipamentos" hint="Etiqueta para identificar equipamentos registados nesta sala." records={equipmentQrs} />}</div>
+          </details>;
         })}
       </div>
     )}
