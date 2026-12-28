@@ -3370,3 +3370,74 @@ body { background:var(--canvas); color:var(--ink); }
 .qr-label-copy>span { font-size:11px; }
 .qr-label-copy code { font-size:10px; }
 @media (max-width:700px) { .qr-room-list { grid-template-columns:minmax(0,1fr); }.qr-room-summary { padding:16px; }.qr-room-content { padding:0 16px 16px; }.qr-room-heading { align-items:stretch; }.qr-room-heading .button { align-self:stretch; } }
+
+
+/* Smart Campus dark navy visual direction, based on the supplied reference */
+:root {
+  color-scheme: dark;
+  --ink: #f2f4f8;
+  --muted: #a4adbb;
+  --line: #333844;
+  --paper: #111318;
+  --canvas: #242328;
+  --purple: #173a78;
+  --purple-dark: #102b5b;
+  --green: #54b788;
+  --red: #ef737a;
+  --amber: #e4b45c;
+  --accent: #173a78;
+  --accent-strong: #102b5b;
+  --surface: #111318;
+}
+html, body { background: #242328; color: #f2f4f8; }
+.sidebar { background: #090a0d; border-color: #303139; color: #f2f4f8; }
+.sidebar .brand-smart, .sidebar .brand-wordmark { color: #f3f4f6; }
+.sidebar .brand-light { color: #5da8ff; }
+.sidebar .brand-mark { background: #173a78; color: #fff; }
+.school-switch, .help-card { border-color: #292c34; background: #101115; color: #f2f4f8; }
+.school-switch strong, .help-card strong, .profile-text strong { color: #f2f4f8; }
+.school-switch small, .help-card small, .profile-text small { color: #a4adbb; }
+.nav-caption { color: #8d96a5; }
+.nav-item { color: #c3c9d2; }
+.nav-icon { color: #9da6b5; }
+.nav-item.selected { color: #9bc5ff; background: #13213a; box-shadow: inset 2px 0 #3478d4; }
+.nav-item.selected .nav-icon, .nav-item:hover { color: #9bc5ff; }
+.nav-item:hover { background: #151a24; }
+.main-area { background: #242328; }
+.topbar { background: #242328ed; border-color: #3a3b42; color: #f2f4f8; }
+.breadcrumb, .breadcrumb strong { color: #c2c7d0; }
+.top-search, .icon-button, .role-picker select { background: #111318; border-color: #3a3d46; color: #d7dce5; }
+.top-search input { color: #e6e9ef; }
+.top-search kbd { border-color: #40434c; color: #aab2c0; }
+.top-divider { border-color: #3d4149; }
+.page-heading h1, .surface-heading h2, .qr-room-summary-copy strong { color: #f2f4f8; }
+.page-heading p, .surface-heading p, .eyebrow { color: #a4adbb; }
+.surface, .stat-card, .modal-card, .attendance-modal, .dashboard-data-status, .qr-label-card { background: #111318; border-color: #343741; color: #eef0f4; box-shadow: none; }
+.stat-card:hover { border-color: #48566c; }
+.stat-meta, .stat-card>small { color: #a4adbb; }
+.stat-icon.violet, .stat-icon.blue { background: #142744; color: #75b3ff; }
+.stat-icon.green { background: #143127; color: #65c999; }
+.stat-icon.amber { background: #332919; color: #edc36f; }
+.button-secondary, .select-control, .field-control { color: #e8ebf0; background: #15171c; border-color: #3a3e48; }
+.button-primary { color: #fff; background: #173a78; border-color: #284f90; box-shadow: none; }
+.button-primary:hover { background: #204b91; }
+.text-link, .login-recovery-link a { color: #76b4ff; }
+.login-screen { background: #242328; color: #f2f4f8; }
+.login-panel { background: #111318; color: #f2f4f8; }
+.login-showcase { background: #0c0d12; }
+.login-showcase::before { opacity: .06; mask-image: none; }
+.login-showcase::after { display: none; }
+.campus-card { background: #111318; border-color: #373943; box-shadow: none; backdrop-filter: none; }
+.login-showcase .showcase-copy .eyebrow { color: #8dbaff; }
+.login-showcase .showcase-copy p, .campus-card-stats small { color: #b7bfcc; }
+.login-form .field-control { color: #f2f4f8; background: #17191f; border-color: #3a3e48; }
+.login-form .field-control::placeholder { color: #818b9b; }
+.login-form .field-control:focus { border-color: #4a8ee8; box-shadow: 0 0 0 3px #3478d433; }
+.login-error, .notice { border-color: #594143; background: #2a1b1e; color: #ffc0c4; }
+.qr-room-summary-copy small, .qr-room-heading p, .qr-label-group-heading p, .qr-label-copy>span, .qr-label-copy code { color: #a4adbb; }
+.qr-label-card { border-radius: 9px; }
+.qr-room-chevron, .qr-label-group-heading>span { border-color: #3a3e48; color: #8dbaff; }
+.chart-grid-lines i { border-color: #343741; }
+.donut-chart>div { background: #111318; color: #f2f4f8; }
+.pc-footnote, .stat-suffix { color: #a4adbb; }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { transition:none!important; animation:none!important; } }
