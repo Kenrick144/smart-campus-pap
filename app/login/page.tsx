@@ -197,7 +197,7 @@ export default function LoginPage() {
             O sistema identifica o seu cargo a partir da conta autenticada.
             Alunos, professores, funcionários e administradores têm acessos diferentes.
           </div>
-          <div className="login-footer">© 2026 Smart Campus · Escola Profissional do Infante</div>
+          <div className="login-footer">© 2026 Smart Campus · Escola Profissional do Infante<br /><Link href="/privacidade">Privacidade</Link><span aria-hidden="true"> · </span><Link href="/termos">Termos de utilização</Link></div>
         </form>
       </section>
     </main>
