@@ -3441,3 +3441,20 @@ html, body { background: #242328; color: #f2f4f8; }
 .donut-chart>div { background: #111318; color: #f2f4f8; }
 .pc-footnote, .stat-suffix { color: #a4adbb; }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { transition:none!important; animation:none!important; } }
+
+/* Fix dashboard hero contrast and keep navigation labels available */
+.admin-dashboard-hero { background:#111318!important; border:1px solid #343741!important; color:#f2f4f8!important; box-shadow:none!important; }
+.admin-dashboard-hero h1,.admin-dashboard-hero strong { color:#f2f4f8!important; }
+.admin-dashboard-hero p,.admin-dashboard-hero .admin-dashboard-hero-meta { color:#b5bdca!important; }
+.admin-dashboard-hero .admin-dashboard-hero-copy .eyebrow { color:#76b4ff!important; }
+.admin-dashboard-hero .quick-action-card { background:#17191f!important; border-color:#343b49!important; }
+.admin-dashboard-hero .quick-action-card strong { color:#f2f4f8!important; }
+.admin-dashboard-hero .quick-action-card span { color:#aeb8c7!important; }
+@media (min-width:601px) {
+ .sidebar-is-collapsed .sidebar { width:240px!important; }
+ .sidebar-is-collapsed .main-area { margin-left:240px!important; }
+ .sidebar-is-collapsed .brand-copy,.sidebar-is-collapsed .school-switch-copy,.sidebar-is-collapsed .school-switch>.chevron,.sidebar-is-collapsed .nav-caption,.sidebar-is-collapsed .nav-group-label,.sidebar-is-collapsed .nav-group-chevron,.sidebar-is-collapsed .collapse-toggle-label,.sidebar-is-collapsed .profile-text,.sidebar-is-collapsed .profile-menu { display:initial!important; }
+ .sidebar-is-collapsed .nav-group-items { display:flex!important; }
+ .sidebar-is-collapsed .nav-group-items[hidden] { display:none!important; }
+ .sidebar-is-collapsed .nav-item { justify-content:flex-start!important; gap:12px!important; padding-inline:10px!important; }
+}
