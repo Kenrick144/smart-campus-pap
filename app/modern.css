@@ -3409,3 +3409,12 @@ body { background: #f3f5f4; color: #19212a; }
 .button:hover { transform: none; }
 .button:active { transform: scale(.99); }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+.legal-page { max-width: 900px; }
+.legal-page > .text-link { display: inline-block; margin-bottom: 24px; }
+.legal-copy { color: #39434a; line-height: 1.7; }
+.legal-copy h2 { margin: 24px 0 8px; color: #19212a; font-size: 16px; }
+.legal-copy h2:first-child { margin-top: 0; }
+.legal-copy p { margin: 0 0 14px; }
+.legal-note { margin-top: 24px !important; padding: 14px; border-left: 3px solid #9a7a3d; background: #f7f3e9; color: #66572f; font-size: 12px; }
+.login-footer a { color: #245c53; text-decoration: underline; text-underline-offset: 3px; }
